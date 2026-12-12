@@ -658,6 +658,113 @@ void testLimitedFovVerticalPitchRangeAndRotatedWallSupercover() {
   std::cout << "fov_rotated_wall_supercover ok\n";
 }
 
+void testTokenDirectGainMultiPocketClusteringAndTier2Transit() {
+  // 1. Standalone evaluateActiveSupplementObservations Tier-1 must prioritize
+  //    deduplicated token count (covered_ground_cells + covered_frontier_cells)
+  //    over unset scalar direct_gain_cells == 0.0.
+  auto f_tok = buildMoundGullyFixture(true, false);
+  check(f_tok.candidates.size() >= 3 && f_tok.candidates[2].viewpoint_id == 102);
+  f_tok.candidates[2].direct_gain_cells = 0.0;
+  f_tok.candidates[2].covered_ground_cells = rangeVec(500, 511);    // 12 cells
+  f_tok.candidates[2].covered_frontier_cells = rangeVec(600, 605);  // 6 cells -> 18 total
+  XYThetaSparseGraph g_tok;
+  g_tok.evaluateCandidatesFromAnchor(
+      f_tok.anchor_p, {0.0}, f_tok.candidates, &f_tok.map, f_tok.gate, 1, f_tok.cfg);
+  M4VisibilityConfig vcfg_tok;
+  vcfg_tok.unlock.neural_context_half_window_cells = 0;
+  vcfg_tok.max_ring_samples_per_cluster = 0;
+  const auto res_tok = evaluateActiveSupplementObservations(
+      f_tok.anchor_p, {0.0}, f_tok.candidates, g_tok, f_tok.map, f_tok.occupied,
+      f_tok.vis, f_tok.gate, 1, f_tok.cfg, vcfg_tok);
+  check(res_tok.valid_input && res_tok.supplement_candidates.size() == 1);
+  check(std::abs(res_tok.supplement_candidates[0].direct_gain_g - 18.0) < 1e-9,
+        "Tier-1 supplement candidate must derive direct_gain_g from token union when populated");
+
+  // 2. clusterUnobservedMapPockets must keep separate unobserved pockets in
+  //    distinct connected components rather than averaging them into a central obstacle.
+  Map mp = makeUniformMap(120, 120, 0.1, 0.92f);
+  std::vector<unsigned char> mp_occ(static_cast<size_t>(mp.rows * mp.cols), 0);
+  markWorldBoxObstacle(mp, mp_occ, -0.35, 0.35, -0.5, 0.5);
+  markWorldBoxUnobserved(mp, -3.3, -2.7, -0.35, 0.35);  // larger west pocket
+  markWorldBoxUnobserved(mp, 2.8, 3.2, -0.25, 0.25);    // smaller east pocket
+  prepareMapFootprints(mp, mp_occ, 0.45, 0.5, true);
+
+  const auto pockets = clusterUnobservedMapPockets(mp, mp_occ, 0.45);
+  check(pockets.size() == 2, "two distant unobserved pockets must form 2 distinct clusters");
+  check(pockets[0].cells.size() > pockets[1].cells.size(),
+        "unobserved pockets must sort deterministically by descending cell count");
+  check(pockets[0].centroid.x < -2.5 && pockets[1].centroid.x > 2.5,
+        "pocket centroids must stay on their true sides instead of landing inside central obstacle");
+
+  // 3. Tier-2 B ring sampling must forward multi-hop transit_waypoints (including
+  //    directional horizontal FOV target_yaws).
+  Map tm = makeUniformMap(140, 140, 0.1, 0.92f);
+  std::vector<unsigned char> tocc(static_cast<size_t>(tm.rows * tm.cols), 0);
+  markWorldBoxObstacle(tm, tocc, 1.8, 4.4, 0.95, 1.35);
+  markWorldBoxObstacle(tm, tocc, 1.8, 4.4, -1.35, -0.95);
+  markWorldBoxObstacle(tm, tocc, 4.2, 4.6, -1.35, 1.35);
+  markWorldBoxUnobserved(tm, 2.4, 2.8, -0.85, 0.85);
+  HtGateParams tgate;
+  tgate.configuration_scores = true;
+  tgate.footprint_radius = 0.45;
+  tgate.min_probability = 0.5;
+  prepareMapFootprints(tm, tocc, tgate.footprint_radius, tgate.min_probability, true);
+  KnownVisibilityMap tvis = KnownVisibilityMap::fromHtMap(tm, tocc, 0.0, 1.4);
+
+  const Pose2 p_far{-2.5, 0.0, 0.0};
+  const std::vector<Pose2> transit{{0.0, 0.0, 0.0}};
+  SparseGraphConfig scfg;
+  scfg.planner.max_radius = 3.7;  // single-hop from (-2.5,0) cannot reach x > 1.2 directly!
+  scfg.planner.max_search_seconds = 1.5;
+
+  CandidateInput q_far;
+  q_far.viewpoint_id = 801;
+  q_far.position = {3.4, 0.0, 0.0};
+  q_far.covered_ground_cells = rangeVec(1, 70);
+
+  M4VisibilityConfig tvcfg;
+  tvcfg.unlock.neural_context_half_window_cells = 0;
+  tvcfg.horizontal_fov_rad = 2.0 * kPi / 3.0;  // 120-deg directional FOV
+  tvcfg.sample_radii_m = {1.3};
+  tvcfg.sample_angles_count = 8;
+
+  // Without transit_waypoints: single-hop max_radius=3.7 cannot reach Tier-2 B around x~1.3!
+  XYThetaSparseGraph g_no_tr;
+  g_no_tr.evaluateCandidatesFromAnchor(p_far, {0.0}, {q_far}, &tm, tgate, 1, scfg);
+  const auto res_no_tr = evaluateActiveSupplementObservations(
+      p_far, {0.0}, {q_far}, g_no_tr, tm, tocc, tvis, tgate, 1, scfg, tvcfg);
+  check(res_no_tr.supplement_candidates.empty(),
+        "without transit_waypoints, out-of-single-hop Tier-2 B cannot connect");
+
+  // With transit_waypoints in M3 (extracting K via transit hop), omitting transit
+  // in M4 still cannot connect Tier-2 B within single-hop max_radius=3.7, whereas
+  // forwarding transit_waypoints to M4 unlocks Q and verifies Tier-2 B round-trip!
+  XYThetaSparseGraph g_with_tr;
+  g_with_tr.evaluateCandidatesFromAnchor(
+      p_far, {0.0}, {q_far}, &tm, tgate, 1, scfg, {}, nullptr, 0.0, transit);
+  check(!g_with_tr.audits().empty() &&
+            g_with_tr.audits().front().deferred_by_missing_observation &&
+            g_with_tr.audits().front().resolvable_for_m4,
+        "multi-hop M3 transit must propagate INSUFFICIENT_OBSERVATION missing cells K");
+  const auto res_m4_no_tr = evaluateActiveSupplementObservations(
+      p_far, {0.0}, {q_far}, g_with_tr, tm, tocc, tvis, tgate, 1, scfg, tvcfg);
+  check(res_m4_no_tr.supplement_candidates.empty(),
+        "omitting transit_waypoints in M4 cannot reach Tier-2 B beyond single-hop radius");
+  const auto res_with_tr = evaluateActiveSupplementObservations(
+      p_far, {0.0}, {q_far}, g_with_tr, tm, tocc, tvis, tgate, 1, scfg, tvcfg,
+      nullptr, 0.0, {}, {}, {}, {}, nullptr, transit);
+  check(res_with_tr.valid_input && !res_with_tr.supplement_candidates.empty(),
+        "with transit_waypoints, Tier-2 B must verify multi-hop round-trip with directional FOV");
+  for (const auto& sc : res_with_tr.supplement_candidates) {
+    check(!sc.from_existing_candidate && sc.round_trip_feasible &&
+          !sc.verified_outbound_trajectory.empty() &&
+          !sc.verified_return_trajectory.empty());
+  }
+
+  std::cout << "audit_m4_fixes token_g=18 pockets=" << pockets.size()
+            << " transit_tier2=" << res_with_tr.supplement_candidates.size() << "\n";
+}
+
 }  // namespace
 
 int main() {
@@ -666,6 +773,7 @@ int main() {
   testRepeatScanSuppressionAndEvidenceLift();
   testSuppressionZeroGainFullyOccludedAndTrappedB();
   testLimitedFovVerticalPitchRangeAndRotatedWallSupercover();
+  testTokenDirectGainMultiPocketClusteringAndTier2Transit();
   std::cout << "PASS: " << g_checks << " M4b visibility, B sampling & suppression checks\n";
   return 0;
 }

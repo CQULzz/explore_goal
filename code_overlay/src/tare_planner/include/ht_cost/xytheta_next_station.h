@@ -160,13 +160,17 @@ class NextStationCommitmentMemory {
 
   void clear() { current_ = {}; }
 
-  void commit(const NextStationDecision& decision, double now_sec) {
+  void commit(const NextStationDecision& decision,
+              double now_sec,
+              double match_radius_m = 0.45) {
     if (!decision.has_target || !std::isfinite(now_sec)) {
       current_ = {};
       return;
     }
+    const double eff_radius =
+        (std::isfinite(match_radius_m) && match_radius_m >= 0.0) ? match_radius_m : 0.45;
     if (current_.active && matches(current_, decision.selected_candidate_id,
-                                   decision.selected_target_position, 0.45)) {
+                                   decision.selected_target_position, eff_radius)) {
       current_.candidate_id = decision.selected_candidate_id;
       current_.kind = decision.selected_kind;
       current_.position = decision.selected_target_position;
@@ -516,7 +520,7 @@ inline NextStationDecision selectNextStation(
   }
 
   if (commitment) {
-    commitment->commit(out, now_sec);
+    commitment->commit(out, now_sec, cfg.commitment_match_radius_m);
   }
 
   out.elapsed_seconds =
@@ -586,62 +590,16 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
           anchor_p, anchor_compatible_yaws, raw_candidates, &base_map, ab_gate,
           map_version, graph_cfg, collision_fn, failures, now_sec, transit_waypoints);
 
-      // Run M4a unlock evaluation using ab_discovery_graph's clusters, then
-      // evaluate Tier-1 (from formal res.m3_graph) and Tier-2 (verified under formal_gate)!
-      res.m4_result.unlock_result = evaluateMissingRegionUnlockBenefits(
+      M4UnlockResult ab_unlock = evaluateMissingRegionUnlockBenefits(
           anchor_p, anchor_compatible_yaws, raw_candidates, ab_discovery_graph,
           base_map, occupied, formal_gate, graph_cfg, m4_cfg.unlock,
           uncertain_rejected, already_counted_ground_cells,
           already_counted_frontier_cells, collision_fn, failures, now_sec,
           transit_waypoints);
-      res.m4_result.valid_input = res.m4_result.unlock_result.valid_input;
-
-      std::unordered_map<int, const CandidateInput*> cand_by_id;
-      for (const auto& c : raw_candidates) cand_by_id[c.viewpoint_id] = &c;
-      for (const auto& unlock : res.m4_result.unlock_result.cluster_evaluations) {
-        if (unlock.suppressed || unlock.unlocked_potential_gain_n <= 0.0) continue;
-        for (const auto& aud : res.m3_graph.audits()) {
-          if (!aud.round_trip_feasible) continue;
-          const auto it = cand_by_id.find(aud.viewpoint_id);
-          if (it == cand_by_id.end()) continue;
-          const CandidateInput& cand = *it->second;
-          if (scan_memory &&
-              scan_memory->isPoseSuppressed(unlock.cluster, cand.position, now_sec, m4_cfg)) {
-            continue;
-          }
-          int vis_cnt = 0;
-          const double r = computeVisibleMissingRatio(
-              vis_map, aud.arrival_pose, unlock.cluster, m4_cfg, &vis_cnt);
-          if (r < m4_cfg.min_visible_ratio) continue;
-          const double net_n = unlockedGainDeductingDirectView(unlock, &cand);
-          if (net_n <= 0.0) continue;
-          const SparseEdge* out_e = res.m3_graph.edgeById(aud.outbound_edge_id);
-          const SparseEdge* ret_e = res.m3_graph.edgeById(aud.return_edge_id);
-          if (!out_e || !ret_e) continue;
-          SupplementCandidate sc;
-          sc.synthetic_viewpoint_id = cand.viewpoint_id;
-          sc.from_existing_candidate = true;
-          sc.existing_viewpoint_id = cand.viewpoint_id;
-          sc.target_cluster_id = unlock.cluster_id;
-          sc.position = cand.position;
-          sc.arrival_pose = aud.arrival_pose;
-          sc.return_terminal_pose = aud.return_terminal_pose;
-          sc.return_mode = aud.return_mode;
-          sc.outbound_seconds = aud.outbound_seconds;
-          sc.return_seconds = aud.return_seconds;
-          sc.verified_outbound_trajectory = out_e->trajectory;
-          sc.verified_return_trajectory = ret_e->trajectory;
-          sc.direct_gain_g = cand.direct_gain_cells;
-          sc.visible_ratio_r = r;
-          sc.unlocked_gain_n = net_n;
-          sc.visible_missing_cell_count = vis_cnt;
-          sc.round_trip_feasible = true;
-          sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
-              &base_map, formal_gate, aud.arrival_pose, collision_fn);
-          res.m4_result.supplement_candidates.push_back(sc);
-          ++res.m4_result.tier1_reused_count;
-        }
-      }
+      res.m4_result = generateSupplementCandidatesFromUnlock(
+          std::move(ab_unlock), anchor_p, anchor_compatible_yaws, raw_candidates,
+          res.m3_graph, base_map, vis_map, formal_gate, map_version, graph_cfg,
+          m4_cfg, scan_memory, now_sec, collision_fn, failures, transit_waypoints);
     } else {
       res.m4_result = evaluateActiveSupplementObservations(
           anchor_p, anchor_compatible_yaws, raw_candidates, res.m3_graph, base_map,
@@ -649,104 +607,73 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
           scan_memory, now_sec, uncertain_rejected, already_counted_ground_cells,
           already_counted_frontier_cells, collision_fn, failures, transit_waypoints);
     }
-    for (const auto& sc : res.m4_result.supplement_candidates) {
-      if (sc.from_existing_candidate) {
-        auto it = best_tier1_supp_by_vid.find(sc.existing_viewpoint_id);
-        if (it == best_tier1_supp_by_vid.end() ||
-            (sc.visible_ratio_r * sc.unlocked_gain_n) >
-                (it->second.visible_ratio_r * it->second.unlocked_gain_n)) {
-          best_tier1_supp_by_vid[sc.existing_viewpoint_id] = sc;
-        }
-      } else {
-        tier2_supps.push_back(sc);
-      }
-    }
   } else if (m5_cfg.strategy == ExplorationStrategyMode::AREA_SUPPLEMENT) {
     // Area-based supplement baseline: clusters all M3 missing regions by area
     // WITHOUT evaluating directional connectivity unlock N! Uses area proxy
-    // N_area = missing_cells * area_proxy_gain_per_missing_cell.
-    res.m4_result.valid_input = true;
-    res.m4_result.unlock_result.valid_input = true;
-    res.m4_result.unlock_result.all_clusters =
+    // N_area = missing_cells * area_proxy_gain_per_missing_cell, and shares the
+    // exact same Tier-1 + Tier-2 formal M3-verified B generator as DIRECTIONAL_XYTHETA.
+    std::vector<MissingCluster> clusters =
         clusterMissingRegions(res.m3_graph, base_map, raw_candidates, m4_cfg.unlock);
-    // Also detect any in-window unobserved pockets when directional block made M3
-    // reject Q directly: find any unobserved physical_valid==0 patch inside map
-    // if all_clusters is empty so the area-based heuristic faithfully chases
-    // missing area even when directional connectivity is blocked!
-    if (res.m4_result.unlock_result.all_clusters.empty() && detail::preparedMap(&base_map)) {
-      MissingCluster raw_unobs;
-      raw_unobs.cluster_id = 0;
-      double sx = 0.0, sy = 0.0;
-      const int margin =
-          static_cast<int>(std::ceil(formal_gate.footprint_radius / base_map.resolution)) + 2;
-      for (int r = margin; r < base_map.rows - margin; ++r) {
-        for (int c = margin; c < base_map.cols - margin; ++c) {
-          const size_t idx = static_cast<size_t>(r) * base_map.cols + c;
-          if (!base_map.physical_valid[idx] &&
-              (occupied.empty() || !occupied[idx])) {
-            double wx = 0.0, wy = 0.0;
-            cellCenterWorld(base_map, r, c, wx, wy);
-            raw_unobs.cells.push_back({r, c, wx, wy});
-            sx += wx;
-            sy += wy;
-          }
-        }
-      }
-      if (!raw_unobs.cells.empty()) {
-        raw_unobs.centroid = {sx / raw_unobs.cells.size(), sy / raw_unobs.cells.size(), 0.0};
-        raw_unobs.area_m2 =
-            raw_unobs.cells.size() * base_map.resolution * base_map.resolution;
-        res.m4_result.unlock_result.all_clusters.push_back(std::move(raw_unobs));
-      }
+    // Also detect separate in-window unobserved pockets via connected components
+    // when directional block made M3 reject Q directly without emitting M3 missing cells,
+    // so AREA_SUPPLEMENT faithfully chases missing area without lumping separate pockets.
+    if (clusters.empty() && detail::preparedMap(&base_map)) {
+      clusters = clusterUnobservedMapPockets(
+          base_map, occupied, formal_gate.footprint_radius, m4_cfg.unlock);
+    }
+    std::sort(clusters.begin(), clusters.end(),
+              [](const MissingCluster& a, const MissingCluster& b) {
+                if (a.cells.size() != b.cells.size()) {
+                  return a.cells.size() > b.cells.size();
+                }
+                return a.cells.front() < b.cells.front();
+              });
+    for (size_t ci = 0; ci < clusters.size(); ++ci) {
+      clusters[ci].cluster_id = static_cast<int>(ci);
     }
 
-    for (const auto& cluster : res.m4_result.unlock_result.all_clusters) {
-      const double n_area =
-          static_cast<double>(cluster.cells.size()) * m5_cfg.area_proxy_gain_per_missing_cell;
-      for (size_t i = 0; i < res.m3_graph.audits().size() && i < raw_candidates.size(); ++i) {
-        const auto& aud = res.m3_graph.audits()[i];
-        const auto& cand = raw_candidates[i];
-        if (!aud.round_trip_feasible) continue;
-        if (scan_memory &&
-            scan_memory->isPoseSuppressed(cluster, cand.position, now_sec, m4_cfg)) {
-          ++res.m4_result.suppressed_repeat_pose_count;
-          continue;
-        }
-        int vis_cnt = 0;
-        const double r = computeVisibleMissingRatio(
-            vis_map, aud.arrival_pose, cluster, m4_cfg, &vis_cnt);
-        if (r < m4_cfg.min_visible_ratio) continue;
-        const SparseEdge* out_e = res.m3_graph.edgeById(aud.outbound_edge_id);
-        const SparseEdge* ret_e = res.m3_graph.edgeById(aud.return_edge_id);
-        if (!out_e || !ret_e) continue;
-
-        SupplementCandidate sc;
-        sc.synthetic_viewpoint_id = cand.viewpoint_id;
-        sc.from_existing_candidate = true;
-        sc.existing_viewpoint_id = cand.viewpoint_id;
-        sc.target_cluster_id = cluster.cluster_id;
-        sc.position = cand.position;
-        sc.arrival_pose = aud.arrival_pose;
-        sc.return_terminal_pose = aud.return_terminal_pose;
-        sc.return_mode = aud.return_mode;
-        sc.outbound_seconds = aud.outbound_seconds;
-        sc.return_seconds = aud.return_seconds;
-        sc.verified_outbound_trajectory = out_e->trajectory;
-        sc.verified_return_trajectory = ret_e->trajectory;
-        sc.direct_gain_g = cand.direct_gain_cells;
-        sc.visible_ratio_r = r;
-        sc.unlocked_gain_n = n_area;
-        sc.visible_missing_cell_count = vis_cnt;
-        sc.round_trip_feasible = true;
-        sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
-            &base_map, formal_gate, aud.arrival_pose, collision_fn);
-        auto it = best_tier1_supp_by_vid.find(sc.existing_viewpoint_id);
-        if (it == best_tier1_supp_by_vid.end() ||
-            (sc.visible_ratio_r * sc.unlocked_gain_n) >
-                (it->second.visible_ratio_r * it->second.unlocked_gain_n)) {
-          best_tier1_supp_by_vid[sc.existing_viewpoint_id] = sc;
-        }
+    M4UnlockResult area_unlock;
+    area_unlock.valid_input = true;
+    area_unlock.all_clusters = clusters;
+    const size_t eval_limit =
+        (m4_cfg.unlock.max_clusters_to_evaluate > 0)
+            ? std::min(clusters.size(),
+                       static_cast<size_t>(m4_cfg.unlock.max_clusters_to_evaluate))
+            : clusters.size();
+    area_unlock.truncated_cluster_count =
+        static_cast<int>(clusters.size() - eval_limit);
+    area_unlock.cluster_evaluations.reserve(eval_limit);
+    for (size_t ci = 0; ci < eval_limit; ++ci) {
+      ClusterUnlockEvaluation ev;
+      ev.cluster_id = clusters[ci].cluster_id;
+      ev.cluster = clusters[ci];
+      ev.unlocked_potential_gain_n =
+          static_cast<double>(clusters[ci].cells.size()) *
+          m5_cfg.area_proxy_gain_per_missing_cell;
+      if (ev.unlocked_potential_gain_n <= 0.0) {
+        ev.suppressed = true;
+        ev.suppression_reason = "SUPPRESSED_ZERO_AREA_PROXY_GAIN";
+        ++area_unlock.suppressed_cluster_count;
       }
+      area_unlock.cluster_evaluations.push_back(std::move(ev));
+    }
+
+    res.m4_result = generateSupplementCandidatesFromUnlock(
+        std::move(area_unlock), anchor_p, anchor_compatible_yaws, raw_candidates,
+        res.m3_graph, base_map, vis_map, formal_gate, map_version, graph_cfg,
+        m4_cfg, scan_memory, now_sec, collision_fn, failures, transit_waypoints);
+  }
+
+  for (const auto& sc : res.m4_result.supplement_candidates) {
+    if (sc.from_existing_candidate) {
+      auto it = best_tier1_supp_by_vid.find(sc.existing_viewpoint_id);
+      if (it == best_tier1_supp_by_vid.end() ||
+          (sc.visible_ratio_r * sc.unlocked_gain_n) >
+              (it->second.visible_ratio_r * it->second.unlocked_gain_n)) {
+        best_tier1_supp_by_vid[sc.existing_viewpoint_id] = sc;
+      }
+    } else {
+      tier2_supps.push_back(sc);
     }
   }
 
@@ -773,10 +700,7 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
     mi.return_seconds = aud.return_seconds;
     mi.upstream_reason = aud.summary_reason;
 
-    const auto tokens = m4_detail::candidateGainTokens(cand);
-    mi.direct_gain_g = !tokens.empty()
-                           ? static_cast<double>(tokens.size())
-                           : cand.direct_gain_cells;
+    mi.direct_gain_g = m4_detail::effectiveCandidateDirectGain(cand);
 
     if (out_e && !out_e->trajectory.empty()) {
       mi.verified_outbound_trajectory = out_e->trajectory;

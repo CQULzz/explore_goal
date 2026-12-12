@@ -962,7 +962,9 @@ class XYThetaSparseGraph {
                                     const CollisionPredicate& collision_fn = {},
                                     const ExecutionFailureMemory* failures = nullptr,
                                     double now_sec = 0.0,
-                                    const std::vector<Pose2>& transit_waypoints = {}) {
+                                    const std::vector<Pose2>& transit_waypoints = {},
+                                    const std::unordered_map<int, std::vector<double>>&
+                                        candidate_target_yaws = {}) {
     clear();
     const int anchor_id = addNode(anchor_p, NodeRole::ANCHOR_P, -1, anchor_compatible_yaws);
     const auto p_compat = nodes_[anchor_id].compatible_yaws;
@@ -995,28 +997,49 @@ class XYThetaSparseGraph {
       const int placeholder_node = addNode(
           {cand.position.x, cand.position.y, anchor_p.yaw}, role, cand.viewpoint_id, {});
 
+      const auto yaws_it = candidate_target_yaws.find(cand.viewpoint_id);
+      const std::vector<double> empty_yaws;
+      const std::vector<double>& target_yaws =
+          (yaws_it != candidate_target_yaws.end()) ? yaws_it->second : empty_yaws;
+
       SparseEdge out_edge = buildAndVerifyEdge(
-          anchor_id, placeholder_node, anchor_p, cand.position, {},
+          anchor_id, placeholder_node, anchor_p, cand.position, target_yaws,
           cfg.planner.goal_radius, map, gate_params, map_version, cfg,
           collision_fn, failures, now_sec);
 
       // If direct single-shot search exhausted/timed-out, check verified transit hops.
       if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE && !transit_ids.empty()) {
+        int best_deferred_edge_id = -1;
         for (int tid : transit_ids) {
           const SparseEdge* first_leg = findFeasibleEdge(anchor_id, tid);
           if (!first_leg) continue;
           // buildAndVerifyEdge appends to edges_ and may invalidate pointers.
           const int first_id = first_leg->id;
           SparseEdge second_leg = buildAndVerifyEdge(
-              tid, placeholder_node, first_leg->end_pose, cand.position, {},
+              tid, placeholder_node, first_leg->end_pose, cand.position, target_yaws,
               cfg.planner.goal_radius, map, gate_params, map_version, cfg,
               collision_fn, failures, now_sec);
           if (second_leg.status == EdgeStatus::KNOWN_FEASIBLE) {
             SparseEdge combined = combineFeasibleEdges(edges_[first_id], second_leg);
             edges_.push_back(combined);
             out_edge = combined;
+            best_deferred_edge_id = -1;
             break;
           }
+          if (best_deferred_edge_id < 0 &&
+              out_edge.status != EdgeStatus::INSUFFICIENT_OBSERVATION &&
+              second_leg.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
+            SparseEdge deferred = second_leg;
+            deferred.id = static_cast<int>(edges_.size());
+            deferred.from_node = anchor_id;
+            deferred.to_node = placeholder_node;
+            deferred.start_pose = anchor_p;
+            edges_.push_back(deferred);
+            best_deferred_edge_id = deferred.id;
+          }
+        }
+        if (best_deferred_edge_id >= 0) {
+          out_edge = edges_[static_cast<size_t>(best_deferred_edge_id)];
         }
       }
 
@@ -1038,6 +1061,7 @@ class XYThetaSparseGraph {
           map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
 
       if (ret_edge.status != EdgeStatus::KNOWN_FEASIBLE && !transit_ids.empty()) {
+        int best_deferred_ret_id = -1;
         for (int tid : transit_ids) {
           SparseEdge to_transit = buildAndVerifyEdge(
               placeholder_node, tid, out_edge.end_pose,
@@ -1050,12 +1074,39 @@ class XYThetaSparseGraph {
                 tid, anchor_id, to_transit.end_pose, {anchor_p.x, anchor_p.y, 0.0},
                 p_compat, cfg.return_pos_radius, map, gate_params, map_version, cfg,
                 collision_fn, failures, now_sec);
-            if (back.status != EdgeStatus::KNOWN_FEASIBLE) continue;
-            SparseEdge combined = combineFeasibleEdges(to_transit, back);
-            edges_.push_back(combined);
-            ret_edge = combined;
-            break;
+            if (back.status == EdgeStatus::KNOWN_FEASIBLE) {
+              SparseEdge combined = combineFeasibleEdges(to_transit, back);
+              edges_.push_back(combined);
+              ret_edge = combined;
+              best_deferred_ret_id = -1;
+              break;
+            }
+            if (best_deferred_ret_id < 0 &&
+                ret_edge.status != EdgeStatus::INSUFFICIENT_OBSERVATION &&
+                back.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
+              SparseEdge deferred = back;
+              deferred.id = static_cast<int>(edges_.size());
+              deferred.from_node = placeholder_node;
+              deferred.to_node = anchor_id;
+              deferred.start_pose = out_edge.end_pose;
+              edges_.push_back(deferred);
+              best_deferred_ret_id = deferred.id;
+            }
+          } else if (best_deferred_ret_id < 0 &&
+                     ret_edge.status != EdgeStatus::INSUFFICIENT_OBSERVATION &&
+                     to_transit.status == EdgeStatus::INSUFFICIENT_OBSERVATION &&
+                     findFeasibleEdge(tid, anchor_id) != nullptr) {
+            SparseEdge deferred = to_transit;
+            deferred.id = static_cast<int>(edges_.size());
+            deferred.from_node = placeholder_node;
+            deferred.to_node = anchor_id;
+            deferred.start_pose = out_edge.end_pose;
+            edges_.push_back(deferred);
+            best_deferred_ret_id = deferred.id;
           }
+        }
+        if (best_deferred_ret_id >= 0) {
+          ret_edge = edges_[static_cast<size_t>(best_deferred_ret_id)];
         }
       }
 

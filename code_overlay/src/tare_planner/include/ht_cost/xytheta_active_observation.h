@@ -93,6 +93,14 @@ inline std::vector<int64_t> candidateGainTokens(const CandidateInput& c) {
   return encodeTokenLists(c.covered_ground_cells, c.covered_frontier_cells);
 }
 
+inline double effectiveCandidateDirectGain(const CandidateInput& c) {
+  const auto tokens = candidateGainTokens(c);
+  if (!tokens.empty()) return static_cast<double>(tokens.size());
+  return (std::isfinite(c.direct_gain_cells) && c.direct_gain_cells >= 0.0)
+             ? c.direct_gain_cells
+             : 0.0;
+}
+
 inline bool configValid(const M4UnlockConfig& cfg, double min_probability) {
   if (cfg.cluster_connect_radius_cells < 1 || cfg.max_clusters_to_evaluate < 1 ||
       cfg.neural_context_half_window_cells < 0) {
@@ -207,14 +215,7 @@ inline std::vector<MissingCluster> clusterMissingRegions(
 
   std::unordered_map<int, double> cand_gain_by_id;
   for (const auto& c : all_candidates) {
-    const auto tokens = m4_detail::candidateGainTokens(c);
-    double hint = 0.0;
-    if (!tokens.empty()) {
-      hint = static_cast<double>(tokens.size());
-    } else if (std::isfinite(c.direct_gain_cells) && c.direct_gain_cells > 0.0) {
-      hint = c.direct_gain_cells;
-    }
-    cand_gain_by_id[c.viewpoint_id] = hint;
+    cand_gain_by_id[c.viewpoint_id] = m4_detail::effectiveCandidateDirectGain(c);
   }
 
   struct CellEntry {
@@ -315,6 +316,97 @@ inline std::vector<MissingCluster> clusterMissingRegions(
     raw_clusters[i].cluster_id = static_cast<int>(i);
   }
   return raw_clusters;
+}
+
+// Cluster arbitrary in-window unobserved cells (physical_valid == 0 && !occupied)
+// into separate connected components (Chebyshev radius cluster_connect_radius_cells)
+// so area-based supplement fallbacks keep distinct unobserved pockets separated
+// with accurate per-pocket centroids rather than averaging distant pockets together.
+inline std::vector<MissingCluster> clusterUnobservedMapPockets(
+    const Map& map,
+    const std::vector<unsigned char>& occupied,
+    double footprint_radius,
+    const M4UnlockConfig& cfg = {}) {
+  if (!detail::preparedMap(&map) || cfg.cluster_connect_radius_cells < 1 ||
+      !std::isfinite(footprint_radius) || footprint_radius < 0.0) {
+    return {};
+  }
+  const int margin =
+      static_cast<int>(std::ceil(footprint_radius / map.resolution)) + 2;
+  if (2 * margin >= map.rows || 2 * margin >= map.cols) {
+    return {};
+  }
+  auto pack = [](int r, int c) -> int64_t {
+    return (static_cast<int64_t>(r) << 32) | static_cast<uint32_t>(c);
+  };
+  std::unordered_map<int64_t, GridCell> cell_map;
+  for (int r = margin; r < map.rows - margin; ++r) {
+    for (int c = margin; c < map.cols - margin; ++c) {
+      const size_t idx = static_cast<size_t>(r) * map.cols + c;
+      if (!map.physical_valid[idx] && (occupied.empty() || !occupied[idx])) {
+        double wx = 0.0, wy = 0.0;
+        cellCenterWorld(map, r, c, wx, wy);
+        cell_map[pack(r, c)] = {r, c, wx, wy};
+      }
+    }
+  }
+  if (cell_map.empty()) return {};
+
+  std::vector<int64_t> all_keys;
+  all_keys.reserve(cell_map.size());
+  for (const auto& kv : cell_map) all_keys.push_back(kv.first);
+  std::sort(all_keys.begin(), all_keys.end());
+
+  std::unordered_set<int64_t> visited;
+  std::vector<MissingCluster> clusters;
+  const int rad = cfg.cluster_connect_radius_cells;
+
+  for (int64_t start_key : all_keys) {
+    if (visited.count(start_key)) continue;
+    MissingCluster cluster;
+    std::queue<int64_t> q;
+    q.push(start_key);
+    visited.insert(start_key);
+    double sx = 0.0, sy = 0.0;
+
+    while (!q.empty()) {
+      const int64_t cur_k = q.front();
+      q.pop();
+      const GridCell& cell = cell_map[cur_k];
+      cluster.cells.push_back(cell);
+      sx += cell.x;
+      sy += cell.y;
+      for (int dr = -rad; dr <= rad; ++dr) {
+        for (int dc = -rad; dc <= rad; ++dc) {
+          if (dr == 0 && dc == 0) continue;
+          const int64_t nk = pack(cell.row + dr, cell.col + dc);
+          if (!visited.count(nk) && cell_map.count(nk)) {
+            visited.insert(nk);
+            q.push(nk);
+          }
+        }
+      }
+    }
+
+    std::sort(cluster.cells.begin(), cluster.cells.end());
+    const double inv = 1.0 / static_cast<double>(cluster.cells.size());
+    cluster.centroid = {sx * inv, sy * inv, 0.0};
+    cluster.area_m2 =
+        static_cast<double>(cluster.cells.size()) * map.resolution * map.resolution;
+    clusters.push_back(std::move(cluster));
+  }
+
+  std::sort(clusters.begin(), clusters.end(),
+            [](const MissingCluster& a, const MissingCluster& b) {
+              if (a.cells.size() != b.cells.size()) {
+                return a.cells.size() > b.cells.size();
+              }
+              return a.cells.front() < b.cells.front();
+            });
+  for (size_t i = 0; i < clusters.size(); ++i) {
+    clusters[i].cluster_id = static_cast<int>(i);
+  }
+  return clusters;
 }
 
 // Step 2 (M4a): Construct a read-only counterfactual Map copy relaxing ONLY
@@ -1158,45 +1250,37 @@ inline double computeVisibleMissingRatio(const KnownVisibilityMap& vis_map,
   return static_cast<double>(visible) / static_cast<double>(cluster.cells.size());
 }
 
-// Full Stage 2 (M4a + M4b) pipeline:
-// 1. Cluster M3-deferred TRUE_OCCLUSION cells and evaluate counterfactual
-//    unlock gain N per cluster on isolated copies (formal base_graph untouched);
-// 2. For each cluster with N > 0, run two-tier B generation:
-//    - Tier 1: reuse already M3-verified round-trip candidates from base_graph;
-//    - Tier 2: sparse ring/sector sampling around K within max_sampling_seconds,
-//      pre-screened by known-only 3D visibility r and verified by formal M3
-//      round-trip check on base_map;
-// 3. Suppress zero-gain clusters, zero-visibility clusters, and fruitless
-//    repeat scans recorded in SupplementScanMemory without new evidence.
-inline M4ActiveObservationResult evaluateActiveSupplementObservations(
+// Shared Stage 2b (M4b) two-tier supplement viewpoint generator operating on a
+// pre-evaluated M4UnlockResult (used symmetrically by normal directional M4,
+// benefit-estimation-only direction ablation, and area-proxy supplement modes).
+// Formal M3 execution checks strictly enforce real vehicle headings
+// (formal_gate.max_direction_score_ablation == false) and forward transit_waypoints.
+inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
+    M4UnlockResult unlock_result,
     Pose2 anchor_p,
     const std::vector<double>& anchor_compatible_yaws,
     const std::vector<CandidateInput>& base_candidates,
     const XYThetaSparseGraph& base_graph,
     const Map& base_map,
-    const std::vector<unsigned char>& occupied,
     const KnownVisibilityMap& vis_map,
-    const HtGateParams& base_gate,
+    const HtGateParams& formal_gate,
     uint64_t map_version,
     const SparseGraphConfig& graph_cfg,
     const M4VisibilityConfig& m4_cfg = {},
     const SupplementScanMemory* scan_memory = nullptr,
     double now_sec = 0.0,
-    const std::vector<unsigned char>& uncertain_rejected = {},
-    const std::vector<int>& already_counted_ground_cells = {},
-    const std::vector<int>& already_counted_frontier_cells = {},
     const CollisionPredicate& collision_fn = {},
     const ExecutionFailureMemory* failures = nullptr,
     const std::vector<Pose2>& transit_waypoints = {}) {
   const auto started = std::chrono::steady_clock::now();
   M4ActiveObservationResult out;
 
-  if (!base_gate.enabled || !base_gate.ready || !detail::preparedMap(&base_map)) {
+  if (!formal_gate.enabled || !formal_gate.ready || !detail::preparedMap(&base_map)) {
     out.valid_input = false;
-    out.error_reason = detail::mapFaultReason(base_gate);
+    out.error_reason = detail::mapFaultReason(formal_gate);
     return out;
   }
-  if (base_gate.max_direction_score_ablation) {
+  if (formal_gate.max_direction_score_ablation) {
     out.valid_input = false;
     out.error_reason = "FORMAL_GATE_MUST_NOT_USE_ABLATION";
     return out;
@@ -1206,22 +1290,19 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
     out.error_reason = "INVALID_VISIBILITY_MAP";
     return out;
   }
-  if (!m4_vis_detail::visConfigValid(m4_cfg, base_gate.min_probability)) {
+  if (!m4_vis_detail::visConfigValid(m4_cfg, formal_gate.min_probability)) {
     out.valid_input = false;
     out.error_reason = "INVALID_M4_VISIBILITY_CONFIG";
     return out;
   }
-
-  out.unlock_result = evaluateMissingRegionUnlockBenefits(
-      anchor_p, anchor_compatible_yaws, base_candidates, base_graph, base_map,
-      occupied, base_gate, graph_cfg, m4_cfg.unlock, uncertain_rejected,
-      already_counted_ground_cells, already_counted_frontier_cells,
-      collision_fn, failures, now_sec, transit_waypoints);
-  if (!out.unlock_result.valid_input) {
+  if (!unlock_result.valid_input) {
     out.valid_input = false;
-    out.error_reason = out.unlock_result.error_reason;
+    out.error_reason = unlock_result.error_reason;
+    out.unlock_result = std::move(unlock_result);
     return out;
   }
+
+  out.unlock_result = std::move(unlock_result);
   out.valid_input = true;
 
   // Map viewpoint_id -> CandidateInput for Tier 1 lookup.
@@ -1280,16 +1361,13 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
       sc.return_seconds = aud.return_seconds;
       sc.verified_outbound_trajectory = out_e->trajectory;
       sc.verified_return_trajectory = ret_e->trajectory;
-      sc.direct_gain_g =
-          (std::isfinite(cand.direct_gain_cells) && cand.direct_gain_cells >= 0.0)
-              ? cand.direct_gain_cells
-              : 0.0;
+      sc.direct_gain_g = m4_detail::effectiveCandidateDirectGain(cand);
       sc.visible_ratio_r = r;
       sc.unlocked_gain_n = net_n;
       sc.visible_missing_cell_count = vis_cnt;
       sc.round_trip_feasible = true;
       sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
-          &base_map, base_gate, aud.arrival_pose, collision_fn);
+          &base_map, formal_gate, aud.arrival_pose, collision_fn);
       out.supplement_candidates.push_back(std::move(sc));
       ++out.tier1_reused_count;
       any_viable_b = true;
@@ -1313,7 +1391,11 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
         const Point pos{cluster.centroid.x + rad * std::cos(theta),
                         cluster.centroid.y + rad * std::sin(theta), 0.0};
         const double dist_p = std::hypot(pos.x - anchor_p.x, pos.y - anchor_p.y);
-        if (dist_p > graph_cfg.planner.max_radius - 0.1) continue;
+        double min_hop_dist = dist_p;
+        for (const auto& wp : transit_waypoints) {
+          min_hop_dist = std::min(min_hop_dist, std::hypot(pos.x - wp.x, pos.y - wp.y));
+        }
+        if (min_hop_dist > graph_cfg.planner.max_radius - 0.1) continue;
 
         bool near_existing = false;
         for (const auto& c : base_candidates) {
@@ -1336,7 +1418,7 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
             std::atan2(cluster.centroid.y - pos.y, cluster.centroid.x - pos.x);
         double known_yaw = facing_k;
         if (!m4_vis_detail::hasKnownPoseWithinFov(
-                base_map, base_gate, pos, facing_k, m4_cfg.horizontal_fov_rad,
+                base_map, formal_gate, pos, facing_k, m4_cfg.horizontal_fov_rad,
                 collision_fn, known_yaw)) {
           continue;
         }
@@ -1379,10 +1461,8 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
     }
 
     // Formal M3 round-trip verification for each diverse Tier-2 sample on base_map
-    // (strictly using base_gate with max_direction_score_ablation = false!).
-    HtGateParams formal_gate = base_gate;
-    formal_gate.max_direction_score_ablation = false;
-
+    // (strictly using formal_gate with max_direction_score_ablation = false and
+    // supporting optional multi-hop transit_waypoints on both outbound and return).
     for (const auto& smp : diverse_samples) {
       const double sampling_elapsed =
           std::chrono::duration<double>(std::chrono::steady_clock::now() - sampling_start)
@@ -1392,38 +1472,34 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
       ++out.tier2_m3_verified_queries;
       const int synth_id = next_synth_id++;
 
-      // Build and verify formal outbound (requiring viewing yaw when FOV < 360)
-      // and formal return from exact arrival pose back to P with compatible yaws.
-      XYThetaSparseGraph sample_graph;
-      const int p_node = sample_graph.addNode(
-          anchor_p, NodeRole::ANCHOR_P, -1, anchor_compatible_yaws);
-      const auto p_compat = sample_graph.nodes()[p_node].compatible_yaws;
-      const int b_node = sample_graph.addNode(
-          {smp.pos.x, smp.pos.y, smp.eval_yaw}, NodeRole::SUPPLEMENT_SAMPLE, synth_id, {});
-
-      std::vector<double> target_b_yaws;
+      CandidateInput sample_cand;
+      sample_cand.viewpoint_id = synth_id;
+      sample_cand.position = smp.pos;
+      sample_cand.is_supplement_candidate = true;
+      std::unordered_map<int, std::vector<double>> sample_target_yaws;
       if (!omni_fov) {
-        target_b_yaws.push_back(smp.eval_yaw);
+        sample_target_yaws[synth_id] = {smp.eval_yaw};
       }
-      const SparseEdge out_edge = sample_graph.buildAndVerifyEdge(
-          p_node, b_node, anchor_p, smp.pos, target_b_yaws, graph_cfg.planner.goal_radius,
-          &base_map, formal_gate, map_version, graph_cfg, collision_fn, failures, now_sec);
-      if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE || out_edge.trajectory.empty()) {
+
+      XYThetaSparseGraph sample_graph;
+      sample_graph.evaluateCandidatesFromAnchor(
+          anchor_p, anchor_compatible_yaws, {sample_cand}, &base_map, formal_gate,
+          map_version, graph_cfg, collision_fn, failures, now_sec, transit_waypoints,
+          sample_target_yaws);
+      if (sample_graph.audits().empty() || !sample_graph.audits().front().round_trip_feasible) {
         continue;
       }
-
-      const SparseEdge ret_edge = sample_graph.buildAndVerifyEdge(
-          b_node, p_node, out_edge.end_pose, {anchor_p.x, anchor_p.y, 0.0},
-          p_compat, graph_cfg.return_pos_radius, &base_map, formal_gate, map_version,
-          graph_cfg, collision_fn, failures, now_sec);
-      if (ret_edge.status != EdgeStatus::KNOWN_FEASIBLE || ret_edge.trajectory.empty()) {
+      const CandidateRouteAudit& sample_aud = sample_graph.audits().front();
+      const SparseEdge* out_edge = sample_graph.edgeById(sample_aud.outbound_edge_id);
+      const SparseEdge* ret_edge = sample_graph.edgeById(sample_aud.return_edge_id);
+      if (!out_edge || !ret_edge || out_edge->trajectory.empty() || ret_edge->trajectory.empty()) {
         continue;
       }
 
       // Re-evaluate visibility at actual verified arrival pose (x, y, yaw)!
       int actual_vis_cnt = 0;
       const double actual_r = computeVisibleMissingRatio(
-          vis_map, out_edge.end_pose, cluster, m4_cfg, &actual_vis_cnt);
+          vis_map, sample_aud.arrival_pose, cluster, m4_cfg, &actual_vis_cnt);
       if (actual_r < m4_cfg.min_visible_ratio) continue;
 
       SupplementCandidate sc;
@@ -1432,21 +1508,20 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
       sc.existing_viewpoint_id = -1;
       sc.target_cluster_id = cluster.cluster_id;
       sc.position = smp.pos;
-      sc.arrival_pose = out_edge.end_pose;
-      sc.return_terminal_pose = ret_edge.end_pose;
-      sc.return_mode = sparse_detail::classifyReturnMode(
-          out_edge.trajectory, ret_edge.trajectory, graph_cfg.detour_deviation_m);
-      sc.outbound_seconds = out_edge.duration_sec;
-      sc.return_seconds = ret_edge.duration_sec;
-      sc.verified_outbound_trajectory = out_edge.trajectory;
-      sc.verified_return_trajectory = ret_edge.trajectory;
+      sc.arrival_pose = sample_aud.arrival_pose;
+      sc.return_terminal_pose = sample_aud.return_terminal_pose;
+      sc.return_mode = sample_aud.return_mode;
+      sc.outbound_seconds = sample_aud.outbound_seconds;
+      sc.return_seconds = sample_aud.return_seconds;
+      sc.verified_outbound_trajectory = out_edge->trajectory;
+      sc.verified_return_trajectory = ret_edge->trajectory;
       sc.direct_gain_g = 0.0;
       sc.visible_ratio_r = actual_r;
       sc.unlocked_gain_n = unlock.unlocked_potential_gain_n;
       sc.visible_missing_cell_count = actual_vis_cnt;
       sc.round_trip_feasible = true;
       sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
-          &base_map, formal_gate, out_edge.end_pose, collision_fn);
+          &base_map, formal_gate, sample_aud.arrival_pose, collision_fn);
       out.supplement_candidates.push_back(std::move(sc));
       any_viable_b = true;
     }
@@ -1472,9 +1547,80 @@ inline M4ActiveObservationResult evaluateActiveSupplementObservations(
               return a.synthetic_viewpoint_id < b.synthetic_viewpoint_id;
             });
 
-  out.elapsed_seconds =
+  const double stage_b_sec =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  out.elapsed_seconds = out.unlock_result.elapsed_seconds + stage_b_sec;
   return out;
+}
+
+// Full Stage 2 (M4a + M4b) pipeline:
+// 1. Cluster M3-deferred TRUE_OCCLUSION cells and evaluate counterfactual
+//    unlock gain N per cluster on isolated copies (formal base_graph untouched);
+// 2. For each cluster with N > 0, run two-tier B generation:
+//    - Tier 1: reuse already M3-verified round-trip candidates from base_graph;
+//    - Tier 2: sparse ring/sector sampling around K within max_sampling_seconds,
+//      pre-screened by known-only 3D visibility r and verified by formal M3
+//      round-trip check on base_map;
+// 3. Suppress zero-gain clusters, zero-visibility clusters, and fruitless
+//    repeat scans recorded in SupplementScanMemory without new evidence.
+inline M4ActiveObservationResult evaluateActiveSupplementObservations(
+    Pose2 anchor_p,
+    const std::vector<double>& anchor_compatible_yaws,
+    const std::vector<CandidateInput>& base_candidates,
+    const XYThetaSparseGraph& base_graph,
+    const Map& base_map,
+    const std::vector<unsigned char>& occupied,
+    const KnownVisibilityMap& vis_map,
+    const HtGateParams& base_gate,
+    uint64_t map_version,
+    const SparseGraphConfig& graph_cfg,
+    const M4VisibilityConfig& m4_cfg = {},
+    const SupplementScanMemory* scan_memory = nullptr,
+    double now_sec = 0.0,
+    const std::vector<unsigned char>& uncertain_rejected = {},
+    const std::vector<int>& already_counted_ground_cells = {},
+    const std::vector<int>& already_counted_frontier_cells = {},
+    const CollisionPredicate& collision_fn = {},
+    const ExecutionFailureMemory* failures = nullptr,
+    const std::vector<Pose2>& transit_waypoints = {}) {
+  M4ActiveObservationResult out;
+  if (!base_gate.enabled || !base_gate.ready || !detail::preparedMap(&base_map)) {
+    out.valid_input = false;
+    out.error_reason = detail::mapFaultReason(base_gate);
+    return out;
+  }
+  if (base_gate.max_direction_score_ablation) {
+    out.valid_input = false;
+    out.error_reason = "FORMAL_GATE_MUST_NOT_USE_ABLATION";
+    return out;
+  }
+  if (!vis_map.wellFormed()) {
+    out.valid_input = false;
+    out.error_reason = "INVALID_VISIBILITY_MAP";
+    return out;
+  }
+  if (!m4_vis_detail::visConfigValid(m4_cfg, base_gate.min_probability)) {
+    out.valid_input = false;
+    out.error_reason = "INVALID_M4_VISIBILITY_CONFIG";
+    return out;
+  }
+
+  M4UnlockResult unlock_res = evaluateMissingRegionUnlockBenefits(
+      anchor_p, anchor_compatible_yaws, base_candidates, base_graph, base_map,
+      occupied, base_gate, graph_cfg, m4_cfg.unlock, uncertain_rejected,
+      already_counted_ground_cells, already_counted_frontier_cells,
+      collision_fn, failures, now_sec, transit_waypoints);
+  if (!unlock_res.valid_input) {
+    out.valid_input = false;
+    out.error_reason = unlock_res.error_reason;
+    out.unlock_result = std::move(unlock_res);
+    return out;
+  }
+
+  return generateSupplementCandidatesFromUnlock(
+      std::move(unlock_res), anchor_p, anchor_compatible_yaws, base_candidates,
+      base_graph, base_map, vis_map, base_gate, map_version, graph_cfg, m4_cfg,
+      scan_memory, now_sec, collision_fn, failures, transit_waypoints);
 }
 
 }  // namespace ht_cost_ns

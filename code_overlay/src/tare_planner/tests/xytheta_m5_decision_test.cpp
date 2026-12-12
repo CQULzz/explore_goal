@@ -571,6 +571,147 @@ void testPostSupplementAnchorPromotionD6D7() {
   std::cout << "anchor_promotion_d6_d7 promoted_B_to_Q_ok\n";
 }
 
+void testTier2SymmetryMultiPocketAreaAndCustomCommitRadius() {
+  // 1. Tier-2 ring-sampling symmetry across DIRECTIONAL_XYTHETA, max-direction
+  //    ablation, and AREA_SUPPLEMENT when NO pre-existing Tier-1 B candidate sits near K:
+  auto f_nom = buildGullyEndToEndFixture(false, false, false);
+  auto f_blk = buildGullyEndToEndFixture(true, false, false);
+  // Remove pre-existing Tier-1 side candidate B (candidates[1]), keeping only A and Q1/Q2!
+  const std::vector<CandidateInput> no_tier1_b_nom{
+      f_nom.candidates[0], f_nom.candidates[2], f_nom.candidates[3]};
+  const std::vector<CandidateInput> no_tier1_b_blk{
+      f_blk.candidates[0], f_blk.candidates[2], f_blk.candidates[3]};
+
+  const auto nom_tier2 = decideNextStationEndToEnd(
+      f_nom.anchor_p, {0.0}, no_tier1_b_nom, f_nom.map, f_nom.occupied, f_nom.vis,
+      f_nom.gate, 10, f_nom.graph_cfg, f_nom.m4_cfg, f_nom.m5_cfg);
+  check(nom_tier2.m5_decision.has_target &&
+            nom_tier2.m5_decision.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT &&
+            nom_tier2.m5_decision.selected_candidate_id >= 900000,
+        "DIRECTIONAL_XYTHETA must select auto-sampled Tier-2 B when no Tier-1 B exists");
+
+  const auto blk_dir = decideNextStationEndToEnd(
+      f_blk.anchor_p, {0.0}, no_tier1_b_blk, f_blk.map, f_blk.occupied, f_blk.vis,
+      f_blk.gate, 11, f_blk.graph_cfg, f_blk.m4_cfg, f_blk.m5_cfg);
+  check(blk_dir.m5_decision.has_target &&
+            blk_dir.m5_decision.selected_kind == DecisionCandidateKind::ORDINARY_VIEWPOINT &&
+            blk_dir.m5_decision.selected_candidate_id == f_blk.candidates[0].viewpoint_id,
+        "with NE turn heading blocked and no Tier-1 B, DIRECTIONAL_XYTHETA must pick ordinary A");
+
+  auto m4_ab = f_blk.m4_cfg;
+  m4_ab.unlock.max_direction_score_ablation = true;
+  const auto blk_ab_tier2 = decideNextStationEndToEnd(
+      f_blk.anchor_p, {0.0}, no_tier1_b_blk, f_blk.map, f_blk.occupied, f_blk.vis,
+      f_blk.gate, 12, f_blk.graph_cfg, m4_ab, f_blk.m5_cfg);
+  check(blk_ab_tier2.m4_result.tier2_m3_verified_queries > 0 &&
+            blk_ab_tier2.m5_decision.has_target &&
+            blk_ab_tier2.m5_decision.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT &&
+            blk_ab_tier2.m5_decision.selected_candidate_id >= 900000,
+        "max-direction ablation must run symmetric Tier-2 B ring sampling under formal M3 checks");
+
+  auto m5_area = f_blk.m5_cfg;
+  m5_area.strategy = ExplorationStrategyMode::AREA_SUPPLEMENT;
+  m5_area.area_proxy_gain_per_missing_cell = 8.0;
+  const auto blk_area_tier2 = decideNextStationEndToEnd(
+      f_blk.anchor_p, {0.0}, no_tier1_b_blk, f_blk.map, f_blk.occupied, f_blk.vis,
+      f_blk.gate, 13, f_blk.graph_cfg, f_blk.m4_cfg, m5_area);
+  check(blk_area_tier2.m4_result.tier2_m3_verified_queries > 0 &&
+            blk_area_tier2.m5_decision.has_target &&
+            blk_area_tier2.m5_decision.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT &&
+            blk_area_tier2.m5_decision.selected_candidate_id >= 900000,
+        "AREA_SUPPLEMENT must run symmetric Tier-2 B ring sampling under formal M3 checks");
+
+  // 2. AREA_SUPPLEMENT fallback with two distant unobserved pockets & central obstacle:
+  //    separate pockets must stay separate clusters (not merged onto central obstacle).
+  Map dual_m = makeUniformMap(120, 120, 0.1, 0.92f);
+  std::vector<unsigned char> dual_occ(static_cast<size_t>(dual_m.rows * dual_m.cols), 0);
+  markWorldBoxObstacle(dual_m, dual_occ, -0.35, 0.35, -1.6, -0.8);
+  markWorldBoxUnobserved(dual_m, -2.9, -2.3, -1.5, -0.9);  // larger west pocket
+  markWorldBoxUnobserved(dual_m, 2.4, 2.8, -1.4, -1.0);    // smaller east pocket
+  HtGateParams dgate;
+  dgate.configuration_scores = true;
+  dgate.footprint_radius = 0.45;
+  dgate.min_probability = 0.5;
+  prepareMapFootprints(dual_m, dual_occ, dgate.footprint_radius, dgate.min_probability, true);
+  KnownVisibilityMap dvis = KnownVisibilityMap::fromHtMap(dual_m, dual_occ, 0.0, 1.4);
+
+  CandidateInput small_a;
+  small_a.viewpoint_id = 301;
+  small_a.position = {0.0, 2.0, 0.0};
+  small_a.direct_gain_cells = 4.0;
+
+  SparseGraphConfig dg_cfg;
+  dg_cfg.planner.max_radius = 5.5;
+  M4VisibilityConfig dm4_cfg;
+  dm4_cfg.unlock.neural_context_half_window_cells = 0;
+  dm4_cfg.sample_radii_m = {1.3};
+  dm4_cfg.sample_angles_count = 10;
+  M5DecisionConfig dm5_cfg;
+  dm5_cfg.strategy = ExplorationStrategyMode::AREA_SUPPLEMENT;
+  dm5_cfg.area_proxy_gain_per_missing_cell = 6.0;
+
+  const auto dual_step = decideNextStationEndToEnd(
+      {0.0, 0.4, 0.0}, {0.0}, {small_a}, dual_m, dual_occ, dvis, dgate, 14,
+      dg_cfg, dm4_cfg, dm5_cfg);
+  check(dual_step.m4_result.unlock_result.all_clusters.size() == 2,
+        "AREA_SUPPLEMENT fallback must split two distant unobserved pockets into 2 clusters");
+  check(dual_step.m4_result.unlock_result.all_clusters[0].centroid.x < -2.0 &&
+            dual_step.m4_result.unlock_result.all_clusters[1].centroid.x > 2.0,
+        "AREA_SUPPLEMENT pocket centroids must not average into central obstacle");
+  check(dual_step.m5_decision.has_target &&
+            dual_step.m5_decision.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT &&
+            dual_step.m5_decision.selected_candidate_id >= 900000,
+        "AREA_SUPPLEMENT must sample and select a valid Tier-2 B around the larger pocket");
+
+  // 3. NextStationCommitmentMemory::commit must honor cfg.commitment_match_radius_m
+  //    rather than a hardcoded 0.45m radius when preserving committed_at_sec hold timer.
+  M5DecisionConfig rcfg;
+  rcfg.observation_seconds = 0.0;
+  rcfg.enable_hysteresis = true;
+  rcfg.commitment_match_radius_m = 1.20;  // wider than default 0.45m
+  rcfg.max_commitment_hold_sec = 5.0;
+  rcfg.switch_margin_ratio = 0.25;
+  rcfg.switch_margin_abs = 0.0;
+
+  auto mkSynth = [](int id, double x, double g) {
+    M5CandidateInput c;
+    c.candidate_id = id;
+    c.kind = DecisionCandidateKind::SUPPLEMENT_VIEWPOINT;
+    c.target_position = {x, 0.0, 0.0};
+    c.outbound_feasible = true;
+    c.round_trip_feasible = true;
+    c.direct_gain_g = g;
+    c.outbound_seconds = 5.0;
+    c.return_seconds = 5.0;
+    return c;
+  };
+
+  NextStationCommitmentMemory rmem;
+  // t = 0.0s: commit to synthetic id=900000 at x=2.0 (score 6.0)
+  const auto r0 = selectNextStation({mkSynth(900000, 2.0, 60.0)}, rcfg, &rmem, 0.0);
+  check(r0.selected_candidate_id == 900000);
+  near(rmem.current().committed_at_sec, 0.0, 1e-9);
+
+  // t = 3.0s: re-sampled Tier-2 id=900001 shifts by 0.80m (>0.45m, <=1.20m) to x=2.8
+  // -> must match existing commitment and preserve committed_at_sec == 0.0!
+  const auto r1 = selectNextStation({mkSynth(900001, 2.8, 60.0)}, rcfg, &rmem, 3.0);
+  check(r1.selected_candidate_id == 900001);
+  near(rmem.current().committed_at_sec, 0.0, 1e-9,
+       "commit() must use cfg.commitment_match_radius_m so committed_at_sec does not reset");
+
+  // t = 6.0s (> max_commitment_hold_sec = 5.0 from t=0.0): a slightly better rival
+  // (score 6.3 < 6.0*1.25 = 7.5) must now switch cleanly because hold window expired!
+  M5CandidateInput rival = mkSynth(10, -1.5, 63.0);
+  rival.kind = DecisionCandidateKind::ORDINARY_VIEWPOINT;
+  const auto r2 = selectNextStation({mkSynth(900001, 2.8, 60.0), rival}, rcfg, &rmem, 6.0);
+  check(r2.selected_candidate_id == 10 && !r2.hysteresis_held_previous,
+        "expired hold window must allow switch once committed_at_sec is preserved accurately");
+
+  std::cout << "audit_m5_fixes tier2_symmetry_ok dual_pockets="
+            << dual_step.m4_result.unlock_result.all_clusters.size()
+            << " commit_radius_timer_ok\n";
+}
+
 }  // namespace
 
 int main() {
@@ -578,6 +719,7 @@ int main() {
   testMandatoryEndToEndSingleHeadingFlipAndStrategies();
   testValidationNoCandidatesAndHysteresis();
   testPostSupplementAnchorPromotionD6D7();
+  testTier2SymmetryMultiPocketAreaAndCustomCommitRadius();
   std::cout << "PASS: " << g_checks << " M5 unified decision & strategy checks\n";
   return 0;
 }
