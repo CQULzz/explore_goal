@@ -1,3 +1,4 @@
-# The overlay manifest hashes the working copies byte for byte on all hosts.
-code_overlay/src/**/*.h text eol=lf
-code_overlay/src/**/*.cpp text eol=lf
+# Preserve the bytes hashed by the exporter, including files authored with CRLF.
+code_overlay/** -text
+code_overlay/MANIFEST.json text eol=lf
+code_overlay/README.md text eol=lf

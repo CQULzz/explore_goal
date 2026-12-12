@@ -1,0 +1,20 @@
+test_branch_baseline_and_backlink (__main__.HandoffTests.test_branch_baseline_and_backlink) ... ok
+test_corrupt_overlay_is_rejected_before_writing (__main__.HandoffTests.test_corrupt_overlay_is_rejected_before_writing) ... ok
+test_export_preserves_unlisted_draft_in_hub (__main__.HandoffTests.test_export_preserves_unlisted_draft_in_hub) ... ok
+test_failed_test_stops_export (__main__.HandoffTests.test_failed_test_stops_export) ... ok
+test_first_unfinished_task (__main__.HandoffTests.test_first_unfinished_task) ... ok
+test_idempotent_then_remote_update (__main__.HandoffTests.test_idempotent_then_remote_update) ... ok
+test_local_edit_prevents_partial_import (__main__.HandoffTests.test_local_edit_prevents_partial_import) ... ok
+test_missing_task_suite_blocks_export (__main__.HandoffTests.test_missing_task_suite_blocks_export) ... ok
+test_new_hub_revision_blocks_stale_export (__main__.HandoffTests.test_new_hub_revision_blocks_stale_export) ... ok
+test_no_overwrite_of_previous_run (__main__.HandoffTests.test_no_overwrite_of_previous_run) ... ok
+test_remote_removal_cannot_silently_leave_stale_sources (__main__.HandoffTests.test_remote_removal_cannot_silently_leave_stale_sources) ... ok
+test_running_local_verification_never_imports (__main__.HandoffTests.test_running_local_verification_never_imports) ... ok
+test_unsafe_paths (__main__.HandoffTests.test_unsafe_paths) ... ok
+test_untracked_collision_on_first_import (__main__.HandoffTests.test_untracked_collision_on_first_import) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.207s
+
+OK
+exit_code=0

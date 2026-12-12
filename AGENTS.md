@@ -2,6 +2,8 @@
 
 本仓库（`https://github.com/CQULzz/explore_goal`）用于协调不同 AI Agent（Codex、Antigravity、Claude Code、Cursor 等）跨会话、跨机器接力完成 **基于 XYθ 地图的未知环境自主探索** 开发任务。所有参与协作的 Agent **必须无例外遵守以下规则**。
 
+**新电脑入口**  在本仓根目录读完进度、决策与任务书后运行 `python scripts/bootstrap.py`。无需预先克隆 `HT_Explo` 或寻找 `8dNav`。脚本打印 `Worktree` 和 `Next task`，完成源码准备与离线回归后，由当前 Agent 在打印的工作树中继续实现首个未完成模块。初始化通过本身不能勾选新任务。
+
 ---
 
 ## 1. 双仓库职责边界（严禁越界）
@@ -27,16 +29,18 @@
 ## 3. 每次会话的标准接力流程
 
 ### 第一步：开工前对齐现场（不盲猜、不重造轮子）
-1. 在本仓库执行 `git pull --rebase origin main` 获取上一位 Agent 的最新提交。
+1. 首次接手时执行 `git clone --branch main https://github.com/CQULzz/explore_goal.git` 并进入克隆目录。已有本仓时先检查 `git status -sb`，确认在 main 后执行 `git pull --rebase origin main`。有未提交工作时先保留现场，不覆盖他人草稿。
 2. 依次阅读：
    - `progress/STATUS.md`（确认当前已完成到哪个 `T_k`、有无阻塞或待用户确认项、下一条可运行命令）；
    - `progress/DECISIONS.md`（确认用户已拍板的决策与已否决方案，不得推翻已确认约束）；
    - `tasks/TASK_BREAKDOWN.md`（查看当前子任务的输入、改动文件范围与逐项验收标准）。
-3. 若本机尚无 `codex/xytheta-exploration` 开发工作树，从本地 `8dNav` 建立独立工作树（若仓库启用了 `partialclonefilter=blob:none` 与 `sparse-checkout`，使用 `git --no-lazy-fetch worktree add --no-checkout -b codex/xytheta-exploration <worktree_path> b97d0fa` 并复用 `sparse-checkout` 检出），然后运行：
+3. 在协作仓运行下列命令。Windows 可换用 `py -3`，Linux / macOS 可换用 `python3`。如有可用的 `uv` 而没有系统 Python，可用 `uv run --no-project --with pip python scripts/bootstrap.py`。
    ```bash
-   python scripts/sync_overlay.py --to-worktree <worktree_path>
+   python scripts/bootstrap.py
    ```
-   将 `code_overlay/` 中已有的最新源码覆盖同步到开发工作树，核对 `git status` 与最新测试。
+   - 脚本从 GitHub 按固定提交分批获取源码，首次为该协作仓建立专用裸仓和独立工作树。默认路径为 `~/.codex/worktrees/explore-goal-<目录摘要>/HT_Explo`。若工作树已有尚未导出的开发内容，直接使用 `--verify` 测试，避免重新导入。原开发机也可在每一步显式传入 `--worktree <已有独立工作树>`。
+   - 需要 Git、Python 3.9+、两个仓库的读取权限和协作仓的推送权限。编译器优先使用 `CXX`、g++、clang++ 或 Zig，缺少时通过 pip 安装用户缓存版 Zig。首次联网或写入工作树时遵守宿主工具的授权流程。
+   - 检查 6 个上游函数和现有离线测试。根据首个未完成任务继续开发，保持原测试断言不变。仅准备源文件的 `--prepare-only` 不构成验收。若该阶段需要额外数据或 ROS 2 依赖，按实际可用条件记录，不能视为已联编。
 
 ### 第二步：单模块闭环开发（控制单次额度）
 1. 每次会话聚焦当前排在第一位的 **1 个子任务**（若额度充裕再推进下一个相邻子任务），遵循 **「定位问题 → 最小改动 → 针对性单测 → 基线回归 → 记录留档」** 循环。
@@ -48,18 +52,21 @@
    - 新策略通过默认关闭的独立参数开关接入（默认 `false`），无合法可往返候选时不输出新运动路径并给出明确原因。
 
 ### 第三步：验收留痕与推送交接
-1. 将本次子任务的运行输入、实际命令、退出码、标准输出日志、JSON 结果及可视化图片保存到：
-   `progress/runs/<YYYYMMDD_HHMMSS>_T<k>_<short_name>/`（保留历史运行目录，绝不覆盖旧目录）。
-2. 运行同步脚本将开发工作树中的所有新增/修改源码及 `git diff` 补丁导出到 `code_overlay/`：
+1. 开发期间用 `python scripts/bootstrap.py --verify` 只测当前工作树。逐项满足任务书后在协作仓执行下列命令，把 T3 换成本次实际模块编号：
    ```bash
-   python scripts/sync_overlay.py --from-worktree <worktree_path>
+   python scripts/bootstrap.py --finish T3
    ```
+2. `--finish` 不重新导入，复跑契约和 C++17 测试，核对所需套件，成功后把源码增量、哈希清单与已有跟踪文件的差异导出到 `code_overlay/`。在新建的 `progress/runs/<YYYYMMDD_HHMMSS>_T<k>_offline/` 补充本次实际命令、输入、退出码、专项验收结果及任务要求的图表。保留历史失败记录。T7 的消融分析、T8 的交付审查等仍需按任务书单独完成。
 3. 更新 `progress/STATUS.md`（勾选已完成项、填入最新测试结果、写明下一位 Agent 直接可跑的命令）与 `progress/DECISIONS.md`（如有新设计取舍或失败反例）。
 4. 提交并推送至 `CQULzz/explore_goal`：
    ```bash
-   git status
-   git add -A
+   git status -sb
+   git add -- code_overlay progress/STATUS.md progress/DECISIONS.md progress/runs/<本次目录>
+   git diff --cached --stat
+   git diff --cached --check
    git commit -m "T<k>: <简明中文总结本次完成的模块与验收结果>"
    git push origin main
+   git ls-remote origin refs/heads/main
    ```
+   暂存前审阅变更，仅选取本次相关文件及脚本。核对远端提交号与本地 `git rev-parse HEAD`。如远端有更新，先核对任务是否已被完成并合并验证，禁止强推。脚本不会代替 Agent 提交或推送。
 5. 用简体中文向用户简明汇报：完成了哪个模块、哪些属于「已实现且验证」/「已实现但未验证」/「待授权」，以及下一个会话直接发哪句话即可继续。

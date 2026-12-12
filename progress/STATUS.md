@@ -2,7 +2,7 @@
 
 - **协作总仓**：`https://github.com/CQULzz/explore_goal`（分支 `main`）
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
-- **独立开发分支**：`codex/xytheta-exploration`（本机工作树位于 `work/xytheta-exploration`，增量源码镜像保存在本仓 `code_overlay/`）
+- **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
 - **当前进度指针**：T0、T1、T2 已完成离线验收，下一步执行 **T3（M4a 缺测区聚类与反事实解锁收益）**。
 
@@ -38,19 +38,21 @@
 
 ## 三、下一位 Agent 接手执行指令（T3）
 
-在已建立的独立开发工作树上同步增量，先跑回归。无本地编译器时，脚本可通过 pip 在用户缓存安装 Zig 0.13.0。已有编译器可传 `--no-bootstrap` 禁止下载。
+新电脑先克隆本仓。已有本仓时改用 `git pull --rebase origin main`。阅读 [协作协议](../AGENTS.md)、[决策](DECISIONS.md) 和[任务书](../tasks/TASK_BREAKDOWN.md) 后，在协作仓根目录初始化。
 
 ```bash
-git pull --rebase origin main
-python scripts/sync_overlay.py --to-worktree ../work/xytheta-exploration
-python scripts/run_offline_cpp_tests.py --tare-dir ../work/xytheta-exploration/src/tare_planner --out-dir build/regression
+git clone --branch main https://github.com/CQULzz/explore_goal.git
+cd explore_goal
+python scripts/bootstrap.py
 ```
+
+脚本会准备固定基线和编译器、同步增量、检查 6 个 TARE 函数并复跑离线套件。按输出的 `Worktree` 路径开发，当前首个未完成项为 T3。已有代码正在修改时用 `--verify`，完成 T3 时用 `--finish T3` 复测并导出。缺少 T3 单测时不会导出。详见[新机验收记录](runs/20261212_205050_T0_handoff/SUMMARY.md)。
 
 可选的 OpenCV 足迹复算与路网图使用 NumPy、opencv-python-headless 和 Matplotlib。
 
 ```bash
-python scripts/check_m3_footprints.py build/regression/m3_footprints.json
-python scripts/plot_m3_gully_case.py --input-json build/regression/m3_gully_case.json --output-png build/regression/m3_gully_sparse_graph.png
+python scripts/check_m3_footprints.py build/handoff/m3_footprints.json
+python scripts/plot_m3_gully_case.py --input-json build/handoff/m3_gully_case.json --output-png build/handoff/m3_gully_sparse_graph.png
 ```
 
 下一步按 [T3 任务书](../tasks/TASK_BREAKDOWN.md) 和决策 D3、D5，在独立工作树实现并验证 `xytheta_active_observation.h` 与 `tests/xytheta_m4_unlock_test.cpp`。只在副本中按单个 K 估计收益，验证单朝向阻断、替代路线、覆盖去重、消融和正式路网无假设边。新用例会自动加入以上离线回归。完成后按 AGENTS.md 导出增量、留档并推送。

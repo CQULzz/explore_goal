@@ -1,0 +1,21 @@
+[PASS] upstream TARE functions: 6/6
+[ht_core_test] exit_code=0
+PASS: 15241 HT core checks
+[xytheta_m3_diagnostics_test] exit_code=0
+footprint_cells=117342 mismatches=0
+seed=20261212 motion_cases=4096 mismatches=0
+PASS: 8301 M3a diagnostics checks
+[xytheta_m3_graph_test] exit_code=0
+view=101 ROUND_TRIP_VERIFIED missing=0
+view=102 ROUND_TRIP_VERIFIED missing=0
+view=103 DEFERRED_OUTBOUND_TRUE_OCCLUSION missing=30
+view=104 REJECTED_OUTBOUND_KNOWN_OBSTACLE missing=0
+static_filtered_by_return_check_count=0
+limited_search=DEFERRED_OUTBOUND_SEARCH_TIMEOUT
+open_bypass=ROUND_TRIP_VERIFIED
+incompatible_filtered_by_return_check_count=1
+return_modes=REVERSE_RETRACE,TURN_AND_RETURN,DETOUR_RETURN
+island_replacement=DETOUR_RETURN
+closed_wall=OLD_RETURN_INVALIDATED_NO_REPLACEMENT SEARCH_TIMEOUT
+enclosed=OLD_RETURN_INVALIDATED_NO_REPLACEMENT KNOWN_BLOCKED
+PASS: 96 M3b sparse graph & round-trip checks

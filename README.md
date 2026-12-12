@@ -5,6 +5,8 @@
 > **给接手本仓库的任意 Agent（Codex / Antigravity / Claude Code / Cursor）**：
 > 动手前请**先完整阅读 [`AGENTS.md`](AGENTS.md) → [`progress/STATUS.md`](progress/STATUS.md) → [`progress/DECISIONS.md`](progress/DECISIONS.md) → [`tasks/TASK_BREAKDOWN.md`](tasks/TASK_BREAKDOWN.md)**，严格按当前第一个未完成子任务接力推进，完成后同步回本仓库并推送。
 
+**新电脑接力**  克隆本仓后，在根目录运行 `python scripts/bootstrap.py`。脚本自动拉取离线开发所需的固定版本源码并执行基线测试。无需复制原电脑的 `8dNav` 或 `workspace`。[初始化与交接说明](#handoff) · [验收记录](progress/runs/20261212_205050_T0_handoff/SUMMARY.md)
+
 ---
 
 ## 一、课题核心：我们要干什么？
@@ -71,6 +73,8 @@ explore_goal/
 │       ├── ht_motion_diagnostics.h
 │       └── xytheta_sparse_graph.h
 └── scripts/
+    ├── bootstrap.py              # 准备工作树、导入增量、验收及导出
+    ├── test_bootstrap.py         # 交接保护逻辑的离线单测
     ├── run_offline_cpp_tests.py  # C++17 离线回归，支持 --tare-dir 和 --no-bootstrap
     ├── check_m3_footprints.py    # 可选 OpenCV 逐格复算
     ├── plot_m3_gully_case.py    # 根据 C++ 输出绘制离线路网图
@@ -79,24 +83,29 @@ explore_goal/
 
 ---
 
-## 四、新 Agent 接力三步曲
+<a id="handoff"></a>
 
-1. **拉取最新状态**：
-   ```bash
-   git pull --rebase origin main
-   ```
-   阅读 `AGENTS.md`、`progress/STATUS.md` 和 `tasks/TASK_BREAKDOWN.md`，确认当前排在第一位的未完成任务。
-2. **同步代码到独立开发工作树**：
-   确保主源码仓 `HT_Explo`（本地目录名常为 `8dNav`）原实车分支 `real/scout-helios32` 不被修改，在独立开发工作树（分支 `codex/xytheta-exploration`）上应用当前最新增量代码：
-   ```bash
-   python scripts/sync_overlay.py --to-worktree <path/to/xytheta-exploration-worktree>
-   python scripts/run_offline_cpp_tests.py --tare-dir <path/to/xytheta-exploration-worktree>/src/tare_planner --out-dir build/regression
-   ```
-3. **完成单个模块验收并回传 GitHub**：
-   完成该子任务全部验收测试后，将改动源码与补丁同步回 `code_overlay/`，把运行日志写入 `progress/runs/<run_id>/`，更新 `progress/STATUS.md` 与 `progress/DECISIONS.md`，提交并推送到 `CQULzz/explore_goal`：
-   ```bash
-   python scripts/sync_overlay.py --from-worktree <path/to/xytheta-exploration-worktree>
-   git add -A
-   git commit -m "T1: <简明中文说明已完成的模块与测试结果>"
-   git push origin main
-   ```
+## 四、新电脑初始化与交接
+
+可以把同一句提示词发给能访问 GitHub、执行终端命令和修改文件的编程 AI。
+
+> 先拉取并阅读 https://github.com/CQULzz/explore_goal 中的 AGENTS.md 和 progress/STATUS.md，按约定完成下一个未完成模块，验收后同步回该 GitHub 仓库。
+
+前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
+
+```bash
+git clone --branch main https://github.com/CQULzz/explore_goal.git
+cd explore_goal
+python scripts/bootstrap.py
+```
+
+已有本仓时先检查本地改动，再用 `git pull --rebase origin main` 更新。首次运行会建立独立的 `codex/xytheta-exploration` 工作树，拉取 TARE 源码、契约参考文件和支撑规则，按 SHA-256 校验并同步增量。未找到本地编译器时，脚本通过 pip 将 Zig 0.13.0 安装到用户缓存。传 `--no-bootstrap` 可禁用编译器下载。输出目录默认为 `build/handoff/`。
+
+| 时机 | 命令 | 结果 |
+|---|---|---|
+| 首次或接手新提交 | `python scripts/bootstrap.py` | 打印工作树和下一个模块，准备源码并跑回归 |
+| 仅准备源码 | `python scripts/bootstrap.py --prepare-only` | 不编译，不视为验收 |
+| 本地开发中 | `python scripts/bootstrap.py --verify` | 只测本地改动，不导入或导出 |
+| 模块完成时 | `python scripts/bootstrap.py --finish T3` | 按实际任务号执行，复测并检查必需套件后导出，生成独立回执目录 |
+
+已有合法开发工作树可在每一步附加 `--worktree <路径>`。默认目录按协作仓路径隔离。新机初始化覆盖当前离线开发范围，未安装 ROS 2 或仿真器。其他阶段如需未检出的历史快照，可在开发工作树按需使用 `git sparse-checkout add`。脚本不会启动仿真、接入硬件、编辑进度或自动推送。当前 Agent 仍须逐项完成任务书验收、更新文档、审阅并仅向协作仓提交和推送，再核对远端提交号。
