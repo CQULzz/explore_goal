@@ -1,0 +1,19 @@
+{
+  "source_branch": "codex/xytheta-exploration",
+  "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
+  "file_count": 2,
+  "files": [
+    {
+      "status": "??",
+      "path": "src/tare_planner/include/ht_cost/ht_motion_diagnostics.h",
+      "size_bytes": 22380,
+      "sha256": "d49dc833e23d717b19bf7aa182bd1d846883a962ce7c404d9796f074b1ceef33"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/include/ht_cost/xytheta_sparse_graph.h",
+      "size_bytes": 58422,
+      "sha256": "afcff4673f65619814fdb1d6a950c5f8cab13408f639e101795cda047bb464af"
+    }
+  ]
+}

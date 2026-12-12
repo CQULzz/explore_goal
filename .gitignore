@@ -1,0 +1,46 @@
+# Build & binary outputs
+build/
+build_*/
+install/
+install_*/
+log/
+log_*/
+*.exe
+*.obj
+*.o
+*.a
+*.so
+*.dll
+*.dylib
+*.pdb
+*.ilk
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Large sensor bags & model weights (keep out of git history)
+*.mcap
+*.bag
+*.db3
+*.pcd
+*.ply
+*.pth
+*.pt
+*.onnx
+*.pkl
+
+# Secrets & local OS files
+.env
+.env.*
+*secret*
+*token*
+*credential*
+.DS_Store
+Thumbs.db
+~$*.docx
+~$*.xlsx
+~$*.pptx

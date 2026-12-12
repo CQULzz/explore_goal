@@ -1,0 +1,57 @@
+{
+  "baseline_repo": "CQULzz/HT_Explo",
+  "baseline_branch": "real/scout-helios32",
+  "baseline_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
+  "worktree_branch": "codex/xytheta-exploration",
+  "all_6_upstream_functions_matched": true,
+  "functions": [
+    {
+      "upstream_method": "SolveTSP",
+      "restored_method": "SolveTareTSP",
+      "file": "src/tare_planner/src/local_coverage_planner/tare_original.cpp",
+      "expected_sha256": "8f48122a10e883314c7c577baadebdd2bcc754b9ccae24b633207fbac5503f7d",
+      "actual_sha256": "8f48122a10e883314c7c577baadebdd2bcc754b9ccae24b633207fbac5503f7d",
+      "match": true
+    },
+    {
+      "upstream_method": "SolveLocalCoverageProblem",
+      "restored_method": "SolveTareCoverageProblem",
+      "file": "src/tare_planner/src/local_coverage_planner/tare_original.cpp",
+      "expected_sha256": "dbaf32da58b88b70d5256abce81609b760ee89f9780aa27fbcfe76c4afa74f3d",
+      "actual_sha256": "dbaf32da58b88b70d5256abce81609b760ee89f9780aa27fbcfe76c4afa74f3d",
+      "match": true
+    },
+    {
+      "upstream_method": "UpdateCellStatus",
+      "restored_method": "UpdateTareCellStatus",
+      "file": "src/tare_planner/src/grid_world/tare_original.cpp",
+      "expected_sha256": "c22ae576d919b63898ac3c42dcaa7981f273e9102f9b74927f9c326b31bf9b30",
+      "actual_sha256": "c22ae576d919b63898ac3c42dcaa7981f273e9102f9b74927f9c326b31bf9b30",
+      "match": true
+    },
+    {
+      "upstream_method": "SolveGlobalTSP",
+      "restored_method": "SolveTareGlobalTSP",
+      "file": "src/tare_planner/src/grid_world/tare_original.cpp",
+      "expected_sha256": "4a103d95b6b4f80b15878080168cf2c3bdd4cd08614e843f6df3bae1593ef0fc",
+      "actual_sha256": "4a103d95b6b4f80b15878080168cf2c3bdd4cd08614e843f6df3bae1593ef0fc",
+      "match": true
+    },
+    {
+      "upstream_method": "ConcatenateGlobalLocalPath",
+      "restored_method": "ConcatenateTarePath",
+      "file": "src/tare_planner/src/sensor_coverage_planner/tare_original.cpp",
+      "expected_sha256": "093f29ccf307e73d0a5037620787c729c1f6a8dc4b638015ea6d3a4c842db06c",
+      "actual_sha256": "093f29ccf307e73d0a5037620787c729c1f6a8dc4b638015ea6d3a4c842db06c",
+      "match": true
+    },
+    {
+      "upstream_method": "GetLookAheadPoint",
+      "restored_method": "GetTareLookAheadPoint",
+      "file": "src/tare_planner/src/sensor_coverage_planner/tare_original.cpp",
+      "expected_sha256": "30cb2ef291bd612463916d6558242eb99db53c9445154f37be72cd441cb5bbc6",
+      "actual_sha256": "30cb2ef291bd612463916d6558242eb99db53c9445154f37be72cd441cb5bbc6",
+      "match": true
+    }
+  ]
+}
