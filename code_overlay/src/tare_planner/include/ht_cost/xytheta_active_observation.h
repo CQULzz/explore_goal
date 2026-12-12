@@ -698,4 +698,783 @@ inline M4UnlockResult evaluateMissingRegionUnlockBenefits(
   return res;
 }
 
+// ============================================================================
+// T4 (M4b): Known-Only 3D LiDAR Visibility Raycasting (r), Two-Tier Verified B
+// Sampling Within Round-Trip Region, and Fruitless Repeat-Scan Suppression
+// ============================================================================
+
+struct KnownVisibilityMap {
+  int rows = 0;
+  int cols = 0;
+  double resolution = 0.0;
+  double center_x = 0.0;
+  double center_y = 0.0;
+  double yaw = 0.0;
+  // Strictly known/observed masks only: entries in known_elevation_m where
+  // observed_ground == 0 and known_obstacle_top_m where known_obstacle == 0
+  // are NEVER read, guaranteeing mathematically zero ground-truth leakage.
+  std::vector<unsigned char> observed_ground;
+  std::vector<unsigned char> known_obstacle;
+  std::vector<float> known_elevation_m;
+  std::vector<float> known_obstacle_top_m;
+
+  static KnownVisibilityMap fromHtMap(const Map& map,
+                                      const std::vector<unsigned char>& occupied,
+                                      double default_ground_z = 0.0,
+                                      double default_obstacle_height = 1.2) {
+    KnownVisibilityMap v;
+    v.rows = map.rows;
+    v.cols = map.cols;
+    v.resolution = map.resolution;
+    v.center_x = map.center_x;
+    v.center_y = map.center_y;
+    v.yaw = map.yaw;
+    const size_t n = static_cast<size_t>(std::max(0, map.rows)) *
+                     static_cast<size_t>(std::max(0, map.cols));
+    v.observed_ground = !map.physical_valid.empty() ? map.physical_valid : map.valid;
+    if (v.observed_ground.size() != n) v.observed_ground.assign(n, 0);
+    v.known_obstacle = occupied.size() == n ? occupied : std::vector<unsigned char>(n, 0);
+    v.known_elevation_m.assign(n, std::numeric_limits<float>::quiet_NaN());
+    v.known_obstacle_top_m.assign(n, std::numeric_limits<float>::quiet_NaN());
+    for (size_t i = 0; i < n; ++i) {
+      if (v.observed_ground[i]) {
+        v.known_elevation_m[i] = static_cast<float>(default_ground_z);
+      }
+      if (v.known_obstacle[i]) {
+        const float base = v.observed_ground[i] ? static_cast<float>(default_ground_z) : 0.0f;
+        v.known_obstacle_top_m[i] = base + static_cast<float>(default_obstacle_height);
+      }
+    }
+    return v;
+  }
+
+  bool wellFormed() const {
+    if (rows <= 0 || cols <= 0 || !std::isfinite(resolution) || resolution <= 0.0 ||
+        !std::isfinite(center_x) || !std::isfinite(center_y) || !std::isfinite(yaw)) {
+      return false;
+    }
+    const size_t n = static_cast<size_t>(rows) * static_cast<size_t>(cols);
+    return observed_ground.size() == n && known_obstacle.size() == n &&
+           known_elevation_m.size() == n && known_obstacle_top_m.size() == n;
+  }
+
+  bool worldToCell(double wx, double wy, int& row, int& col) const {
+    if (!wellFormed() || !std::isfinite(wx) || !std::isfinite(wy)) return false;
+    const double dx = wx - center_x, dy = wy - center_y;
+    const double co = std::cos(yaw), si = std::sin(yaw);
+    const double mx = co * dx + si * dy;
+    const double my = -si * dx + co * dy;
+    const double rx = rows * 0.5 - mx / resolution;
+    const double cy = cols * 0.5 - my / resolution;
+    if (rx < 0.0 || cy < 0.0 || rx >= rows || cy >= cols) return false;
+    row = static_cast<int>(std::floor(rx));
+    col = static_cast<int>(std::floor(cy));
+    return true;
+  }
+
+  bool cellCenter(int row, int col, double& wx, double& wy) const {
+    if (!wellFormed() || row < 0 || col < 0 || row >= rows || col >= cols) return false;
+    const double co = std::cos(yaw), si = std::sin(yaw);
+    const double mx = (rows * 0.5 - row - 0.5) * resolution;
+    const double my = (cols * 0.5 - col - 0.5) * resolution;
+    wx = center_x + co * mx - si * my;
+    wy = center_y + si * mx + co * my;
+    return true;
+  }
+};
+
+struct M4VisibilityConfig {
+  M4UnlockConfig unlock{};
+
+  // 3D LiDAR extrinsics & FOV model (Helios-32 downward-biased default)
+  double sensor_height_m = 0.65;
+  double sensor_pitch_offset_rad = 0.0;
+  double min_sensor_range_m = 0.40;
+  double max_sensor_range_m = 10.0;
+  double horizontal_fov_rad = 2.0 * kPi;
+  double min_vertical_angle_rad = -55.0 * kPi / 180.0;
+  double max_vertical_angle_rad = 20.0 * kPi / 180.0;
+  double target_surface_clearance_m = 0.05;
+  double ground_occlusion_margin_m = 0.04;
+  double default_obstacle_height_m = 1.20;
+  int target_elevation_search_radius_cells = 10;
+
+  // Two-tier B sampling & budget controls
+  double min_visible_ratio = 0.15;
+  std::vector<double> sample_radii_m{1.4, 2.2, 3.0};
+  int sample_angles_count = 12;
+  int max_ring_samples_per_cluster = 4;
+  double max_sampling_seconds = 0.35;
+  double duplicate_candidate_radius_m = 0.40;
+  double min_ring_sample_spacing_m = 0.55;
+
+  // Anti-repeat suppression thresholds
+  double repeat_cluster_radius_m = 0.85;
+  double repeat_pose_radius_m = 0.65;
+  int min_evidence_reduction_cells = 2;
+  double repeat_cooldown_sec = 25.0;
+};
+
+struct SupplementCandidate {
+  int synthetic_viewpoint_id = -1;
+  bool from_existing_candidate = false;
+  int existing_viewpoint_id = -1;
+  int target_cluster_id = -1;
+  Point position{};
+  Pose2 arrival_pose{};
+  Pose2 return_terminal_pose{};
+  ReturnMode return_mode = ReturnMode::NONE;
+  double outbound_seconds = std::numeric_limits<double>::infinity();
+  double return_seconds = std::numeric_limits<double>::infinity();
+  std::vector<Pose2> verified_outbound_trajectory;
+  std::vector<Pose2> verified_return_trajectory;
+  double direct_gain_g = 0.0;
+  double visible_ratio_r = 0.0;
+  double unlocked_gain_n = 0.0;
+  int visible_missing_cell_count = 0;
+  bool round_trip_feasible = false;
+  // Decision D6/D7: whether arriving at B rests on real Support::KNOWN ground
+  // eligible to be promoted to new retreat anchor P' without reversing to old P.
+  bool can_promote_to_anchor_p = false;
+};
+
+struct M4ActiveObservationResult {
+  bool valid_input = false;
+  std::string error_reason;
+  M4UnlockResult unlock_result;
+  std::vector<SupplementCandidate> supplement_candidates;
+  int tier1_reused_count = 0;
+  int tier2_pre_screened_count = 0;
+  int tier2_m3_verified_queries = 0;
+  int suppressed_repeat_pose_count = 0;
+  int suppressed_no_visible_cluster_count = 0;
+  double elapsed_seconds = 0.0;
+};
+
+// Suppresses fruitless repeat supplement scans at the same location when a
+// recent scan produced no substantial reduction in missing cells on K.
+class SupplementScanMemory {
+ public:
+  struct Record {
+    Point cluster_centroid{};
+    Point scan_pose{};
+    int missing_cells_after_scan = 0;
+    double stamp_sec = 0.0;
+  };
+
+  void clear() { records_.clear(); }
+
+  void recordCompletedScan(Point cluster_centroid,
+                           Point scan_pose,
+                           int missing_cells_after_scan,
+                           double now_sec) {
+    if (!std::isfinite(cluster_centroid.x) || !std::isfinite(cluster_centroid.y) ||
+        !std::isfinite(scan_pose.x) || !std::isfinite(scan_pose.y) ||
+        !std::isfinite(now_sec) || missing_cells_after_scan < 0) {
+      return;
+    }
+    for (auto& rec : records_) {
+      if (std::hypot(rec.cluster_centroid.x - cluster_centroid.x,
+                     rec.cluster_centroid.y - cluster_centroid.y) <= 0.6 &&
+          std::hypot(rec.scan_pose.x - scan_pose.x,
+                     rec.scan_pose.y - scan_pose.y) <= 0.5) {
+        rec.missing_cells_after_scan = missing_cells_after_scan;
+        rec.stamp_sec = now_sec;
+        return;
+      }
+    }
+    records_.push_back({cluster_centroid, scan_pose, missing_cells_after_scan, now_sec});
+  }
+
+  void recordCompletedScan(const MissingCluster& cluster,
+                           Point scan_pose,
+                           int missing_cells_after_scan,
+                           double now_sec) {
+    recordCompletedScan(cluster.centroid, scan_pose, missing_cells_after_scan, now_sec);
+  }
+
+  bool isPoseSuppressed(const MissingCluster& cluster,
+                        Point candidate_b,
+                        double now_sec,
+                        const M4VisibilityConfig& cfg) const {
+    if (!std::isfinite(now_sec) || !std::isfinite(candidate_b.x) ||
+        !std::isfinite(candidate_b.y)) {
+      return true;
+    }
+    const int cur_missing = static_cast<int>(cluster.cells.size());
+    for (const auto& rec : records_) {
+      if (now_sec < rec.stamp_sec) continue;
+      if ((now_sec - rec.stamp_sec) > cfg.repeat_cooldown_sec) continue;
+      const double dc = std::hypot(rec.cluster_centroid.x - cluster.centroid.x,
+                                   rec.cluster_centroid.y - cluster.centroid.y);
+      if (dc > cfg.repeat_cluster_radius_m) continue;
+      const double db = std::hypot(rec.scan_pose.x - candidate_b.x,
+                                   rec.scan_pose.y - candidate_b.y);
+      if (db > cfg.repeat_pose_radius_m) continue;
+      const int reduced = rec.missing_cells_after_scan - cur_missing;
+      if (reduced < cfg.min_evidence_reduction_cells) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const std::vector<Record>& records() const { return records_; }
+
+ private:
+  std::vector<Record> records_;
+};
+
+namespace m4_vis_detail {
+
+inline bool visConfigValid(const M4VisibilityConfig& cfg, double min_probability) {
+  if (!m4_detail::configValid(cfg.unlock, min_probability)) return false;
+  for (double v : {cfg.sensor_height_m, cfg.min_sensor_range_m, cfg.max_sensor_range_m,
+                   cfg.horizontal_fov_rad, cfg.max_sampling_seconds,
+                   cfg.duplicate_candidate_radius_m, cfg.min_ring_sample_spacing_m,
+                   cfg.repeat_cluster_radius_m, cfg.repeat_pose_radius_m,
+                   cfg.repeat_cooldown_sec, cfg.default_obstacle_height_m}) {
+    if (!std::isfinite(v) || v < 0.0) return false;
+  }
+  if (!std::isfinite(cfg.sensor_pitch_offset_rad) ||
+      !std::isfinite(cfg.min_vertical_angle_rad) ||
+      !std::isfinite(cfg.max_vertical_angle_rad) ||
+      cfg.min_vertical_angle_rad >= cfg.max_vertical_angle_rad ||
+      !std::isfinite(cfg.target_surface_clearance_m) ||
+      !std::isfinite(cfg.ground_occlusion_margin_m) ||
+      !std::isfinite(cfg.min_visible_ratio) ||
+      cfg.min_visible_ratio < 0.0 || cfg.min_visible_ratio > 1.0 ||
+      cfg.max_sensor_range_m <= cfg.min_sensor_range_m ||
+      cfg.horizontal_fov_rad <= 0.0 ||
+      cfg.sample_angles_count < 4 || cfg.max_ring_samples_per_cluster < 0 ||
+      cfg.max_sampling_seconds <= 0.0 || cfg.target_elevation_search_radius_cells < 1 ||
+      cfg.min_evidence_reduction_cells < 1) {
+    return false;
+  }
+  return true;
+}
+
+// Estimate target surface elevation strictly from known observed non-obstacle
+// ground cells in the nearest ring surrounding the unobserved cell. Unobserved
+// cells are NEVER read. Uses conservative minimum of the nearest observed ring
+// so an adjacent elevated mound rim does not artificially raise shadow floor z.
+inline double estimateKnownTargetFloorZ(const KnownVisibilityMap& vis,
+                                        int target_row,
+                                        int target_col,
+                                        double fallback_z,
+                                        int max_radius_cells) {
+  double min_z = std::numeric_limits<double>::infinity();
+  bool found = false;
+  for (int rad = 1; rad <= max_radius_cells && !found; ++rad) {
+    for (int dr = -rad; dr <= rad; ++dr) {
+      for (int dc = -rad; dc <= rad; ++dc) {
+        if (std::max(std::abs(dr), std::abs(dc)) != rad) continue;
+        const int r = target_row + dr, c = target_col + dc;
+        if (r < 0 || c < 0 || r >= vis.rows || c >= vis.cols) continue;
+        const size_t idx = static_cast<size_t>(r) * vis.cols + c;
+        if (vis.observed_ground[idx] && !vis.known_obstacle[idx] &&
+            std::isfinite(vis.known_elevation_m[idx])) {
+          min_z = std::min(min_z, static_cast<double>(vis.known_elevation_m[idx]));
+          found = true;
+        }
+      }
+    }
+  }
+  return found ? min_z : fallback_z;
+}
+
+// Supercover 2D DDA + 3D elevation/obstacle occlusion raycast from sensor_pose
+// to target cell. Strictly inspects ONLY known_obstacle and observed_ground cells.
+inline bool isMissingCellVisibleFromPose(const KnownVisibilityMap& vis,
+                                         Pose2 sensor_pose,
+                                         double sensor_ground_z,
+                                         int s_row,
+                                         int s_col,
+                                         const GridCell& target,
+                                         const M4VisibilityConfig& cfg) {
+  const double dx = target.x - sensor_pose.x;
+  const double dy = target.y - sensor_pose.y;
+  const double dist2 = dx * dx + dy * dy;
+  const double dist = std::sqrt(dist2);
+  if (!std::isfinite(dist) || dist < cfg.min_sensor_range_m || dist > cfg.max_sensor_range_m) {
+    return false;
+  }
+
+  if (cfg.horizontal_fov_rad < 2.0 * kPi - 1e-6) {
+    const double rel_bearing = wrapYaw(std::atan2(dy, dx) - sensor_pose.yaw);
+    if (std::abs(rel_bearing) > 0.5 * cfg.horizontal_fov_rad + 1e-9) {
+      return false;
+    }
+  }
+
+  const double z_sensor = sensor_ground_z + cfg.sensor_height_m;
+  const double z_target = estimateKnownTargetFloorZ(
+                              vis, target.row, target.col, sensor_ground_z,
+                              cfg.target_elevation_search_radius_cells) +
+                          cfg.target_surface_clearance_m;
+  const double pitch = std::atan2(z_target - z_sensor, dist) - cfg.sensor_pitch_offset_rad;
+  if (pitch < cfg.min_vertical_angle_rad - 1e-9 || pitch > cfg.max_vertical_angle_rad + 1e-9) {
+    return false;
+  }
+
+  // Supercover grid traversal from sensor world position to target cell center
+  // (matches ht_motion_diagnostics.h so 1-cell walls/mounds cannot be tunneled).
+  const double co = std::cos(vis.yaw), si = std::sin(vis.yaw), res = vis.resolution;
+  auto gridPos = [&](double wx, double wy) {
+    const double ox = wx - vis.center_x, oy = wy - vis.center_y;
+    return std::pair<double, double>{
+        vis.rows * 0.5 - (co * ox + si * oy) / res,
+        vis.cols * 0.5 - (-si * ox + co * oy) / res};
+  };
+  const auto p0 = gridPos(sensor_pose.x, sensor_pose.y);
+  const auto p1 = gridPos(target.x, target.y);
+  const double dr = p1.first - p0.first, dc = p1.second - p0.second;
+  int row = s_row, col = s_col;
+  const int end_row = target.row, end_col = target.col;
+  const int sr = (dr > 0.0) - (dr < 0.0), sc = (dc > 0.0) - (dc < 0.0);
+  const double inf = std::numeric_limits<double>::infinity();
+  const double delta_r = sr ? 1.0 / std::abs(dr) : inf;
+  const double delta_c = sc ? 1.0 / std::abs(dc) : inf;
+  double tr = sr ? ((sr > 0 ? row + 1 : row) - p0.first) / dr : inf;
+  double tc = sc ? ((sc > 0 ? col + 1 : col) - p0.second) / dc : inf;
+
+  auto blocksRay = [&](int r, int c) -> bool {
+    if (r < 0 || c < 0 || r >= vis.rows || c >= vis.cols) return true;
+    if ((r == s_row && c == s_col) || (r == end_row && c == end_col)) return false;
+    const size_t idx = static_cast<size_t>(r) * vis.cols + c;
+    const bool is_obs = vis.known_obstacle[idx] != 0;
+    const bool is_obs_ground = vis.observed_ground[idx] != 0;
+    // Strictly skip unobserved non-obstacle cells without reading any elevation!
+    if (!is_obs && !is_obs_ground) return false;
+
+    double cx = 0.0, cy = 0.0;
+    vis.cellCenter(r, c, cx, cy);
+    const double proj = ((cx - sensor_pose.x) * dx + (cy - sensor_pose.y) * dy) / dist2;
+    const double t = std::max(0.0, std::min(1.0, proj));
+    const double z_ray = z_sensor + t * (z_target - z_sensor);
+
+    if (is_obs) {
+      const double obs_top = std::isfinite(vis.known_obstacle_top_m[idx])
+                                 ? static_cast<double>(vis.known_obstacle_top_m[idx])
+                                 : (sensor_ground_z + cfg.default_obstacle_height_m);
+      if (obs_top >= z_ray) return true;
+    }
+    if (is_obs_ground && std::isfinite(vis.known_elevation_m[idx])) {
+      if (static_cast<double>(vis.known_elevation_m[idx]) >
+          z_ray + cfg.ground_occlusion_margin_m) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  for (int step = 0; step <= vis.rows + vis.cols + 4; ++step) {
+    if (blocksRay(row, col)) return false;
+    if (row == end_row && col == end_col) return true;
+    if (std::abs(tr - tc) < 1e-12) {
+      if (blocksRay(row + sr, col) || blocksRay(row, col + sc)) return false;
+      row += sr;
+      col += sc;
+      tr += delta_r;
+      tc += delta_c;
+    } else if (tr < tc) {
+      row += sr;
+      tr += delta_r;
+    } else {
+      col += sc;
+      tc += delta_c;
+    }
+  }
+  return false;
+}
+
+inline bool hasKnownPoseWithinFov(const Map& base_map,
+                                  const HtGateParams& base_gate,
+                                  Point pos,
+                                  double facing_k,
+                                  double horizontal_fov_rad,
+                                  const CollisionPredicate& collision_fn,
+                                  double& chosen_yaw_out) {
+  const bool omni = horizontal_fov_rad >= 2.0 * kPi - 1e-6;
+  std::vector<double> test_yaws;
+  test_yaws.reserve(9);
+  test_yaws.push_back(wrapYaw(facing_k));
+  for (int k = 0; k < 8; ++k) {
+    const double y = wrapYaw(base_map.yaw + base_map.heading_offset + k * (kPi / 4.0));
+    if (omni || std::abs(wrapYaw(y - facing_k)) <= 0.5 * horizontal_fov_rad + 1e-9) {
+      test_yaws.push_back(y);
+    }
+  }
+  for (double y : test_yaws) {
+    if (collision_fn && collision_fn({pos.x, pos.y, y}, 0.0)) continue;
+    if (evaluatePoseSupport(&base_map, base_gate, pos.x, pos.y, y) == Support::KNOWN) {
+      chosen_yaw_out = y;
+      return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace m4_vis_detail
+
+// Compute visible fraction r in [0, 1] of missing cluster K from candidate
+// pose B using strictly known observed ground elevation and known obstacles.
+inline double computeVisibleMissingRatio(const KnownVisibilityMap& vis_map,
+                                         Pose2 sensor_pose,
+                                         const MissingCluster& cluster,
+                                         const M4VisibilityConfig& cfg = {},
+                                         int* visible_count_out = nullptr) {
+  if (visible_count_out) *visible_count_out = 0;
+  if (!vis_map.wellFormed() || cluster.cells.empty() ||
+      !std::isfinite(sensor_pose.x) || !std::isfinite(sensor_pose.y) ||
+      !std::isfinite(sensor_pose.yaw) ||
+      !m4_vis_detail::visConfigValid(cfg, 0.0)) {
+    return 0.0;
+  }
+
+  int s_row = 0, s_col = 0;
+  if (!vis_map.worldToCell(sensor_pose.x, sensor_pose.y, s_row, s_col)) {
+    return 0.0;
+  }
+  const size_t s_idx = static_cast<size_t>(s_row) * vis_map.cols + s_col;
+  if (!vis_map.observed_ground[s_idx] || vis_map.known_obstacle[s_idx]) {
+    return 0.0;
+  }
+  const double ground_z = std::isfinite(vis_map.known_elevation_m[s_idx])
+                              ? static_cast<double>(vis_map.known_elevation_m[s_idx])
+                              : 0.0;
+
+  int visible = 0;
+  for (const auto& cell : cluster.cells) {
+    if (cell.row < 0 || cell.col < 0 || cell.row >= vis_map.rows || cell.col >= vis_map.cols) {
+      continue;
+    }
+    if (m4_vis_detail::isMissingCellVisibleFromPose(
+            vis_map, sensor_pose, ground_z, s_row, s_col, cell, cfg)) {
+      ++visible;
+    }
+  }
+  if (visible_count_out) *visible_count_out = visible;
+  return static_cast<double>(visible) / static_cast<double>(cluster.cells.size());
+}
+
+// Full Stage 2 (M4a + M4b) pipeline:
+// 1. Cluster M3-deferred TRUE_OCCLUSION cells and evaluate counterfactual
+//    unlock gain N per cluster on isolated copies (formal base_graph untouched);
+// 2. For each cluster with N > 0, run two-tier B generation:
+//    - Tier 1: reuse already M3-verified round-trip candidates from base_graph;
+//    - Tier 2: sparse ring/sector sampling around K within max_sampling_seconds,
+//      pre-screened by known-only 3D visibility r and verified by formal M3
+//      round-trip check on base_map;
+// 3. Suppress zero-gain clusters, zero-visibility clusters, and fruitless
+//    repeat scans recorded in SupplementScanMemory without new evidence.
+inline M4ActiveObservationResult evaluateActiveSupplementObservations(
+    Pose2 anchor_p,
+    const std::vector<double>& anchor_compatible_yaws,
+    const std::vector<CandidateInput>& base_candidates,
+    const XYThetaSparseGraph& base_graph,
+    const Map& base_map,
+    const std::vector<unsigned char>& occupied,
+    const KnownVisibilityMap& vis_map,
+    const HtGateParams& base_gate,
+    uint64_t map_version,
+    const SparseGraphConfig& graph_cfg,
+    const M4VisibilityConfig& m4_cfg = {},
+    const SupplementScanMemory* scan_memory = nullptr,
+    double now_sec = 0.0,
+    const std::vector<unsigned char>& uncertain_rejected = {},
+    const std::vector<int>& already_counted_ground_cells = {},
+    const std::vector<int>& already_counted_frontier_cells = {},
+    const CollisionPredicate& collision_fn = {},
+    const ExecutionFailureMemory* failures = nullptr,
+    const std::vector<Pose2>& transit_waypoints = {}) {
+  const auto started = std::chrono::steady_clock::now();
+  M4ActiveObservationResult out;
+
+  if (!base_gate.enabled || !base_gate.ready || !detail::preparedMap(&base_map)) {
+    out.valid_input = false;
+    out.error_reason = detail::mapFaultReason(base_gate);
+    return out;
+  }
+  if (base_gate.max_direction_score_ablation) {
+    out.valid_input = false;
+    out.error_reason = "FORMAL_GATE_MUST_NOT_USE_ABLATION";
+    return out;
+  }
+  if (!vis_map.wellFormed()) {
+    out.valid_input = false;
+    out.error_reason = "INVALID_VISIBILITY_MAP";
+    return out;
+  }
+  if (!m4_vis_detail::visConfigValid(m4_cfg, base_gate.min_probability)) {
+    out.valid_input = false;
+    out.error_reason = "INVALID_M4_VISIBILITY_CONFIG";
+    return out;
+  }
+
+  out.unlock_result = evaluateMissingRegionUnlockBenefits(
+      anchor_p, anchor_compatible_yaws, base_candidates, base_graph, base_map,
+      occupied, base_gate, graph_cfg, m4_cfg.unlock, uncertain_rejected,
+      already_counted_ground_cells, already_counted_frontier_cells,
+      collision_fn, failures, now_sec, transit_waypoints);
+  if (!out.unlock_result.valid_input) {
+    out.valid_input = false;
+    out.error_reason = out.unlock_result.error_reason;
+    return out;
+  }
+  out.valid_input = true;
+
+  // Map viewpoint_id -> CandidateInput for Tier 1 lookup.
+  std::unordered_map<int, const CandidateInput*> cand_by_id;
+  for (const auto& c : base_candidates) {
+    cand_by_id[c.viewpoint_id] = &c;
+  }
+
+  const bool omni_fov = m4_cfg.horizontal_fov_rad >= 2.0 * kPi - 1e-6;
+  int next_synth_id = 900000;
+
+  for (auto& unlock : out.unlock_result.cluster_evaluations) {
+    if (unlock.suppressed || unlock.unlocked_potential_gain_n <= 0.0) {
+      continue;
+    }
+    const auto& cluster = unlock.cluster;
+    bool any_viable_b = false;
+    bool any_suppressed_by_repeat = false;
+
+    // Tier 1: Zero-cost reuse of existing M3 round-trip verified candidates.
+    for (const auto& aud : base_graph.audits()) {
+      if (!aud.round_trip_feasible) continue;
+      const auto it = cand_by_id.find(aud.viewpoint_id);
+      if (it == cand_by_id.end()) continue;
+      const CandidateInput& cand = *it->second;
+
+      if (scan_memory &&
+          scan_memory->isPoseSuppressed(cluster, cand.position, now_sec, m4_cfg)) {
+        ++out.suppressed_repeat_pose_count;
+        any_suppressed_by_repeat = true;
+        continue;
+      }
+
+      int vis_cnt = 0;
+      const double r = computeVisibleMissingRatio(
+          vis_map, aud.arrival_pose, cluster, m4_cfg, &vis_cnt);
+      if (r < m4_cfg.min_visible_ratio) continue;
+
+      const double net_n = unlockedGainDeductingDirectView(unlock, &cand);
+      if (net_n <= 0.0) continue;
+
+      const SparseEdge* out_e = base_graph.edgeById(aud.outbound_edge_id);
+      const SparseEdge* ret_e = base_graph.edgeById(aud.return_edge_id);
+      if (!out_e || !ret_e || out_e->trajectory.empty() || ret_e->trajectory.empty()) continue;
+
+      SupplementCandidate sc;
+      sc.synthetic_viewpoint_id = cand.viewpoint_id;
+      sc.from_existing_candidate = true;
+      sc.existing_viewpoint_id = cand.viewpoint_id;
+      sc.target_cluster_id = cluster.cluster_id;
+      sc.position = cand.position;
+      sc.arrival_pose = aud.arrival_pose;
+      sc.return_terminal_pose = aud.return_terminal_pose;
+      sc.return_mode = aud.return_mode;
+      sc.outbound_seconds = aud.outbound_seconds;
+      sc.return_seconds = aud.return_seconds;
+      sc.verified_outbound_trajectory = out_e->trajectory;
+      sc.verified_return_trajectory = ret_e->trajectory;
+      sc.direct_gain_g =
+          (std::isfinite(cand.direct_gain_cells) && cand.direct_gain_cells >= 0.0)
+              ? cand.direct_gain_cells
+              : 0.0;
+      sc.visible_ratio_r = r;
+      sc.unlocked_gain_n = net_n;
+      sc.visible_missing_cell_count = vis_cnt;
+      sc.round_trip_feasible = true;
+      sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
+          &base_map, base_gate, aud.arrival_pose, collision_fn);
+      out.supplement_candidates.push_back(std::move(sc));
+      ++out.tier1_reused_count;
+      any_viable_b = true;
+    }
+
+    // Tier 2: Budget-bounded ring/sector sampling around K centroid.
+    struct PreSample {
+      Point pos;
+      double eval_yaw;
+      double visible_r;
+      int visible_cnt;
+      double dist_to_p;
+    };
+    std::vector<PreSample> pre_samples;
+    const auto sampling_start = std::chrono::steady_clock::now();
+
+    for (double rad : m4_cfg.sample_radii_m) {
+      if (!std::isfinite(rad) || rad <= 0.0) continue;
+      for (int ai = 0; ai < m4_cfg.sample_angles_count; ++ai) {
+        const double theta = 2.0 * kPi * static_cast<double>(ai) / m4_cfg.sample_angles_count;
+        const Point pos{cluster.centroid.x + rad * std::cos(theta),
+                        cluster.centroid.y + rad * std::sin(theta), 0.0};
+        const double dist_p = std::hypot(pos.x - anchor_p.x, pos.y - anchor_p.y);
+        if (dist_p > graph_cfg.planner.max_radius - 0.1) continue;
+
+        bool near_existing = false;
+        for (const auto& c : base_candidates) {
+          if (std::hypot(c.position.x - pos.x, c.position.y - pos.y) <
+              m4_cfg.duplicate_candidate_radius_m) {
+            near_existing = true;
+            break;
+          }
+        }
+        if (near_existing) continue;
+
+        if (scan_memory &&
+            scan_memory->isPoseSuppressed(cluster, pos, now_sec, m4_cfg)) {
+          ++out.suppressed_repeat_pose_count;
+          any_suppressed_by_repeat = true;
+          continue;
+        }
+
+        const double facing_k =
+            std::atan2(cluster.centroid.y - pos.y, cluster.centroid.x - pos.x);
+        double known_yaw = facing_k;
+        if (!m4_vis_detail::hasKnownPoseWithinFov(
+                base_map, base_gate, pos, facing_k, m4_cfg.horizontal_fov_rad,
+                collision_fn, known_yaw)) {
+          continue;
+        }
+
+        ++out.tier2_pre_screened_count;
+        int vis_cnt = 0;
+        const double r = computeVisibleMissingRatio(
+            vis_map, {pos.x, pos.y, known_yaw}, cluster, m4_cfg, &vis_cnt);
+        if (r < m4_cfg.min_visible_ratio) continue;
+
+        pre_samples.push_back({pos, known_yaw, r, vis_cnt, dist_p});
+      }
+    }
+
+    std::sort(pre_samples.begin(), pre_samples.end(),
+              [](const PreSample& a, const PreSample& b) {
+                const double sa = a.visible_r / (1.0 + 0.25 * a.dist_to_p);
+                const double sb = b.visible_r / (1.0 + 0.25 * b.dist_to_p);
+                if (std::abs(sa - sb) > 1e-9) return sa > sb;
+                if (std::abs(a.dist_to_p - b.dist_to_p) > 1e-9) return a.dist_to_p < b.dist_to_p;
+                return a.pos.x != b.pos.x ? a.pos.x < b.pos.x : a.pos.y < b.pos.y;
+              });
+
+    // Enforce spatial diversity across selected ring samples so multiple viewing
+    // sectors get M3 verification budget rather than clustered pixels.
+    std::vector<PreSample> diverse_samples;
+    for (const auto& smp : pre_samples) {
+      if (static_cast<int>(diverse_samples.size()) >= m4_cfg.max_ring_samples_per_cluster) {
+        break;
+      }
+      bool too_close = false;
+      for (const auto& picked : diverse_samples) {
+        if (std::hypot(picked.pos.x - smp.pos.x, picked.pos.y - smp.pos.y) <
+            m4_cfg.min_ring_sample_spacing_m) {
+          too_close = true;
+          break;
+        }
+      }
+      if (!too_close) diverse_samples.push_back(smp);
+    }
+
+    // Formal M3 round-trip verification for each diverse Tier-2 sample on base_map
+    // (strictly using base_gate with max_direction_score_ablation = false!).
+    HtGateParams formal_gate = base_gate;
+    formal_gate.max_direction_score_ablation = false;
+
+    for (const auto& smp : diverse_samples) {
+      const double sampling_elapsed =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - sampling_start)
+              .count();
+      if (sampling_elapsed >= m4_cfg.max_sampling_seconds) break;
+
+      ++out.tier2_m3_verified_queries;
+      const int synth_id = next_synth_id++;
+
+      // Build and verify formal outbound (requiring viewing yaw when FOV < 360)
+      // and formal return from exact arrival pose back to P with compatible yaws.
+      XYThetaSparseGraph sample_graph;
+      const int p_node = sample_graph.addNode(
+          anchor_p, NodeRole::ANCHOR_P, -1, anchor_compatible_yaws);
+      const auto p_compat = sample_graph.nodes()[p_node].compatible_yaws;
+      const int b_node = sample_graph.addNode(
+          {smp.pos.x, smp.pos.y, smp.eval_yaw}, NodeRole::SUPPLEMENT_SAMPLE, synth_id, {});
+
+      std::vector<double> target_b_yaws;
+      if (!omni_fov) {
+        target_b_yaws.push_back(smp.eval_yaw);
+      }
+      const SparseEdge out_edge = sample_graph.buildAndVerifyEdge(
+          p_node, b_node, anchor_p, smp.pos, target_b_yaws, graph_cfg.planner.goal_radius,
+          &base_map, formal_gate, map_version, graph_cfg, collision_fn, failures, now_sec);
+      if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE || out_edge.trajectory.empty()) {
+        continue;
+      }
+
+      const SparseEdge ret_edge = sample_graph.buildAndVerifyEdge(
+          b_node, p_node, out_edge.end_pose, {anchor_p.x, anchor_p.y, 0.0},
+          p_compat, graph_cfg.return_pos_radius, &base_map, formal_gate, map_version,
+          graph_cfg, collision_fn, failures, now_sec);
+      if (ret_edge.status != EdgeStatus::KNOWN_FEASIBLE || ret_edge.trajectory.empty()) {
+        continue;
+      }
+
+      // Re-evaluate visibility at actual verified arrival pose (x, y, yaw)!
+      int actual_vis_cnt = 0;
+      const double actual_r = computeVisibleMissingRatio(
+          vis_map, out_edge.end_pose, cluster, m4_cfg, &actual_vis_cnt);
+      if (actual_r < m4_cfg.min_visible_ratio) continue;
+
+      SupplementCandidate sc;
+      sc.synthetic_viewpoint_id = synth_id;
+      sc.from_existing_candidate = false;
+      sc.existing_viewpoint_id = -1;
+      sc.target_cluster_id = cluster.cluster_id;
+      sc.position = smp.pos;
+      sc.arrival_pose = out_edge.end_pose;
+      sc.return_terminal_pose = ret_edge.end_pose;
+      sc.return_mode = sparse_detail::classifyReturnMode(
+          out_edge.trajectory, ret_edge.trajectory, graph_cfg.detour_deviation_m);
+      sc.outbound_seconds = out_edge.duration_sec;
+      sc.return_seconds = ret_edge.duration_sec;
+      sc.verified_outbound_trajectory = out_edge.trajectory;
+      sc.verified_return_trajectory = ret_edge.trajectory;
+      sc.direct_gain_g = 0.0;
+      sc.visible_ratio_r = actual_r;
+      sc.unlocked_gain_n = unlock.unlocked_potential_gain_n;
+      sc.visible_missing_cell_count = actual_vis_cnt;
+      sc.round_trip_feasible = true;
+      sc.can_promote_to_anchor_p = XYThetaSparseGraph::canPromoteToRetreatAnchor(
+          &base_map, formal_gate, out_edge.end_pose, collision_fn);
+      out.supplement_candidates.push_back(std::move(sc));
+      any_viable_b = true;
+    }
+
+    if (!any_viable_b) {
+      unlock.suppressed = true;
+      unlock.suppression_reason = any_suppressed_by_repeat
+                                      ? "SUPPRESSED_REPEAT_NO_NEW_EVIDENCE"
+                                      : "SUPPRESSED_NO_VISIBLE_ROUNDTRIP_VIEWPOINT";
+      ++out.suppressed_no_visible_cluster_count;
+      ++out.unlock_result.suppressed_cluster_count;
+    }
+  }
+
+  // Deterministic ranking: highest effective expected unlock rate (r * N / (t_go + t_ret)) first.
+  std::sort(out.supplement_candidates.begin(), out.supplement_candidates.end(),
+            [](const SupplementCandidate& a, const SupplementCandidate& b) {
+              const double da = std::max(1e-6, a.outbound_seconds + a.return_seconds);
+              const double db = std::max(1e-6, b.outbound_seconds + b.return_seconds);
+              const double va = (a.visible_ratio_r * a.unlocked_gain_n) / da;
+              const double vb = (b.visible_ratio_r * b.unlocked_gain_n) / db;
+              if (std::abs(va - vb) > 1e-9) return va > vb;
+              return a.synthetic_viewpoint_id < b.synthetic_viewpoint_id;
+            });
+
+  out.elapsed_seconds =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  return out;
+}
+
 }  // namespace ht_cost_ns

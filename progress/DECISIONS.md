@@ -66,3 +66,11 @@
   1. 初版山沟图未封闭 L 形弯道南缘，XYθ 规划器绕到 `y = -1.7 m` 平地提前原地转至 `+90°` 再直行北上绕开了被封的 `ch 1`；补齐南侧崖壁后，单朝向 NE 阻断在 M3 中确定性耗尽为 `REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED`，M4a 正常模式 `N = 0`、八方向最大值消融 `N = 166`、外侧替代转向区 `N = 166`。
   2. 初版“仅去程可达”槽道测试保留了 `ch 4 (π)` 可通，导致副本将 `K` 放开为全向 `0.90` 后规划器利用 `K` 当作转盘原地掉头 180° 返回 `P`；收紧槽道 `ch 1..7 = 0.12` 后，稳定验证了仅去程可达而退路不满足衔接朝向的候选记入 `outbound_only_unlocked_viewpoint_ids` 且不计入 `N`。
 - 详见 [T3 验收回执](runs/20261212_212103_T3_offline/SUMMARY.md)。本轮未联编 ROS 2，未启动仿真或实车。
+
+## D13. T4 两级 B 采样、三维超覆盖射线遮挡与零真值泄漏（2026-12-12）
+
+- **零真值泄漏的结构保证**：`KnownVisibilityMap` 对未观测非障碍格（`observed_ground == 0 && known_obstacle == 0`）在射线遍历与目标地面高程估计中均**直接跳过、从不读取** `known_elevation_m` / `known_obstacle_top_m`；目标格期望地面高程仅从其最近一圈已知非障碍观测地面的保守最小值估得，避免相邻土丘坡顶把阴影坑底抬高而误判可越过土丘。
+- **超覆盖三维 DDA 射线**：与 M3 足迹遍历一致，射线在旋转地图与轴对齐地图上均采用超覆盖 DDA（对角交点同时检查两个邻格），消除单格薄墙穿墙误判；同时检查水平视场角（区分 360° 激光雷达与窄视场前向传感器）、俯仰视场角（含机身俯仰偏置）与量程约束。
+- **正式门禁安全隔离**：`evaluateActiveSupplementObservations` 明确拒绝传入开启 `max_direction_score_ablation = true` 的正式门禁 `base_gate`（仅允许在 `m4_cfg.unlock` 的反事实收益消融开关中启用），且 Tier-2 所有自动采样的 `B` 均在原 `base_map` 上强制执行真实朝向的 M3 往返校验并标记 `can_promote_to_anchor_p`（衔接决策 D6/D7）。
+- **防重复补扫记忆粒度**：`SupplementScanMemory` 按 `(缺测簇中心, 补扫位姿)` 联合判定，当同一位置补扫后缺测格减少量 `< min_evidence_reduction_cells` 时在冷却期内抑制原地重扫，但保留另一侧未尝试的观察角度，且在获得实质新证据或冷却期满后自动解除抑制。
+- 详见 [T4 验收回执](runs/20261212_214826_T4_offline/SUMMARY.md)。本轮未联编 ROS 2，未启动仿真或实车。
