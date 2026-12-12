@@ -143,9 +143,11 @@
   2. 在 `LocalCoveragePlanner::SolveLocalCoverageProblem` 选点排序前接入 M3→M4→M5，使用 M1 真实 `HtCostMap` 快照与 M2 `ViewPointManager` 真实候选池及未覆盖表面/前沿点集，将正式验证轨迹输出至 M6（`/ht_xytheta_path`）。
   3. 在 `ConcatenateGlobalLocalPath`、`GetLookAheadPoint`、`PublishWaypoint`、`RouteTareWaypoint` 做好旁路保护，确保短距离补观测点 `B` 不被 `< 5 m` 规则清空、不被 `ClearHTPath()` 覆盖；下发前基于最新地图执行短段与退路复核。
 - **验收标准**：
-  - [ ] `tare_original.cpp` 全部 6 个上游函数体 SHA-256 保持 100% 不变；
-  - [ ] 开关关闭时完全恢复原行为；开关开启时集成测试验证真实调用链生效、下游不覆盖 M5 目标、无合法候选时安全置 `publishPermission(false)`；
-  - [ ] 本机无 ROS 桩调用链集成单测通过（Linux ROS 2 环境下 `colcon build` 与 `ctest` 状态按实情标注，绝不虚报）。
+  - [x] `tare_original.cpp` 全部 6 个上游函数体 SHA-256 保持 100% 不变；
+  - [x] 开关关闭时完全恢复原行为；开关开启时集成测试验证真实调用链生效、下游不覆盖 M5 目标、无合法候选时安全置 `publishPermission(false)`；
+  - [x] 本机无 ROS 桩调用链集成单测通过（Linux ROS 2 环境下 `colcon build` 与 `ctest` 状态按实情标注，绝不虚报）。
+
+[T6 验收记录](../progress/runs/20261213_003336_T6_offline/SUMMARY.md) 包含独立测试、ROS 2 联编、所选 CTest 和未运行项目。
 
 ---
 

@@ -1,8 +1,20 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 9,
+  "file_count": 20,
   "files": [
+    {
+      "status": "M",
+      "path": "src/tare_planner/CMakeLists.txt",
+      "size_bytes": 14323,
+      "sha256": "2272c25391d9b56785bdeefaa49276a2232540eea16d396d66b24cb7993d06ab"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/include/ht_cost/ht_cost_map.h",
+      "size_bytes": 5213,
+      "sha256": "cdccd0cd57fad85c46c69adc1f36639de67bb80e19d2348d6a605c685d48c3b8"
+    },
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/ht_motion_diagnostics.h",
@@ -17,6 +29,12 @@
     },
     {
       "status": "??",
+      "path": "src/tare_planner/include/ht_cost/xytheta_integration.h",
+      "size_bytes": 10994,
+      "sha256": "84bf2314ad6c23d01505b16c172c5ce2b8ec90b921a72217863b1946ce04c0ef"
+    },
+    {
+      "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_next_station.h",
       "size_bytes": 31016,
       "sha256": "3f0ed1f72248f49f9e85aedc951e35183eb49cd3f49d0f37227de88e35bec8ab"
@@ -26,6 +44,48 @@
       "path": "src/tare_planner/include/ht_cost/xytheta_sparse_graph.h",
       "size_bytes": 71736,
       "sha256": "ffcde8dd66e1bc4cf9ef75f6aa9f10de1aad2471632fbc1514e6cda426926e50"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/include/local_coverage_planner/local_coverage_planner.h",
+      "size_bytes": 8123,
+      "sha256": "0aaf5882a3fbb9aab0b22a494ea8a141aa19dba721c2d8e5943c0a86b4c1105b"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/include/sensor_coverage_planner/sensor_coverage_planner_ground.h",
+      "size_bytes": 14164,
+      "sha256": "ed9efd154e9a8471638bc90f6901667692eac293ad08f37cff7ece58f0fb1423"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/src/ht_cost/ht_cost_map.cpp",
+      "size_bytes": 38455,
+      "sha256": "b2435c764a5da7b2fd89d69531de6b5c10ef6bccca081aaec626e80e790ea303"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp",
+      "size_bytes": 50689,
+      "sha256": "04eaa67c46db9c3b325ffb4bbe6eb7c41caca737337607e7df510fb23e160a96"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp",
+      "size_bytes": 87224,
+      "sha256": "924de893e9591baa1319dc71bba4faa9acb8636c6b7527f9efb4d66ddb162f0c"
+    },
+    {
+      "status": "M",
+      "path": "src/tare_planner/src/sensor_coverage_planner/tare_waypoint_router.cpp",
+      "size_bytes": 5473,
+      "sha256": "c27b14536ac5b24859b73ecec4e794d95aeac7828966365ba8e2672b93a50a54"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/tests/xytheta_integration_test.cpp",
+      "size_bytes": 8584,
+      "sha256": "17042da346d42911512e74e4812f54692a1f82fd92fe1b2348f5d82c5020af6e"
     },
     {
       "status": "??",
@@ -56,6 +116,12 @@
       "path": "src/tare_planner/tests/xytheta_m5_decision_test.cpp",
       "size_bytes": 33736,
       "sha256": "aa99e2578f5c22836a854f89e2bb33a6d82fad4cfc31a181f5cdddc868d8c311"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/tests/xytheta_tare_ros_test.cpp",
+      "size_bytes": 6955,
+      "sha256": "e759d4c310f48bd08bf86470eb5aa72ed62fc12cab16fa834378ceb64786f487"
     }
   ]
 }

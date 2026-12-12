@@ -152,7 +152,9 @@ def export_from_worktree(worktree: Path) -> None:
             "sha256": sha256_file(src),
         })
 
-    diff_patch = git_output(worktree, "diff", "HEAD")
+    # A context-only empty line would otherwise become a trailing space
+    # when this patch is itself added to the hub. Keep real source lines.
+    diff_patch = git_output(worktree, "-c", "diff.suppressBlankEmpty=true", "diff", "HEAD")
     if diff_patch.strip():
         (OVERLAY_DIR / "tracked_changes.patch").write_text(diff_patch, encoding="utf-8")
 

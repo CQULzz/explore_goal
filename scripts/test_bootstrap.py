@@ -132,6 +132,27 @@ class HandoffTests(unittest.TestCase):
         (progress / "STATUS.md").write_text("- [x] **T2**\n- [ ] **T3**\n- [ ] **T4**\n")
         self.assertEqual(bootstrap.next_task(), "T3")
 
+    def test_managed_sparse_worktree_keeps_only_store_bare(self):
+        # Reproduce the Git 2.34 sparse-checkout transition without a network.
+        root = self.tree.parent
+        repo, store = root / "fixture", root / "source.git"
+        run = sync.git_output
+        run(root, "init", str(repo))
+        baseline = repo / "src/tare_planner/tests/ht_core_test.cpp"
+        baseline.parent.mkdir(parents=True)
+        baseline.write_text("// fixture\n")
+        run(repo, "add", "src")
+        run(repo, "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+            "commit", "-m", "fixture")
+        run(root, "clone", "--bare", str(repo), str(store))
+        run(store, "worktree", "add", "--no-checkout", "-b", sync.DEV_BRANCH, str(self.tree))
+        with patch.object(sync, "BASE_COMMIT", run(repo, "rev-parse", "HEAD").strip()), \
+             patch.object(bootstrap, "verified_files"), patch.object(bootstrap, "import_to_worktree"):
+            bootstrap.prepare_sources(self.tree, managed=True)
+        self.assertTrue((self.tree / baseline.relative_to(repo)).is_file())
+        self.assertEqual(run(self.tree, "rev-parse", "--is-inside-work-tree").strip(), "true")
+        self.assertEqual(run(store, "rev-parse", "--is-bare-repository").strip(), "true")
+
     def test_missing_task_suite_blocks_export(self):
         report = {"suites": [{"suite": "ht_core_test", "passed": True}]}
         (self.tree / "test_report.json").write_text(json.dumps(report), encoding="utf-8")

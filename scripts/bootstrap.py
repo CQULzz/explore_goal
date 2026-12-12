@@ -72,6 +72,10 @@ def prepare_sources(target: Path, managed: bool) -> None:
     check_worktree(target)
     # Retry interrupted initial downloads only in an empty managed checkout.
     if managed and not any(p.name != ".git" for p in target.iterdir()):
+        # Git 2.34 can leave linked checkouts inheriting core.bare from
+        # the private store after sparse-checkout enables worktreeConfig.
+        git(target, "config", "--local", "extensions.worktreeConfig", "true")
+        git(target, "config", "--worktree", "core.bare", "false")
         git(target, "sparse-checkout", "set", "--no-cone", "--stdin", stdin=SPARSE)
         git(target, "read-tree", "-mu", "HEAD")
     if not (target / "src/tare_planner/tests/ht_core_test.cpp").is_file():

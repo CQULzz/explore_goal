@@ -1,0 +1,170 @@
+#include "ht_cost/xytheta_integration.h"
+#include <iostream>
+#include <numeric>
+#include <stdexcept>
+
+using namespace ht_cost_ns;
+
+namespace {
+int checks = 0;
+void check(bool ok, const std::string& message) {
+  ++checks;
+  if (!ok) throw std::runtime_error(message);
+}
+
+// Only the M1/M2 inputs and M6 output are stubs. Selection, latest-frame
+// verification, collision handling and prefix extraction use the ROS code.
+struct Views {
+  std::vector<int> ids{0, 1, 2, 3, 4, 5};
+  std::vector<Point> points{{1.6, 0, 0.75}, {3.9, 0, 0.75}, {2.1, 0, 0},
+                            {1, 0, 0}, {20, 0, 0}, {0, 0, 0}};
+  std::vector<std::vector<int>> surface{{0, 0, 1, -1, 100}, {}, {}, {}, {}, {}};
+  std::vector<std::vector<int>> frontier{{0, 1, 1, 5}, {0, 2, 3}, {}, {}, {}, {}};
+  Views() {
+    surface[1].resize(100);
+    std::iota(surface[1].begin(), surface[1].end(), 0);
+  }
+  const auto& GetViewPointCandidateIndices() const { return ids; }
+  bool InRange(int id) const { return id >= 0 && id < static_cast<int>(points.size()); }
+  bool ViewPointVisited(int id) const { return id == 2; }
+  bool ViewPointInExploringCell(int id) const { return id != 3; }
+  Point GetViewPointPosition(int id) const { return points.at(id); }
+  const auto& GetViewPointCoveredPointList(int id) const { return surface.at(id); }
+  const auto& GetViewPointCoveredFrontierPointList(int id) const { return frontier.at(id); }
+};
+
+ExplorationSnapshot corridor(uint64_t version, bool gap, double wall = 100.) {
+  ExplorationSnapshot frame;
+  frame.version = version;
+  auto m = std::make_shared<Map>();
+  m->rows = 120;
+  m->cols = 60;
+  m->resolution = 0.1;
+  m->stamp = static_cast<double>(version);
+  const size_t n = m->rows * m->cols;
+  m->valid.assign(n, 1);
+  m->physical_valid.assign(n, 1);
+  for (auto& ch : m->probabilities) ch.assign(n, 0.92f);
+  std::vector<unsigned char> occupied(n);
+  for (int i = 0; i < m->rows * m->cols; ++i) {
+    double x = 0., y = 0.;
+    cellCenterWorld(*m, i / m->cols, i % m->cols, x, y);
+    occupied[i] = std::abs(y) > 0.7 || std::abs(x - wall) < 0.1;
+    if (gap && x > 2.4 && x < 2.8 && !occupied[i]) {
+      m->physical_valid[i] = m->valid[i] = 0;
+      for (auto& ch : m->probabilities) ch[i] = std::numeric_limits<float>::quiet_NaN();
+    }
+  }
+  frame.gate.footprint_radius = 0.2;
+  prepareMapFootprints(*m, occupied, frame.gate.footprint_radius);
+  frame.visibility = KnownVisibilityMap::fromHtMap(*m, occupied);
+  frame.map = std::move(m);
+  return frame;
+}
+
+void run() {
+  auto initial = corridor(1, true);
+  auto clear = corridor(2, false);
+  XYThetaExploration planner;
+  planner.observation.max_ring_samples_per_cluster = 0; // isolate Tier-1
+  const Pose2 robot{};
+  ExecutionFailureMemory failures;
+  Views views;
+  auto candidates = tareExplorationCandidates(views, robot, *initial.map,
+                                              planner.graph.planner, 100, 4, true);
+  check(candidates.size() == 2, "visited, non-exploring, out-of-window and reached filtered");
+  check(m4_detail::effectiveCandidateDirectGain(candidates[0]) == 4, "independent point namespaces");
+  check(m4_detail::effectiveCandidateDirectGain(tareExplorationCandidates(
+      views, robot, *initial.map, planner.graph.planner, 100, 4, false)[0]) == 2, "frontiers off");
+
+  auto select = [&](const ExplorationSnapshot& frame) {
+    return planner.plan(&frame, robot, candidates, frame.map->stamp, {}, failures);
+  };
+  auto allow = [](Pose2, Pose2) { return true; };
+  auto verify = [&](const ExplorationSnapshot& frame, double length) {
+    return planner.verify(&frame, robot, length, frame.map->stamp, {}, failures, allow);
+  };
+  check(select(initial), "real M3-M5 pipeline: " + planner.reason());
+  const auto& d = planner.decision();
+  check(d.selected_candidate_id == 0 && d.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT,
+        "near B selected from hidden Q");
+  check(d.candidate_records[0].direct_gain_g == 4 && d.candidate_records[0].unlocked_gain_n == 100,
+        "deduplicate and deduct surface/frontier overlaps");
+  check(planner.metrics().filtered_by_return_check_count == 0 &&
+        planner.metrics().round_trip_feasible_count == 1, "reversible count");
+  check(planner.prefix().empty(), "selection alone does not issue");
+  check(verify(initial, 2.0), "verified short B");
+  check(d.selected_target_position.x == 1.6 && planner.prefix().back().x == 1.6,
+        "no short-path discard or extension");
+  check(d.selected_return_trajectory.front().x == d.selected_arrival_pose.x, "actual return origin");
+  std::cout << "B_x=" << d.selected_target_position.x << " G=" << d.candidate_records[0].direct_gain_g
+            << " N=" << d.candidate_records[0].unlocked_gain_n
+            << " filtered_by_return_check_count=" << planner.metrics().filtered_by_return_check_count << "\n";
+  auto blocked = corridor(3, true, 0.9);
+  check(!verify(blocked, 2.0) && planner.reason() == "PREFIX_HT_BLOCKED", "heartbeat invalidates");
+  check(planner.prefix().empty() && !d.has_target && !verify(clear, 2.0), "no stale command recovery");
+
+  // Prefix stays safe but the retreat from the far target no longer exists.
+  check(select(clear) && d.selected_candidate_id == 1, "confirmed Q");
+  check(verify(clear, 1.0) && planner.prefix().back().x <= 1.051 && d.selected_target_position.x == 3.9,
+        "short command, unmodified far goal");
+  auto cut = corridor(4, false, 2.5);
+  check(!verify(cut, 1.0) && planner.reason() == "OLD_RETURN_INVALIDATED_NO_REPLACEMENT",
+        "safe prefix cannot bypass missing retreat");
+  check(planner.prefix().empty(), "return failure revokes prefix");
+  check(select(clear) && !verify(initial, 1.0), "map rewind");
+  auto newest = corridor(6, false);
+  auto delayed = corridor(5, false);
+  delayed.version = 7;
+  check(select(clear) && verify(newest, 1.0) && !verify(delayed, 1.0) &&
+        planner.reason() == "XYTHETA_MAP_STALE_OR_REWOUND", "delayed heartbeat frame");
+  check(select(clear) && !planner.verify(&clear, {1.8, 0, 0}, 1., 2., {}, failures, allow) &&
+        planner.reason() == "XYTHETA_PATH_DRIFT", "heartbeat cannot renew a departed path");
+  check(select(clear) && !planner.verify(&clear, robot, 1.0, 2., {}, failures,
+        [](Pose2 a, Pose2 b) { return b.x >= a.x; }), "live gate also checks retreat");
+  check(select(clear), "reselect");
+  failures.add({0.3, 0, 0}, {0.35, 0, 0}, 2.);
+  check(!verify(clear, 1.) && planner.reason() == "PREFIX_FAILURE_MEMORY_BLOCKED", "follower rejection");
+  failures = {};
+  check(select(clear) && !planner.verify(&clear, robot, 1., 2.,
+        [](Pose2 p, double) { return p.x > 0.5; }, failures, allow), "geometry veto");
+
+  auto missing = initial;
+  missing.gate.ready = false;
+  check(!select(missing) && !d.has_target, "stale map");
+  missing = initial;
+  missing.gate.startup_prior.initialize({2.6, 0, 0}, 1.);
+  missing.gate.startup_prior.assume_traversable = true;
+  check(!planner.plan(&missing, {2.6, 0, 0}, candidates, 1., {}, failures), "no StartupPrior anchor");
+  missing = initial;
+  missing.unmeasured_footprint.assign(missing.map->valid.size(), 1);
+  check(!select(missing), "interpolated footprint cannot be an anchor");
+  check(!planner.plan(&clear, robot, {}, 2., {}, failures) &&
+        planner.reason() == "XYTHETA_NO_LOCAL_CANDIDATES", "empty pool");
+  check(planner.prefix().empty() && !verify(clear, 2.), "no permission without a plan");
+  check(select(initial) && verify(initial, 2.), "issue B before promotion");
+  const Pose2 at_b = d.selected_arrival_pose;
+  const auto from_b = tareExplorationCandidates(views, at_b, *clear.map,
+                                                planner.graph.planner, 100, 4, true);
+  check(planner.plan(&clear, at_b, from_b, 2., {}, failures) && d.selected_candidate_id == 1 &&
+        d.selected_outbound_trajectory.front().x == at_b.x &&
+        std::abs(d.selected_return_trajectory.back().x - at_b.x) < 0.35,
+        "measured B becomes the next retreat anchor");
+  check(planner.verify(&clear, at_b, 1., 2., {}, failures, allow) &&
+        planner.prefix().back().x > at_b.x, "drive toward Q without backtracking to P");
+  planner.cycle_seconds = 1e-12;
+  check(!select(clear) && planner.reason() == "XYTHETA_CYCLE_TIMEOUT", "bounded search");
+  std::cout << "prefix_blocked=held retreat_cut=held empty_pool=held timeout=held\n";
+}
+}  // namespace
+
+int main() {
+  try {
+    run();
+    std::cout << "PASS: " << checks << " XYtheta integration checks\n";
+    return 0;
+  } catch (const std::exception& e) {
+    std::cerr << "FAIL #" << checks << " " << e.what() << "\n";
+    return 1;
+  }
+}

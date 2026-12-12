@@ -1,0 +1,231 @@
+#pragma once
+
+#include "ht_cost/xytheta_next_station.h"
+#include <memory>
+
+namespace ht_cost_ns {
+
+// Published atomically with the decoded map. All arrays use its unrolled
+// row/column indices, including when the GridMap circular buffer wraps.
+struct ExplorationSnapshot {
+  std::shared_ptr<const Map> map;
+  KnownVisibilityMap visibility;
+  std::vector<unsigned char> uncertain_rejected;
+  std::vector<unsigned char> unmeasured_footprint;
+  HtGateParams gate;
+  uint64_t version = 0;
+  bool measured(Pose2 pose) const {
+    size_t i;
+    int channel;
+    return unmeasured_footprint.empty() ||
+        (map->cellAndChannel(pose.x, pose.y, pose.yaw, i, channel) &&
+         i < unmeasured_footprint.size() && !unmeasured_footprint[i]);
+  }
+};
+
+// PlanningEnv numbers the two sets independently on every coverage update.
+// Keep IDs separate all the way through M4's union and direct-view subtraction.
+template <class ViewPoints>
+std::vector<CandidateInput> tareExplorationCandidates(
+    ViewPoints& views, Pose2 robot, const Map& map, const XYThetaConfig& cfg,
+    int surfaces, int frontiers, bool use_frontier) {
+  struct Entry { int id; Point position; size_t gain; double distance; };
+  std::vector<Entry> pool;
+  for (int id : views.GetViewPointCandidateIndices()) {
+    if (!views.InRange(id) || views.ViewPointVisited(id) ||
+        !views.ViewPointInExploringCell(id)) continue;
+    const auto p = views.GetViewPointPosition(id);
+    const double d = std::hypot(p.x - robot.x, p.y - robot.y);
+    size_t cell;
+    int channel;
+    if (!std::isfinite(p.z) || d <= cfg.goal_radius || d > cfg.max_radius ||
+        !map.cellAndChannel(p.x, p.y, robot.yaw, cell, channel)) continue;
+    const size_t gain = views.GetViewPointCoveredPointList(id).size() +
+        (use_frontier ? views.GetViewPointCoveredFrontierPointList(id).size() : 0);
+    pool.push_back({id, {p.x, p.y, p.z}, gain, d});
+  }
+
+  // Bound XYtheta searches, reserving space for nearby side views, including
+  // zero direct gain. Do not pre-filter unknown Q: M3 must see the occlusion.
+  constexpr size_t limit = 8;
+  auto by_distance = [](const Entry& a, const Entry& b) {
+    return a.distance == b.distance ? a.id < b.id : a.distance < b.distance;
+  };
+  if (pool.size() > limit) {
+    std::partial_sort(pool.begin(), pool.begin() + limit - 2, pool.end(),
+        [&](const Entry& a, const Entry& b) {
+          return a.gain == b.gain ? by_distance(a, b) : a.gain > b.gain;
+        });
+    std::partial_sort(pool.begin() + limit - 2, pool.begin() + limit, pool.end(), by_distance);
+    pool.resize(limit);
+  }
+  std::vector<CandidateInput> result;
+  auto copy_ids = [](const std::vector<int>& source, int count, std::vector<int>& dest) {
+    for (int id : source) if (id >= 0 && id < count) dest.push_back(id);
+  };
+  for (const auto& item : pool) {
+    CandidateInput candidate;
+    candidate.viewpoint_id = item.id;
+    candidate.position = item.position;
+    copy_ids(views.GetViewPointCoveredPointList(item.id), surfaces, candidate.covered_ground_cells);
+    if (use_frontier)
+      copy_ids(views.GetViewPointCoveredFrontierPointList(item.id), frontiers,
+               candidate.covered_frontier_cells);
+    result.push_back(std::move(candidate));
+  }
+  return result;
+}
+
+// Shared by the ROS adapter and the standalone integration test. A selected
+// goal is not publication permission. Only the rechecked prefix goes to M6.
+class XYThetaExploration {
+ public:
+  SparseGraphConfig graph;
+  M4VisibilityConfig observation;
+  M5DecisionConfig scoring;
+  double cycle_seconds = 0.35;
+
+  const NextStationDecision& decision() const { return decision_; }
+  const GraphAuditMetrics& metrics() const { return metrics_; }
+  const std::string& reason() const { return reason_; }
+  const std::vector<Pose2>& prefix() const { return prefix_; }
+
+  bool hold(std::string reason) {
+    reason_ = std::move(reason);
+    decision_ = {};
+    prefix_.clear();
+    commitment_.clear();
+    pending_scan_ = {};
+    return false;
+  }
+
+  bool plan(const ExplorationSnapshot* frame, Pose2 robot,
+            const std::vector<CandidateInput>& candidates, double now,
+            const CollisionPredicate& collision, const ExecutionFailureMemory& failures) {
+    metrics_ = {};
+    prefix_.clear();
+    if (!usable(frame)) return hold("XYTHETA_MAP_UNAVAILABLE");
+    if (!frame->measured(robot)) return hold("XYTHETA_UNMEASURED_ANCHOR");
+    const auto promotion = evaluateAnchorPromotionAtPose(
+        robot, anchor_, frame->map.get(), frame->gate, collision);
+    if (!promotion.promoted) return hold(promotion.reason);
+    anchor_ = promotion.active_anchor;
+    if (pending_scan_.cluster_id >= 0 && frame->map->stamp > plan_stamp_ &&
+        std::hypot(robot.x - decision_.selected_arrival_pose.x,
+                   robot.y - decision_.selected_arrival_pose.y) <= graph.planner.goal_radius) {
+      // Compare the next observed cluster against the size before this visit.
+      scans_.recordCompletedScan(pending_scan_, {robot.x, robot.y, 0.0},
+                                 static_cast<int>(pending_scan_.cells.size()), now);
+    }
+    pending_scan_ = {};
+    plan_stamp_ = frame->map->stamp;
+    plan_version_ = frame->version;
+    if (candidates.empty()) return hold("XYTHETA_NO_LOCAL_CANDIDATES");
+    if (scoring.strategy != ExplorationStrategyMode::DIRECTIONAL_XYTHETA ||
+        graph.allow_active_startup_prior || observation.unlock.max_direction_score_ablation)
+      return hold("XYTHETA_INVALID_EXECUTION_POLICY");
+
+    // Per-edge limits alone multiply with the candidate count. Give M4 a
+    // share, and fail closed if the aggregate wall-clock budget is exhausted.
+    using Clock = std::chrono::steady_clock;
+    const auto deadline = Clock::now() + std::chrono::duration<double>(cycle_seconds);
+    auto bounded = graph;
+    bounded.planner.max_search_seconds = std::min(
+        graph.planner.max_search_seconds, cycle_seconds * 0.6 / candidates.size());
+    auto m4 = observation;
+    m4.unlock.max_clusters_to_evaluate = 1;
+    m4.max_ring_samples_per_cluster = std::min(2, m4.max_ring_samples_per_cluster);
+    m4.max_sampling_seconds = std::min(m4.max_sampling_seconds, cycle_seconds * 0.25);
+    auto blocked = [&](Pose2 p, double v) {
+      return Clock::now() >= deadline || (collision && collision(p, v));
+    };
+    auto result = decideNextStationEndToEnd(
+        anchor_, {anchor_.yaw}, candidates, *frame->map, frame->visibility.known_obstacle,
+        frame->visibility, frame->gate, frame->version, bounded, m4, scoring, &scans_,
+        &commitment_, now, frame->uncertain_rejected, {}, {}, blocked, &failures);
+    metrics_ = result.m3_graph.metrics();
+    if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
+    if (!result.m4_result.valid_input) return hold(result.m4_result.error_reason);
+    decision_ = std::move(result.m5_decision);
+    if (!decision_.has_target) {
+      if (metrics_.search_timeout_count) return hold("XYTHETA_SEARCH_TIMEOUT");
+      return hold(decision_.decision_reason);
+    }
+    if (decision_.selected_outbound_trajectory.size() < 2 ||
+        decision_.selected_return_trajectory.empty()) return hold("XYTHETA_EMPTY_ROUTE");
+    // Rolling grid indices and Tier-2 IDs are recycled. Match the next
+    // commitment by world position, never by an index from a previous map.
+    auto committed = decision_;
+    committed.selected_candidate_id = -1;
+    commitment_.commit(committed, now, scoring.commitment_match_radius_m);
+    if (decision_.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT) {
+      for (const auto& cluster : result.m4_result.unlock_result.all_clusters)
+        if (cluster.cluster_id == decision_.selected_cluster_id) pending_scan_ = cluster;
+    }
+    reason_ = decision_.decision_reason;
+    return true;
+  }
+
+  // Heartbeats recheck the same issued prefix, never splice the moving
+  // robot back to sample #1 or renew a stale plan with a new path stamp.
+  template <class MotionAllowed>
+  bool verify(const ExplorationSnapshot* latest, Pose2 current, double length,
+              double now, const CollisionPredicate& collision,
+              const ExecutionFailureMemory& failures, MotionAllowed allowed) {
+    if (!decision_.has_target) return false;
+    if (!usable(latest) || latest->version < plan_version_ || latest->map->stamp < plan_stamp_)
+      return hold("XYTHETA_MAP_STALE_OR_REWOUND");
+    if (!latest->measured(anchor_) || !XYThetaSparseGraph::canPromoteToRetreatAnchor(
+            latest->map.get(), latest->gate, current, collision) || !allowed(current, current))
+      return hold("XYTHETA_CURRENT_POSE_UNSUPPORTED");
+    auto checked = XYThetaSparseGraph::reverifyShortExecutionAndReturn(
+        decision_.selected_outbound_trajectory, decision_.selected_return_trajectory,
+        anchor_, anchor_, {anchor_.yaw}, length, latest->map.get(), latest->gate,
+        graph, collision, &failures, now);
+    if (!checked.ok) return hold(checked.reason);
+    if (std::none_of(checked.verified_prefix.begin(), checked.verified_prefix.end(),
+        [current](Pose2 p) { return std::hypot(p.x - current.x, p.y - current.y) <= 0.5; }))
+      return hold("XYTHETA_PATH_DRIFT");
+    // The production motionSupport and heading margin remain independent
+    // vetoes on both the command and its two verified escape routes.
+    for (const auto* path : {&checked.verified_prefix, &checked.verified_prefix_return,
+                             &checked.verified_return}) {
+      if (path->empty()) return hold("XYTHETA_EMPTY_VERIFIED_PATH");
+      Pose2 previous = path->front();
+      for (Pose2 p : *path) {
+        if (!allowed(previous, p) ||
+            !successorHeadingReserve(path->front(), previous, p, graph.heading_reserve_margin,
+                [&](Pose2 q) {
+                  return evaluatePoseSupport(latest->map.get(), latest->gate, q.x, q.y, q.yaw)
+                         == Support::KNOWN && allowed(q, q);
+                })) return hold("XYTHETA_EXECUTION_GATE_REJECTED");
+        previous = p;
+      }
+    }
+    prefix_ = std::move(checked.verified_prefix);
+    decision_.selected_return_trajectory = std::move(checked.verified_return);
+    // A later callback can carry an older sensor stamp. Compare against the
+    // last approved snapshot even if the same command is still in flight.
+    plan_version_ = latest->version;
+    plan_stamp_ = latest->map->stamp;
+    return true;
+  }
+
+ private:
+  static bool usable(const ExplorationSnapshot* frame) {
+    return frame && frame->map && frame->gate.enabled && frame->gate.ready &&
+           !frame->gate.max_direction_score_ablation && detail::preparedMap(frame->map.get());
+  }
+  Pose2 anchor_{};
+  uint64_t plan_version_ = 0;
+  double plan_stamp_ = -1;
+  NextStationCommitmentMemory commitment_;
+  SupplementScanMemory scans_;
+  MissingCluster pending_scan_;
+  NextStationDecision decision_;
+  GraphAuditMetrics metrics_;
+  std::string reason_ = "XYTHETA_WAIT_PLAN";
+  std::vector<Pose2> prefix_;
+};
+
+}  // namespace ht_cost_ns

@@ -1,0 +1,86 @@
+{
+  "baseline": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
+  "platform": "Linux x86_64 / Ubuntu 22.04 / ROS 2 Humble / GCC 11.4.0",
+  "test_mode": "offline, no mission start, no speed/path commands",
+  "colcon": {
+    "initial_return_code": 2,
+    "initial_failure": "geometry_pose_test.cpp: missing baseline_search.h in sparse checkout",
+    "final_return_code": 0,
+    "summary": "Summary: 1 package finished [1min 14s]",
+    "warnings": "Existing ROS and TARE warnings remain. Local unpacked dependency prefix has no local_setup script."
+  },
+  "ctest": {
+    "return_code": 0,
+    "passed_targets": 9,
+    "excluded": [
+      "xytheta_follower_test"
+    ],
+    "standalone": [
+      "ht_core_test",
+      "xytheta_integration_test"
+    ],
+    "gtest": {
+      "geometry_pose_test": {
+        "passed": 23,
+        "skipped": [],
+        "failed": []
+      },
+      "ht_ros_test": {
+        "passed": 33,
+        "skipped": [
+          "CapturedTunnelReturnKeepsRiskThresholdAndReachesHome",
+          "CapturedMapSearchResolutionAudit",
+          "CapturedSafeRootNeedsFinerHeadingSearchToEscape",
+          "CapturedHeadingBoundaryHasPlanningReserveWithoutRelaxingMeasuredRoot"
+        ],
+        "failed": []
+      },
+      "ht_startup_sync_test": {
+        "passed": 11,
+        "skipped": [],
+        "failed": []
+      },
+      "input_pose_test": {
+        "passed": 7,
+        "skipped": [],
+        "failed": []
+      },
+      "planner_input_test": {
+        "passed": 4,
+        "skipped": [],
+        "failed": []
+      },
+      "terrain_history_test": {
+        "passed": 3,
+        "skipped": [],
+        "failed": []
+      },
+      "xytheta_tare_ros_test": {
+        "passed": 2,
+        "skipped": [],
+        "failed": []
+      }
+    }
+  },
+  "offline_inputs_sha256": {
+    "docs/fixes/fixtures/mixed_turn_stop.txt": "353b2dc5de952073fa29d97be7fb7e1106075f4263c16dab95f23e477adf251e",
+    "docs/results/ht_latency_diagnosis_10min_2026-10-18/geometry_capture/collision_points.csv": "4768d3662e130a331f0c43c63c19c041968884561701a7661cf4ba60938fdcd9",
+    "docs/fixes/evidence/2026-10-20_successor_pruning/baseline_search.h": "00f5cb7271e595c93e29911b697e0fc96c1256c08e2099ce2a690945568c84b5"
+  },
+  "ortools_git_tree": "3ff63c9bd49ffbe17687fe50a0a0caf0a410e01a",
+  "local_dependency_packages": [
+    "ros-humble-filters_2.2.2-1jammy.20261110.094343_amd64.deb",
+    "ros-humble-grid-map-core_2.0.1-1jammy.20261031.175422_amd64.deb",
+    "ros-humble-grid-map-cv_2.0.1-1jammy.20261110.094901_amd64.deb",
+    "ros-humble-grid-map-msgs_2.0.1-1jammy.20261110.094452_amd64.deb",
+    "ros-humble-grid-map-ros_2.0.1-1jammy.20261110.123139_amd64.deb",
+    "ros-humble-nav2-msgs_1.1.20-1jammy.20261110.094659_amd64.deb",
+    "ros-humble-pcl-ros_2.4.5-2jammy.20261110.105658_amd64.deb"
+  ],
+  "built_sha256": {
+    "xytheta_tare_ros_test": "7177c86d70e5a16380f87701fc3dd311e48d1564181a97fc02fdd6c4e7ab5e65",
+    "xytheta_integration_test": "0d65de4c570a5ed79617acd6fec5fff757a836dc0dd0e178be3cc7524f92655d",
+    "tare_planner_node": "2a1f5a6869e0bc8fe109793d3f6bc9a755912cdec983ee565ff08fc79507efb5",
+    "xytheta_follower_test": "d845176cbd5590b6c271b8fb13acef2548c8b46f9cd34cf6a79e74615d0d1884"
+  }
+}

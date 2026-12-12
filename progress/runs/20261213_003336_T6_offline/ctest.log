@@ -1,0 +1,27 @@
+Internal ctest changing into directory: <worktree>/build/tare_planner
+Test project <worktree>/build/tare_planner
+    Start 1: ht_core_test
+1/9 Test #1: ht_core_test .....................   Passed    0.01 sec
+    Start 2: xytheta_integration_test
+2/9 Test #2: xytheta_integration_test .........   Passed    0.02 sec
+    Start 3: xytheta_tare_ros_test
+3/9 Test #3: xytheta_tare_ros_test ............   Passed    1.64 sec
+    Start 4: terrain_history_test
+4/9 Test #4: terrain_history_test .............   Passed    0.29 sec
+    Start 5: geometry_pose_test
+5/9 Test #5: geometry_pose_test ...............   Passed    9.59 sec
+    Start 6: ht_ros_test
+6/9 Test #6: ht_ros_test ......................   Passed   16.47 sec
+    Start 7: ht_startup_sync_test
+7/9 Test #7: ht_startup_sync_test .............   Passed    8.28 sec
+    Start 8: input_pose_test
+8/9 Test #8: input_pose_test ..................   Passed    0.05 sec
+    Start 9: planner_input_test
+9/9 Test #9: planner_input_test ...............   Passed    0.26 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Label Time Summary:
+gtest    =  36.58 sec*proc (7 tests)
+
+Total Test time (real) =  36.62 sec
