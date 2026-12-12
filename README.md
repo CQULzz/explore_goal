@@ -40,8 +40,8 @@
 | **T4** | M4b 补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫 | **已验证** | [82 项通过：土丘正面 `r=0`/侧方 `r=1.0`、零真值泄漏、持续遮挡抑制重复补扫](progress/runs/20261212_214826_T4_offline/SUMMARY.md) |
 | **T5** | M5 统一评价函数、目标防抖与两大硬性算例验收 | **已验证** | [51 项通过：10s 算例 `6.0 vs 7.6/2.0`、端到端单朝向受阻自动由 `B` 切回 `A` 及四组对照](progress/runs/20261212_215754_T5_offline/SUMMARY.md) |
 | **T6** | TARE 真实工程调用链集成与下游防覆盖开关 | **已通过离线验收** | [默认关闭，独立集成 33 项、ROS 2 联编和所选 9 个 CTest 目标通过](progress/runs/20261213_003336_T6_offline/SUMMARY.md) |
-| **T7** | 九大场景离线回归、四组方案对照与消融报告 | **下一步待执行** | 一键离线跑完 9 类场景 + 实测快照，输出四组对照与方向消融图表及耗时报告 |
-| **T8** | 总交付终审与待授权闭环仿真准备包 | 待做（仿真待授权） | 四档状态交付总表 + 待明确授权后执行的 600s 闭环仿真配置（未授权绝不启动仿真/实车） |
+| **T7** | 九类场景、历史快照、四组方案对照与方向消融 | **已通过离线验收** | [20 帧、100 次决策，逐项比较与耗时分析](progress/runs/20261212_172832_T7_offline/analysis.md) · [验收记录](progress/runs/20261212_172832_T7_offline/SUMMARY.md) |
+| **T8** | 总交付终审与待授权闭环仿真准备包 | **下一步待执行** | 四档状态交付总表与待明确授权后执行的 600 s 闭环仿真配置。仅做准备，不启动仿真或实车 |
 
 ---
 
@@ -76,6 +76,7 @@ explore_goal/
     ├── bootstrap.py              # 准备工作树、导入增量、验收及导出
     ├── test_bootstrap.py         # 交接保护逻辑的离线单测
     ├── run_offline_cpp_tests.py  # C++17 离线回归，支持 --tare-dir 和 --no-bootstrap
+    ├── report_t7.py              # 同帧核验、逐项 CSV、选点与耗时图、中文分析
     ├── check_m3_footprints.py    # 可选 OpenCV 逐格复算
     ├── plot_m3_gully_case.py    # 根据 C++ 输出绘制离线路网图
     └── sync_overlay.py       # 本地 HT_Explo 开发工作树 <-> explore_goal/code_overlay 双向同步脚本
@@ -100,6 +101,8 @@ python scripts/bootstrap.py
 ```
 
 已有本仓时先检查本地改动，再用 `git pull --rebase origin main` 更新。首次运行会建立独立的 `codex/xytheta-exploration` 工作树，拉取 TARE 源码、契约参考文件和支撑规则，按 SHA-256 校验并同步增量。未找到本地编译器时，脚本通过 pip 将 Zig 0.13.0 安装到用户缓存。传 `--no-bootstrap` 可禁用编译器下载。输出目录默认为 `build/handoff/`。
+
+**一键复现 T7**  上面的 `python scripts/bootstrap.py` 同时生成 `build/handoff/analysis.md`、决策明细、汇总表、两张 SVG 图和各帧输入输出。旧工作树中缺少历史快照时，从固定 Git 提交读取并校验，首次可能需要联网。已有导出的结果可用 `python scripts/report_t7.py <回执目录>` 重新核对并生成图表，使用 Python 标准库。
 
 | 时机 | 命令 | 结果 |
 |---|---|---|

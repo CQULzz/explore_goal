@@ -4,7 +4,7 @@
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **T0～T6 已通过离线验收。** 下一步执行 **T7 九类多帧场景、历史快照、四组对照及方向消融**。
+- **T0～T7 已通过离线验收。** 下一步执行 **T8 总交付终审与仿真实验准备包**。仅准备配置和脚本，未授权启动仿真。
 
 ---
 
@@ -17,7 +17,7 @@
 - [x] **T4** M4b 可往返区内补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫抑制。93 项通过（零警告）。土丘遮挡正面 `r = 0`、侧方 `r = 1.0`；Tier-1 复用并扣直视重叠（`net_N = 160`，点集 `G` 优先一致），Tier-2 无预置点自动采出 3 个通过 M3 往返校验的侧方安全点（支持多跳 `transit_waypoints` 与定向视场）；平地 vs 极端断坎 36 个未测格零真值泄漏完全一致；持续遮挡无新证据自动抑制重复补扫（`SUPPRESSED_REPEAT_NO_NEW_EVIDENCE`）。[验收回执](runs/20261212_214826_T4_offline/SUMMARY.md) · [审查修复回执](runs/20261212_222836_T5_offline/SUMMARY.md)
 - [x] **T5** M5 统一评价函数、目标防抖承诺、四组策略模式与两大硬性算例端到端测试。63 项通过（零警告）。10 s 算例精确验证 `A=6.0` vs `B=7.6`（`N=0` 时 `2.0` 改选 `A`）；端到端 M3→M4→M5 在弯道入口单朝向 NE 受阻时自动由 `B(8.294)` 切换至 `A(3.277)`（消融与按面积组均具备对称 Tier-2 采样能力、双缺测坑连通分量分簇不合并、防抖匹配半径参数化一致、6 类非法输入拒止及决策 D6/D7 锚点升级全部验证）。[验收回执](runs/20261212_215754_T5_offline/SUMMARY.md) · [审查修复回执](runs/20261212_222836_T5_offline/SUMMARY.md)
 - [x] **T6** TARE 真实调用链与下游保护已接入，默认关闭。6 个上游函数哈希一致，独立集成 33 项通过。Linux ROS 2 Humble 联编成功，所选 CTest 9/9 通过。构造场景中 1.6 m 补观测点保持原位，退路额外筛除 0 个。退路切断、心跳换图或无目标时拒绝下发。[验收回执](runs/20261213_003336_T6_offline/SUMMARY.md)
-- [ ] **T7**：九大场景多帧序列 + 实测快照离线四组对照与消融分析报告
+- [x] **T7** 九类构造序列 19 帧及历史停车快照 1 帧，四组策略和方向消融共 100 次决策全部符合预期。单朝向受阻时方向组由补扫 B 切到 A，消融仍选 B。静态可逆时退路额外筛除 0 个，朝向不兼容时筛除 1 个。困难帧超过 350 ms 参考值，尚未验证实时性。[验收记录](runs/20261212_172832_T7_offline/SUMMARY.md) · [图表和分析](runs/20261212_172832_T7_offline/analysis.md)
 - [ ] **T8**：总交付状态终审与待授权闭环仿真实验配置包（不启动仿真）
 
 ---
@@ -36,7 +36,7 @@
 
 ---
 
-## 三、下一位 Agent 接手执行指令（T7）
+## 三、下一位 Agent 接手执行指令（T8）
 
 新电脑先克隆本仓。已有本仓时检查 `git status -sb`，在干净的 `main` 上执行 `git pull --rebase origin main`。按顺序阅读 [AGENTS.md](../AGENTS.md)、本页、[决策](DECISIONS.md) 和[任务书](../tasks/TASK_BREAKDOWN.md)。随后在协作仓根目录运行以下命令。
 
@@ -44,10 +44,10 @@
 python3 scripts/bootstrap.py
 ```
 
-脚本会准备固定基线、校验 20 个增量文件、核对 6 个上游函数并复跑 7 套独立测试。按输出的 `Worktree` 路径在独立工作树开发。若已有未导出的本地修改，直接使用 `python3 scripts/bootstrap.py --verify`。
+脚本会准备固定基线、校验 21 个增量文件、核对 6 个上游函数并复跑 8 套独立测试。T7 报告位于 `build/handoff/analysis.md`。按输出的 `Worktree` 路径在独立工作树开发。若已有未导出的本地修改，直接使用 `python3 scripts/bootstrap.py --verify`。
 
-1. 按 T7 任务书新增 `src/tare_planner/tests/xytheta_offline_regression_test.cpp`，支持 `--dump-json offline_regression_results.json`。复用同一组输入比较原系统、只加往返检查、面积补扫、方向补扫和仅收益层的八方向最大值消融。
-2. 覆盖九类多帧场景和已有实测或历史快照，如实记录来源与缺层。构造场景注明 `SYNTHETIC_CONSTRUCTED`。固定基线的 `docs/fixes/fixtures/mixed_turn_stop.txt` 已在 T6 通过原有 ROS 回归，新机器可在独立工作树执行 `git sparse-checkout add /docs/fixes/fixtures/mixed_turn_stop.txt`。该历史快照没有原始占据层，不能当作完整的实车闭环数据。
-3. 开发中用 `python3 scripts/bootstrap.py --verify`，验收后用 `python3 scripts/bootstrap.py --finish T7`，补充图表、四组对照与消融分析、耗时和筛除数，再更新进度并推送协作仓。未另获授权前仍限离线，禁止启动仿真或实车。
+1. 按 [T8 任务书](../tasks/TASK_BREAKDOWN.md) 审查 T0～T7 的验收证据，输出 `progress/DELIVERY_REPORT.md`，分别标记已验证、已实现但未验证、未完成和待授权项目。
+2. 按 [选型调研](../research/SIMULATION_BENCHMARKS.md) 准备待授权的 600 s 四组对照配置、三组弯道地形实验矩阵及同坡前进与倒车独立验证脚本。只做离线配置检查和不启动外部进程的测试。保持新策略默认关闭。
+3. 复核 T7 已知局限，尤其是困难帧耗时、历史快照缺层和未测的闭环指标。完成专项审查后用 `python3 scripts/bootstrap.py --finish T8` 复测，补齐交付文档与证据，更新进度并推送协作仓。未另获授权不得启动仿真、实车或硬件。
 
 T6 已在 Linux ROS 2 Humble 联编，所选 9 个 CTest 目标通过，4 个可选历史快照用例跳过。跟踪器测试仅编译，未发布运动指令。复现条件与历史失败见 [T6 回执](runs/20261213_003336_T6_offline/SUMMARY.md)。

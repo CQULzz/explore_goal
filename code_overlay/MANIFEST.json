@@ -1,7 +1,7 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 20,
+  "file_count": 21,
   "files": [
     {
       "status": "M",
@@ -116,6 +116,12 @@
       "path": "src/tare_planner/tests/xytheta_m5_decision_test.cpp",
       "size_bytes": 33736,
       "sha256": "aa99e2578f5c22836a854f89e2bb33a6d82fad4cfc31a181f5cdddc868d8c311"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/tests/xytheta_offline_regression_test.cpp",
+      "size_bytes": 27843,
+      "sha256": "362c2fbb9e43e1d88fd146d75f199be9b5f28da9101f478c297c3338d1efe1c1"
     },
     {
       "status": "??",

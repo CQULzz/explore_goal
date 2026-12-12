@@ -156,7 +156,9 @@ def export_from_worktree(worktree: Path) -> None:
     # when this patch is itself added to the hub. Keep real source lines.
     diff_patch = git_output(worktree, "-c", "diff.suppressBlankEmpty=true", "diff", "HEAD")
     if diff_patch.strip():
-        (OVERLAY_DIR / "tracked_changes.patch").write_text(diff_patch, encoding="utf-8")
+        # Git patches use LF. The overlay is -text, so a Windows text-mode
+        # write would change every line of an otherwise identical patch.
+        (OVERLAY_DIR / "tracked_changes.patch").write_bytes(diff_patch.encode("utf-8"))
 
     manifest = {
         "source_branch": branch,

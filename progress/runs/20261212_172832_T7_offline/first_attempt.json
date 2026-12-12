@@ -1,0 +1,59 @@
+{
+  "compiler": {
+    "argv": [
+      "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+      "c++",
+      "--version"
+    ],
+    "return_code": 0,
+    "seconds": 0.5493,
+    "stdout": "clang version 18.1.6 (https://github.com/ziglang/zig-bootstrap 98bc6bf4fc4009888d33941daf6b600d20a42a56)\nTarget: x86_64-unknown-windows-gnu\nThread model: posix\nInstalledDir: <tare>",
+    "stderr": ""
+  },
+  "compile_cwd": "src/tare_planner",
+  "run_cwd": "--out-dir",
+  "all_passed": false,
+  "suite_count": 1,
+  "suites": [
+    {
+      "suite": "xytheta_offline_regression_test",
+      "source": "tests/xytheta_offline_regression_test.cpp",
+      "sha256": "41e055c4db084c386a8bbe9d2e8dde9f7b2533724471f8fa032b35eb4fa302c9",
+      "compile": {
+        "argv": [
+          "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_offline_regression_test.cpp",
+          "-o",
+          "<build>\\xytheta_offline_regression_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 107.3521,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": false,
+      "fixture": {
+        "path": "docs/fixes/fixtures/mixed_turn_stop.txt",
+        "sha256": "353b2dc5de952073fa29d97be7fb7e1106075f4263c16dab95f23e477adf251e"
+      },
+      "run": {
+        "argv": [
+          "<build>\\xytheta_offline_regression_test.exe",
+          "--dump-json",
+          "offline_regression_results.json",
+          "--fixture-stdin"
+        ],
+        "return_code": 1,
+        "seconds": 20.4465,
+        "stdout": "bend/hidden A A ring+ ring+ ring+\nbend/open Q Q Q Q Q\ncliff/hidden A A ring+ ring+ ring+\ncliff/cliff A A A A A\npersistent/hidden A A B+ B+ B+\npersistent/still_hidden A A A A A\nturn/hidden A A ring+ ring+ ring+\nturn/low_ne A A ring+ A ring+\nturn/bypass Q Q ring+ Q Q\nreverse/initial V V V V V\nreverse/opposite_yaw V none none none none\ndetour/initial V V V V V\ndetour/island V V V V V\ncut/initial V V V V V\ncut/sealed none none none none none\nempty/initial V V V V V\nempty/empty none none none none none\nbudget/initial V V V V V\nbudget/two_expansions none none none none none\narchive/mixed_turn_stop exit exit ring+ exit exit\nFAIL: frames=20 decisions=100 failures=16",
+        "stderr": "bend/hidden/area expected B+ got ring+: target\nbend/hidden/direction expected B+ got ring+: target\nbend/hidden/max8 expected B+ got ring+: target\ncliff/hidden/area expected B+ got ring+: target\ncliff/hidden/direction expected B+ got ring+: target\ncliff/hidden/max8 expected B+ got ring+: target\nturn/hidden/area expected B+ got ring+: target\nturn/hidden/direction expected B+ got ring+: target\nturn/hidden/max8 expected B+ got ring+: target\nturn/low_ne/outbound expected A got A: timeout_count Q_not_blocked Q_not_blocked\nturn/low_ne/return expected A got A: timeout_count Q_not_blocked Q_not_blocked\nturn/low_ne/area expected B+ got ring+: target timeout_count Q_not_blocked Q_not_blocked\nturn/low_ne/direction expected A got A: timeout_count Q_not_blocked Q_not_blocked\nturn/low_ne/max8 expected B+ got ring+: target timeout_count Q_not_blocked Q_not_blocked\nturn/bypass/area expected Q got ring+: target\narchive/mixed_turn_stop/area expected exit got ring+: target"
+      }
+    }
+  ]
+}

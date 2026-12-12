@@ -55,9 +55,29 @@ def compiler(auto_bootstrap: bool) -> list[str]:
     return [str(target / "ziglang" / zig), "c++"]
 
 
-def execute(command: list[str], cwd: Path) -> dict:
+FIXTURE = "docs/fixes/fixtures/mixed_turn_stop.txt"
+FIXTURE_SHA = "353b2dc5de952073fa29d97be7fb7e1106075f4263c16dab95f23e477adf251e"
+
+
+def snapshot(tare: Path) -> str:
+    # A sparse checkout need not contain the archived 5.8 MB file. Use its
+    # pinned Git object in that case, and never silently replace local edits.
+    root = tare.parents[1]
+    path = root / FIXTURE
+    if path.exists():
+        raw = path.read_bytes().replace(b"\r\n", b"\n")
+    else:
+        from sync_overlay import BASE_COMMIT
+        raw = subprocess.check_output(["git", "-C", str(root), "show", f"{BASE_COMMIT}:{FIXTURE}"])
+    if hashlib.sha256(raw).hexdigest() != FIXTURE_SHA:
+        raise ValueError(f"Wrong snapshot bytes: {FIXTURE}")
+    return raw.decode("ascii")
+
+
+def execute(command: list[str], cwd: Path, stdin: str | None = None) -> dict:
     start = time.perf_counter()
-    proc = subprocess.run(command, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace")
+    proc = subprocess.run(command, cwd=cwd, capture_output=True, encoding="utf-8",
+                          errors="replace", input=stdin)
     return {"argv": command, "return_code": proc.returncode,
             "seconds": round(time.perf_counter() - start, 4),
             "stdout": proc.stdout.strip(), "stderr": proc.stderr.strip()}
@@ -82,6 +102,8 @@ def main() -> int:
     if not (tare / "include/ht_cost/ht_cost_core.h").is_file():
         parser.error(f"Invalid --tare-dir {tare}")
     out.mkdir(parents=True, exist_ok=True)
+    replay = "xytheta_offline_regression_test"
+    fixture = snapshot(tare) if replay in suites else None
     cxx = compiler(not args.no_bootstrap)
     version = execute([*cxx, "--version"], tare)
     results = []
@@ -100,7 +122,12 @@ def main() -> int:
                 if name in DUMPS:
                     cmd.extend(["--dump-json", DUMPS[name]])
                 # A relative dump path avoids narrow-string Windows path conversion.
-                run = execute(cmd, out)
+                data = None
+                if name == replay:
+                    data = fixture
+                    row["fixture"] = {"path": FIXTURE, "sha256": FIXTURE_SHA}
+                    cmd.append("--fixture-stdin")
+                run = execute(cmd, out, data)
                 row["run"] = run
                 row["passed"] = run["return_code"] == 0
             print(f"[{'PASS' if row['passed'] else 'FAIL'}] {name}")
@@ -122,6 +149,9 @@ def main() -> int:
             return {key: portable(value) for key, value in obj.items()}
         return obj
     (out / "test_report.json").write_text(json.dumps(portable(report), indent=2) + "\n", encoding="utf-8")
+    if ok and replay in suites:
+        from report_t7 import generate
+        generate(out)
     return 0 if ok else 1
 
 

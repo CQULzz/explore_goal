@@ -35,6 +35,8 @@ SPARSE = """/.gitattributes
 /scripts/check_tare_waypoint_contract.py
 /docs/fixes/evidence/2026-10-20_tare_waypoint/*.txt
 /docs/fixes/evidence/2026-10-20_tare_waypoint/upstream_functions.json
+/docs/fixes/fixtures/mixed_turn_stop.txt
+/docs/fixes/fixtures/mixed_turn_stop.json
 /tools/ht_cupy_bridge/ht_support.py
 """
 
