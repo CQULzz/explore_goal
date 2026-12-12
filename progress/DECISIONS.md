@@ -74,3 +74,11 @@
 - **正式门禁安全隔离**：`evaluateActiveSupplementObservations` 明确拒绝传入开启 `max_direction_score_ablation = true` 的正式门禁 `base_gate`（仅允许在 `m4_cfg.unlock` 的反事实收益消融开关中启用），且 Tier-2 所有自动采样的 `B` 均在原 `base_map` 上强制执行真实朝向的 M3 往返校验并标记 `can_promote_to_anchor_p`（衔接决策 D6/D7）。
 - **防重复补扫记忆粒度**：`SupplementScanMemory` 按 `(缺测簇中心, 补扫位姿)` 联合判定，当同一位置补扫后缺测格减少量 `< min_evidence_reduction_cells` 时在冷却期内抑制原地重扫，但保留另一侧未尝试的观察角度，且在获得实质新证据或冷却期满后自动解除抑制。
 - 详见 [T4 验收回执](runs/20261212_214826_T4_offline/SUMMARY.md)。本轮未联编 ROS 2，未启动仿真或实车。
+
+## D14. T5 M5 统一选点评分、四组策略与消融隔离边界（2026-12-12）
+
+- **Tier-1 候选取优合并、零重复入池**：当 M4b Tier-1 为某个已通过 M3 的现成候选视点 `V` 计算出有效补观测增益 `(r, net_N)` 时，M5 将其合并升级为单一 `SUPPLEMENT_VIEWPOINT`（携带 `G(V)` 与扣除直视重叠后的最高 `r * net_N`），避免同一候选同时以普通点与补观测点重复参与排序。
+- **消融严格限定在收益估计层**：当 `m4_cfg.unlock.max_direction_score_ablation == true` 时，正式路网 `res.m3_graph`、去程/退路执行检验及所有 `B` 的往返门禁均强制使用真实车头朝向（`formal_gate.max_direction_score_ablation = false`）；仅在独立一次性只读副本 `ab_discovery_graph` 与反事实收益估算中启用八方向最大值，确保消融不污染任何可执行轨迹，同时真实复现“缺少方向信息导致误判 `N > 0` 而误选 `B`”的对照现象。
+- **按面积补扫基线（`AREA_SUPPLEMENT`）语义**：不调用 M4a 方向连通解锁求解，当 M3 因方向约束直接拒止弯后点时仍统计图内未测缺口面积代理 `N_area`，如实刻画“只看缺测面积不看方向连通性”的基线行为，为 T7 四组离线回归提供统一接口。
+- **锚点升级与目标防抖**：封装 `evaluateAnchorPromotionAtPose` 统一落地决策 D6（拒绝 `StartupPrior` 升级为永久锚点）与 D7（实测 `KNOWN` 侧方点 `B` 看清弯道后升级为新锚点 `P'` 直奔 `Q`）；`NextStationCommitmentMemory` 按相对比例+绝对阈值双裕度防抖，并在承诺目标失效时立即释放。
+- 详见 [T5 验收回执](runs/20261212_215754_T5_offline/SUMMARY.md)。本轮未联编 ROS 2，未启动仿真或实车。

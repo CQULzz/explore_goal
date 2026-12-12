@@ -4,7 +4,7 @@
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **当前进度指针**：T0、T1、T2、T3、T4 已完成离线验收（M3 + M4 全部完成），下一步执行 **T5（M5 统一评价函数、目标防抖保持、四组对照策略与两大硬性算例验收）**。
+- **当前进度指针**：T0、T1、T2、T3、T4、T5 已完成离线验收（M3 + M4 + M5 三大核心算法模块全部完成并验证），下一步执行 **T6（TARE 真实工程调用链默认关闭开关集成与下游防覆盖保护）**。
 
 ---
 
@@ -15,7 +15,7 @@
 - [x] **T2** M3b 稀疏路网、退路朝向与动态复核。96 项通过。A、B 可往返，Q 提取 30 格物理缺测，C 判已知障碍。静态可逆图额外筛除 0 个候选，朝向不兼容反例筛除 1 个。[验收回执](runs/20261212_201935_T2_m3_verified/SUMMARY.md) · [弯道图](runs/20261212_201935_T2_m3_verified/m3_gully_sparse_graph.png)
 - [x] **T3** M4a 缺测区 `K` 聚类与只读副本反事实解锁收益 `N`。64 项通过（4.67 s，零警告）。山沟去重并集 `N = 166`（扣 `B` 直视得 `160`）；弯道入口单朝向 NE 阻断时 `N = 0`，八方向最大值消融 `N = 166`，外侧替代转向区 `N = 166`；0.04 m 51×51 感受野恢复 `W=0 -> N=0` / `W=25 -> N=80` 且保留 `uncertain` 禁区；正式路网零假设边残留。[验收回执](runs/20261212_212103_T3_offline/SUMMARY.md)
 - [x] **T4** M4b 可往返区内补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫抑制。82 项通过（3.71 s，零警告）。土丘遮挡正面 `r = 0`、侧方 `r = 1.0`；Tier-1 复用并扣直视重叠（`net_N = 160`），Tier-2 无预置点自动采出 3 个通过 M3 往返校验的侧方安全点；平地 vs 极端断坎 36 个未测格零真值泄漏完全一致；持续遮挡无新证据自动抑制重复补扫（`SUPPRESSED_REPEAT_NO_NEW_EVIDENCE`）。[验收回执](runs/20261212_214826_T4_offline/SUMMARY.md)
-- [ ] **T5**：M5 统一评价函数、目标防抖承诺、四组策略模式与两大硬性算例端到端测试
+- [x] **T5** M5 统一评价函数、目标防抖承诺、四组策略模式与两大硬性算例端到端测试。51 项通过（2.53 s，零警告）。10 s 算例精确验证 `A=6.0` vs `B=7.6`（`N=0` 时 `2.0` 改选 `A`）；端到端 M3→M4→M5 在弯道入口单朝向 NE 受阻时自动由 `B(8.294)` 切换至 `A(3.277)`（消融与按面积组均误选 `B`，开放替代转向区保留 `B`，已知绕行直选 `Q`）；防抖、6 类非法输入拒止及决策 D6/D7 锚点升级全部验证。[验收回执](runs/20261212_215754_T5_offline/SUMMARY.md)
 - [ ] **T6**：TARE 真实调用链默认关闭开关集成与下游防覆盖保护
 - [ ] **T7**：九大场景多帧序列 + 实测快照离线四组对照与消融分析报告
 - [ ] **T8**：总交付状态终审与待授权闭环仿真实验配置包（不启动仿真）
@@ -36,7 +36,7 @@
 
 ---
 
-## 三、下一位 Agent 接手执行指令（T5）
+## 三、下一位 Agent 接手执行指令（T6）
 
 新电脑先克隆本仓。已有本仓时改用 `git pull --rebase origin main`。阅读 [协作协议](../AGENTS.md)、[决策](DECISIONS.md) 和[任务书](../tasks/TASK_BREAKDOWN.md) 后，在协作仓根目录初始化。
 
@@ -46,12 +46,11 @@ cd explore_goal
 python scripts/bootstrap.py
 ```
 
-脚本会准备固定基线和编译器、同步 7 个增量文件、检查 6 个 TARE 函数并复跑 5 套离线套件。按输出的 `Worktree` 路径开发，当前首个未完成项为 **T5**。已有代码正在修改时用 `--verify`，完成 T5 时用 `--finish T5` 复测并导出。缺少 `xytheta_m5_decision_test` 时不会导出。
+脚本会准备固定基线和编译器、同步 9 个增量文件、检查 6 个 TARE 函数并复跑 6 套离线套件。按输出的 `Worktree` 路径开发，当前首个未完成项为 **T6**。已有代码正在修改时用 `--verify`，完成 T6 时用 `--finish T6` 复测并导出。缺少 `xytheta_integration_test` 时不会导出。
 
-下一步按 [T5 任务书](../tasks/TASK_BREAKDOWN.md) 和决策 D3、D6、D7，在独立工作树实现 `src/tare_planner/include/ht_cost/xytheta_next_station.h` 并编写 `tests/xytheta_m5_decision_test.cpp`：
-1. 对 M3 已验证可往返的普通点 `A` 与 M4 生成的补观测点 `B` 采用统一评价公式 `(G + λ * r * N) / (t_go + t_return + t_obs)`（`λ` 可配置默认 `0.5`、`t_obs` 可配置；拒绝 `NaN`/`Inf`、越界 `r` 及非正分母；无合法候选时不输出路径并给出原因）；
-2. 实现目标保持防抖（Hysteresis）、完整分项得分与拒止原因表，并内置四组策略模式（`BASELINE_OUTBOUND_ONLY` / `ROUND_TRIP_ONLY` / `AREA_SUPPLEMENT` / `DIRECTIONAL_XYTHETA`）；
-3. 通过两类硬性测试：① 总用时 10 s 算例（`A=6.0` vs `B=7.6` 选 `B`，令 `N=0` 得 `2.0` 改选 `A`）；② 固定地图不写死 `N` 或目标 ID，由 M3→M4→M5 在弯道入口单朝向改 `< 0.5` 时自动从 `B` 切换至 `A`，存在替代路径时保留可达目标。
-完成后用 `python scripts/bootstrap.py --finish T5` 留档、更新进度并推送。
+下一步按 [T6 任务书](../tasks/TASK_BREAKDOWN.md) 和决策 D4、D6、D7，在独立工作树完成 TARE 真实工程调用链集成并编写 `tests/xytheta_integration_test.cpp`：
+1. 在 `HtCostMap`、`LocalCoveragePlanner`、`SensorCoveragePlanner3D`、`tare_waypoint_router.cpp` 与 `CMakeLists.txt` 中通过独立默认关闭开关 `ht_xytheta_exploration_enabled`（默认 `false`）接入 M3→M4→M5，确保关闭时 100% 恢复原行为且 `tare_original.cpp` 全部 6 个上游函数体字节不变；
+2. 为 `ConcatenateGlobalLocalPath`、`GetLookAheadPoint`、`PublishWaypoint`、`RouteTareWaypoint` 增加旁路防覆盖保护，使近距离补观测点 `B` 不被 `< 5 m` 规则截空或 `ClearHTPath()` 覆盖，并在下发 M6 前按最新地图做短段+退路双复核、无合法候选时安全置 `publishPermission(false)`；
+3. 编写脱离 ROS 也能在 Windows/Linux 编译运行的调用链集成测试 `xytheta_integration_test.cpp`，通过 `python scripts/bootstrap.py --finish T6` 验收导出并推送。
 
 Linux / ROS 2 联编与跟踪器测试尚未通过验证。本机 Windows 缺少 ROS 2 头文件，[此前误选跟踪器的编译失败已留档](runs/20261212_201719_T2_m3_graph/SUMMARY.md)。未启动仿真、实车或硬件。
