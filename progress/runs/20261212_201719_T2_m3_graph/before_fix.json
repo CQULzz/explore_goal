@@ -1,0 +1,42 @@
+{
+  "compiler": "<home>/AppData/Local/zig-cpp\\zig.EXE c++",
+  "tare_dir": "src/tare_planner",
+  "all_passed": false,
+  "suite_count": 3,
+  "suites": [
+    {
+      "suite": "ht_core_test",
+      "source": "tests/ht_core_test.cpp",
+      "compiled": true,
+      "passed": true,
+      "return_code": 0,
+      "compile_seconds": 29.188,
+      "run_seconds": 0.452,
+      "stdout": "PASS: 15241 HT core checks",
+      "stderr": ""
+    },
+    {
+      "suite": "xytheta_m3_diagnostics_test",
+      "source": "tests/xytheta_m3_diagnostics_test.cpp",
+      "compiled": true,
+      "passed": true,
+      "return_code": 0,
+      "compile_seconds": 20.014,
+      "run_seconds": 0.4103,
+      "stdout": "PASS: 46 M3a diagnostics checks",
+      "stderr": ""
+    },
+    {
+      "suite": "xytheta_m3_graph_test",
+      "source": "tests/xytheta_m3_graph_test.cpp",
+      "compiled": true,
+      "passed": false,
+      "return_code": 3221226505,
+      "compile_seconds": 43.98,
+      "run_seconds": 1.432,
+      "stdout": "",
+      "stderr": "libc++abi: terminating due to uncaught exception of type std::runtime_error: Failed check #6: Q must be deferred by INSUFFICIENT_OBSERVATION, not KNOWN_BLOCKED",
+      "gully_json": "m3_gully_case.json"
+    }
+  ]
+}

@@ -33,8 +33,8 @@
 |---|---|---|---|
 | **T0** | 现场基线核查、独立工作树建立、6 项源码盲区补齐与模块化拆分 | **已完成** | 核对 `HT_Explo@b97d0fa` 调用链；校验 `tare_original.cpp` 6 函数 SHA-256（见 [`upstream_tare_contract.json`](progress/runs/20261212_T0_baseline_audit/upstream_tare_contract.json)）；补齐 6 项工程盲区；预置 M3 两个纯 C++17 核心头文件初稿 |
 | **T1** | 纯 C++17 独立编译与 M3a 只读诊断 | **已验证** | [基线 15,241 项、诊断 8,301 项通过，OpenCV 比对 117,342 格零差异](progress/runs/20261212_200607_T1_m3_diagnostics/SUMMARY.md) |
-| **T2** | M3b XYθ 稀疏路网、退路朝向衔接与动态复核 | **下一步待执行** | 固定山沟弯道图 `A/B` 可往返、`Q` 因 `K` 暂缓、朝向不兼容拒止、短段/地图更新重检与路网可视化 |
-| **T3** | M4a 缺测区 `K` 聚类与只读副本反事实解锁收益 `N` | 待做 | 单/多 `K` 反事实连通性、单朝向受阻 `N=0` 自动归零、八方向取最大值消融开关 |
+| **T2** | M3b 稀疏路网与退路复核 | **已验证** | [96 项通过，静态筛除 0、朝向不兼容筛除 1](progress/runs/20261212_201935_T2_m3_verified/SUMMARY.md) · [弯道图](progress/runs/20261212_201935_T2_m3_verified/m3_gully_sparse_graph.png) |
+| **T3** | M4a 缺测区 `K` 聚类与只读副本反事实解锁收益 `N` | **下一步待执行** | 单/多 `K` 反事实连通性、单朝向受阻 `N=0` 自动归零、八方向取最大值消融开关 |
 | **T4** | M4b 补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫 | 待做 | 两级受限 `B` 采样（自身过 M3）、三维高程射线投射求 `r`、零真值泄漏与重复补扫冷却 |
 | **T5** | M5 统一评价函数、目标防抖与两大硬性算例验收 | 待做 | 10s 算例（`A=6.0` vs `B=7.6` / `N=0` 改选 `A`）+ 弯道入口单朝向受阻端到端自动改选 |
 | **T6** | TARE 真实工程调用链集成与下游防覆盖开关 | 待做 | `ht_xytheta_exploration_enabled`（默认 `false`）接入，防 `ConcatenateTarePath` / `RouteTareWaypoint` 截断或覆盖 |
@@ -73,6 +73,7 @@ explore_goal/
 └── scripts/
     ├── run_offline_cpp_tests.py  # C++17 离线回归，支持 --tare-dir 和 --no-bootstrap
     ├── check_m3_footprints.py    # 可选 OpenCV 逐格复算
+    ├── plot_m3_gully_case.py    # 根据 C++ 输出绘制离线路网图
     └── sync_overlay.py       # 本地 HT_Explo 开发工作树 <-> explore_goal/code_overlay 双向同步脚本
 ```
 
@@ -89,6 +90,7 @@ explore_goal/
    确保主源码仓 `HT_Explo`（本地目录名常为 `8dNav`）原实车分支 `real/scout-helios32` 不被修改，在独立开发工作树（分支 `codex/xytheta-exploration`）上应用当前最新增量代码：
    ```bash
    python scripts/sync_overlay.py --to-worktree <path/to/xytheta-exploration-worktree>
+   python scripts/run_offline_cpp_tests.py --tare-dir <path/to/xytheta-exploration-worktree>/src/tare_planner --out-dir build/regression
    ```
 3. **完成单个模块验收并回传 GitHub**：
    完成该子任务全部验收测试后，将改动源码与补丁同步回 `code_overlay/`，把运行日志写入 `progress/runs/<run_id>/`，更新 `progress/STATUS.md` 与 `progress/DECISIONS.md`，提交并推送到 `CQULzz/explore_goal`：

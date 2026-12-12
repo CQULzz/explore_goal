@@ -1,0 +1,146 @@
+{
+  "compiler": {
+    "argv": [
+      "zig",
+      "c++",
+      "--version"
+    ],
+    "return_code": 0,
+    "seconds": 0.6578,
+    "stdout": "clang version 18.1.6 (https://github.com/ziglang/zig-bootstrap 98bc6bf4fc4009888d33941daf6b600d20a42a56)\nTarget: x86_64-unknown-windows-gnu\nThread model: posix\nInstalledDir: <tare>",
+    "stderr": ""
+  },
+  "compile_cwd": "src/tare_planner",
+  "run_cwd": "--out-dir",
+  "all_passed": false,
+  "suite_count": 4,
+  "suites": [
+    {
+      "suite": "ht_core_test",
+      "source": "tests/ht_core_test.cpp",
+      "sha256": "1018e58e60d9b7ffc8b373b3b92501d00a8d86ffb4ce74908f07d4901d1a3826",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/ht_core_test.cpp",
+          "-o",
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 44.0256,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 1.0189,
+        "stdout": "PASS: 15241 HT core checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_diagnostics_test",
+      "source": "tests/xytheta_m3_diagnostics_test.cpp",
+      "sha256": "755663e8b69bb39deab706ba5b1f752465c363df14d8e036a2d262ff929b328b",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_diagnostics_test.cpp",
+          "-o",
+          "<build>\\xytheta_m3_diagnostics_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 19.9577,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m3_diagnostics_test.exe",
+          "--dump-json",
+          "m3_footprints.json"
+        ],
+        "return_code": 0,
+        "seconds": 1.1945,
+        "stdout": "footprint_cells=117342 mismatches=0\nseed=20261212 motion_cases=4096 mismatches=0\nPASS: 8301 M3a diagnostics checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_graph_test",
+      "source": "tests/xytheta_m3_graph_test.cpp",
+      "sha256": "dd42a377ed04e33075597cf6a215e8baa9dc9c3ea626a3a73adc9bfb98d1766e",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_graph_test.cpp",
+          "-o",
+          "<build>\\xytheta_m3_graph_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 84.9378,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m3_graph_test.exe",
+          "--dump-json",
+          "m3_gully_case.json"
+        ],
+        "return_code": 0,
+        "seconds": 6.4352,
+        "stdout": "view=101 ROUND_TRIP_VERIFIED missing=0\nview=102 ROUND_TRIP_VERIFIED missing=0\nview=103 DEFERRED_OUTBOUND_TRUE_OCCLUSION missing=30\nview=104 REJECTED_OUTBOUND_KNOWN_OBSTACLE missing=0\nstatic_filtered_by_return_check_count=0\nlimited_search=DEFERRED_OUTBOUND_SEARCH_TIMEOUT\nopen_bypass=ROUND_TRIP_VERIFIED\nincompatible_filtered_by_return_check_count=1\nreturn_modes=REVERSE_RETRACE,TURN_AND_RETURN,DETOUR_RETURN\nisland_replacement=DETOUR_RETURN\nclosed_wall=OLD_RETURN_INVALIDATED_NO_REPLACEMENT SEARCH_TIMEOUT\nenclosed=OLD_RETURN_INVALIDATED_NO_REPLACEMENT KNOWN_BLOCKED\nPASS: 96 M3b sparse graph & round-trip checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_follower_test",
+      "source": "tests/xytheta_follower_test.cpp",
+      "sha256": "c3f4146aa980731e974eb111acff4306f0a069c59f18cb1096e01c0b30e04429",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_follower_test.cpp",
+          "-o",
+          "<build>\\xytheta_follower_test.exe"
+        ],
+        "return_code": 1,
+        "seconds": 10.6263,
+        "stdout": "",
+        "stderr": "In file included from tests/xytheta_follower_test.cpp:2:\nIn file included from tests/../src/ht_cost/xytheta_follower.cpp:2:\ninclude/ht_cost/ht_cost_map.h:5:10: fatal error: 'rclcpp/rclcpp.hpp' file not found\n    5 | #include <rclcpp/rclcpp.hpp>\n      |          ^~~~~~~~~~~~~~~~~~~\n1 error generated."
+      },
+      "passed": false
+    }
+  ]
+}

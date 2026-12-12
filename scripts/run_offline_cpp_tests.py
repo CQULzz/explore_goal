@@ -17,7 +17,12 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 TARE = ROOT.parent / "work/xytheta-exploration/src/tare_planner"
-REQUIRED = ("ht_core_test", "xytheta_m3_diagnostics_test")
+REQUIRED = ("ht_core_test", "xytheta_m3_diagnostics_test", "xytheta_m3_graph_test")
+# Keep the C++17 runner independent of ROS/ament tests such as
+# xytheta_follower_test.cpp that share the prefix in the upstream tree.
+OPTIONAL = ("xytheta_m4_unlock_test", "xytheta_m4_visibility_test",
+            "xytheta_m5_decision_test", "xytheta_integration_test",
+            "xytheta_offline_regression_test")
 DUMPS = {"xytheta_m3_diagnostics_test": "m3_footprints.json",
          "xytheta_m3_graph_test": "m3_gully_case.json",
          "xytheta_offline_regression_test": "offline_regression_results.json"}
@@ -69,10 +74,10 @@ def main() -> int:
     args = parser.parse_args()
     tare = args.tare_dir.resolve()
     out = args.out_dir.resolve()
-    discovered = sorted(p.stem for p in (tare / "tests").glob("xytheta_*_test.cpp"))
-    suites = args.suite or list(dict.fromkeys([*REQUIRED, *discovered]))
+    suites = args.suite or [*REQUIRED, *(name for name in OPTIONAL
+                                          if (tare / "tests" / (name + ".cpp")).is_file())]
     for name in suites:
-        if name not in (*REQUIRED, *discovered) or not (tare / "tests" / (name + ".cpp")).is_file():
+        if name not in (*REQUIRED, *OPTIONAL) or not (tare / "tests" / (name + ".cpp")).is_file():
             parser.error(f"Missing or unknown suite {name} under {tare / 'tests'}")
     if not (tare / "include/ht_cost/ht_cost_core.h").is_file():
         parser.error(f"Invalid --tare-dir {tare}")

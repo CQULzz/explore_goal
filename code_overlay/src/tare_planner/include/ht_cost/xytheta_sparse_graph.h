@@ -91,6 +91,9 @@ struct SparseEdge {
   int to_node = -1;
   Pose2 start_pose{};
   Pose2 end_pose{};
+  Point goal_xy{};
+  std::vector<double> target_yaws;
+  double goal_radius = 0;
   MotionDirection direction = MotionDirection::FORWARD_ONLY;
   std::vector<Pose2> trajectory;
   std::vector<int> segment_gears;
@@ -164,6 +167,7 @@ struct PreExecutionCheckResult {
   EdgeStatus return_status = EdgeStatus::MAP_INVALID;
   ReturnMode return_mode = ReturnMode::NONE;
   std::vector<Pose2> verified_prefix;
+  std::vector<Pose2> verified_prefix_return;
   std::vector<Pose2> verified_return;
   std::string reason;
 };
@@ -174,9 +178,10 @@ struct SparseGraphConfig {
   double return_yaw_tolerance = 0.15;
   double heading_reserve_margin = 0.0;
   double detour_deviation_m = 0.65;
-  // Require strict Support::KNOWN (or explicitly active assume_traversable StartupPrior)
-  // for formal M3 routes; geometric_fallback UNKNOWN is never treated as verified.
-  bool allow_active_startup_prior = true;
+  // Per Decision D6, formal M3 routes and anchor P promotion strictly require
+  // real LiDAR-measured Support::KNOWN ground by default (never promoting
+  // unmeasured 60s StartupPrior cells into permanent retreat anchors).
+  bool allow_active_startup_prior = false;
 
   SparseGraphConfig() {
     planner.cell = 0.3;
@@ -198,10 +203,76 @@ using CollisionPredicate = std::function<bool(Pose2, double)>;
 
 namespace sparse_detail {
 
+// Necessary condition only. Every continuous XYtheta route projects onto an
+// 8-connected chain of cells. Ignore headings, dynamics and search radius here:
+// connectivity never grants permission, but disconnection proves a search
+// cannot succeed. The outer ring lets the relaxed test go around the window.
+inline bool mayConnectXY(const Map& m, size_t start, Point goal, double radius,
+                         bool relax_unknown) {
+  const double dx = goal.x - m.center_x, dy = goal.y - m.center_y;
+  const double co = std::cos(m.yaw), si = std::sin(m.yaw);
+  const double gr = 0.5 * m.rows - (co * dx + si * dy) / m.resolution;
+  const double gc = 0.5 * m.cols - (co * dy - si * dx) / m.resolution;
+  const double reach = radius / m.resolution;
+  if (gr < 0 || gr >= m.rows || gc < 0 || gc >= m.cols) return true;
+  const int stride = m.cols + 2;
+  std::vector<unsigned char> seen(static_cast<size_t>(m.rows + 2) * stride);
+  std::queue<std::pair<int, int>> frontier;
+  auto enqueue = [&](int r, int c) {
+    if (r < -1 || r > m.rows || c < -1 || c > m.cols) return;
+    auto& mark = seen[static_cast<size_t>(r + 1) * stride + c + 1];
+    if (mark) return;
+    mark = 1;
+    if (r < 0 || r == m.rows || c < 0 || c == m.cols) {
+      if (!relax_unknown) return;
+    } else {
+      const size_t i = static_cast<size_t>(r) * m.cols + c;
+      if (m.blocked_footprint[0][i]) return;
+      if (!relax_unknown && (!m.valid[i] || m.unknown_footprint[i])) return;
+    }
+    frontier.emplace(r, c);
+  };
+  enqueue(static_cast<int>(start / m.cols), static_cast<int>(start % m.cols));
+  while (!frontier.empty()) {
+    const auto [r, c] = frontier.front();
+    frontier.pop();
+    // Include every cell whose closed square intersects the goal disk.
+    const double dr = std::max(0., std::abs(r + .5 - gr) - .5);
+    const double dc = std::max(0., std::abs(c + .5 - gc) - .5);
+    if (dr * dr + dc * dc <= reach * reach + 1e-9) return true;
+    for (int y = r - 1; y <= r + 1; ++y)
+      for (int x = c - 1; x <= c + 1; ++x) enqueue(y, x);
+  }
+  return false;
+}
+
 inline int segmentGear(Pose2 a, Pose2 b) {
   const double dx = b.x - a.x, dy = b.y - a.y;
   if (std::hypot(dx, dy) < 1e-4) return 0;
   return (dx * std::cos(a.yaw) + dy * std::sin(a.yaw)) >= 0.0 ? 1 : -1;
+}
+
+inline double segmentSpeed(Pose2 a, Pose2 b, const XYThetaConfig& cfg) {
+  const int gear = segmentGear(a, b);
+  return gear > 0 ? cfg.forward_speed : (gear < 0 ? -cfg.reverse_speed : 0.);
+}
+
+// The planner's objective includes a reverse preference penalty. Report the
+// physical duration of its sampled constant-(v,omega) controls separately.
+inline double trajectorySeconds(const std::vector<Pose2>& poses, const XYThetaConfig& cfg) {
+  double seconds = 0.;
+  for (size_t i = 1; i < poses.size(); ++i) {
+    const auto a = poses[i - 1], b = poses[i];
+    const double speed = std::abs(segmentSpeed(a, b, cfg));
+    const double half = std::abs(wrapYaw(b.yaw - a.yaw)) / 2;
+    if (speed == 0.) {
+      seconds += 2 * half / cfg.max_yaw_rate;
+    } else {
+      const double chord = std::hypot(a.x - b.x, a.y - b.y);
+      seconds += chord * (half > 1e-9 ? half / std::sin(half) : 1.) / speed;
+    }
+  }
+  return seconds;
 }
 
 inline void classifyMotionProfile(const std::vector<Pose2>& poses,
@@ -464,7 +535,9 @@ XYThetaPlan planXYThetaToPose(Pose2 start,
           }
         }
       }
-      if (std::isfinite(best_goal_cost)) {
+      // Retain a very slow direct reverse as a verified fallback while
+      // allowing a cheaper forward route around a heading restriction.
+      if (best_goal_cost <= direct_distance / cfg.forward_speed + 2 * kPi / cfg.max_yaw_rate) {
         out.poses = std::move(best_goal_poses);
         out.seconds = best_goal_cost;
         out.reached = true;
@@ -696,16 +769,18 @@ class XYThetaSparseGraph {
     edge.to_node = to_node;
     edge.start_pose = start_pose;
     edge.end_pose = start_pose;
+    edge.goal_xy = goal_xy;
+    edge.target_yaws = target_compatible_yaws;
+    edge.goal_radius = goal_pos_radius;
     edge.map_stamp = map ? map->stamp : -1.0;
     edge.map_version = map_version;
 
-    if (!gate_params.ready || map == nullptr || !map->wellFormed()) {
+    if (!gate_params.enabled || !gate_params.ready || !detail::preparedMap(map)) {
       edge.status = EdgeStatus::MAP_INVALID;
       edge.diagnosis.raw_support = Support::FAULT;
       edge.diagnosis.permitted = false;
       edge.diagnosis.map_fault = true;
-      edge.diagnosis.fault_reason =
-          gate_params.fault_status.empty() ? "HT_MAP_INVALID" : gate_params.fault_status;
+      edge.diagnosis.fault_reason = detail::mapFaultReason(gate_params);
       edge.diagnosis.primary_missing_kind = MissingSupportKind::MAP_FAULT;
       edges_.push_back(edge);
       return edge;
@@ -735,15 +810,38 @@ class XYThetaSparseGraph {
 
     // Pass 1: Search strictly over already-verified terrain (automatically finds
     // any verified alternative detour before declaring blockage or occlusion).
-    const XYThetaPlan strict_plan = sparse_detail::planXYThetaToPose(
-        start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-        cfg.return_yaw_tolerance, cfg.planner, strictValid);
+    // The configuration-mode inflated obstacle mask is common to all eight
+    // headings. Do not use this shortcut for legacy point scores or priors.
+    size_t start_cell = 0;
+    int channel = 0;
+    const bool disconnected = gate_params.configuration_scores &&
+        !cfg.allow_active_startup_prior && std::isfinite(goal_xy.x) && std::isfinite(goal_xy.y) &&
+        goal_pos_radius > 0 && map->cellAndChannel(start_pose.x, start_pose.y, start_pose.yaw,
+                                                 start_cell, channel) &&
+        evaluatePoseSupport(map, gate_params, start_pose.x, start_pose.y, start_pose.yaw) == Support::KNOWN &&
+        !sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, false);
+    XYThetaPlan strict_plan;
+    if (disconnected) {
+      if (!sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, true)) {
+        edge.status = EdgeStatus::KNOWN_BLOCKED;
+        edge.diagnosis.raw_support = Support::BLOCKED;
+        edge.diagnosis.blocked_obstacle = true;
+        edge.diagnosis.permitted = false;
+        edges_.push_back(edge);
+        return edge;
+      }
+      strict_plan.termination = XYThetaTermination::EXHAUSTED;
+    } else {
+      strict_plan = sparse_detail::planXYThetaToPose(
+          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
+          cfg.return_yaw_tolerance, cfg.planner, strictValid);
+    }
 
     if (strict_plan.reached && !strict_plan.poses.empty()) {
       edge.status = EdgeStatus::KNOWN_FEASIBLE;
       edge.trajectory = strict_plan.poses;
       edge.end_pose = strict_plan.poses.back();
-      edge.duration_sec = strict_plan.seconds;
+      edge.duration_sec = sparse_detail::trajectorySeconds(edge.trajectory, cfg.planner);
       sparse_detail::classifyMotionProfile(
           edge.trajectory, edge.direction, edge.segment_gears, edge.path_length_m);
       edge.diagnosis = diagnoseTrajectorySupport(map, gate_params, edge.trajectory);
@@ -785,16 +883,35 @@ class XYThetaSparseGraph {
     // Pass 2 (Read-only diagnostic probe): Allow UNKNOWN cells while keeping ALL
     // known obstacles, known low-score headings (including intermediate turn
     // headings), failure memory, and collision hard-blocked. Never executed!
-    auto probeValid = [&](Pose2 prev, Pose2 next, double v) {
+    // Pass 2a prefers in-window unknown corridors so the probe never bypasses an
+    // interior occlusion K by sneaking outside the local HT map border.
+    auto inWindowProbeValid = [&](Pose2 prev, Pose2 next, double v) {
       if (collision_fn && collision_fn(next, v)) return false;
       if (failures && !failures->permits(prev, next, now_sec)) return false;
-      const Support s = evaluateMotionSupport(map, gate_params, prev, next);
-      return s == Support::KNOWN || s == Support::STARTUP_PRIOR || s == Support::UNKNOWN;
+      const SupportDiagnosis d = diagnoseMotionSupport(map, gate_params, prev, next);
+      if (d.outside_window) return false;
+      return d.raw_support == Support::KNOWN ||
+             d.raw_support == Support::STARTUP_PRIOR ||
+             d.raw_support == Support::UNKNOWN;
     };
 
-    const XYThetaPlan probe_plan = sparse_detail::planXYThetaToPose(
+    XYThetaPlan probe_plan = sparse_detail::planXYThetaToPose(
         start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-        cfg.return_yaw_tolerance, cfg.planner, probeValid);
+        cfg.return_yaw_tolerance, cfg.planner, inWindowProbeValid);
+
+    if (!probe_plan.reached &&
+        probe_plan.termination != XYThetaTermination::TIME_LIMIT &&
+        probe_plan.termination != XYThetaTermination::EXPANSION_LIMIT) {
+      auto anyUnknownProbeValid = [&](Pose2 prev, Pose2 next, double v) {
+        if (collision_fn && collision_fn(next, v)) return false;
+        if (failures && !failures->permits(prev, next, now_sec)) return false;
+        const Support s = evaluateMotionSupport(map, gate_params, prev, next);
+        return s == Support::KNOWN || s == Support::STARTUP_PRIOR || s == Support::UNKNOWN;
+      };
+      probe_plan = sparse_detail::planXYThetaToPose(
+          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
+          cfg.return_yaw_tolerance, cfg.planner, anyUnknownProbeValid);
+    }
 
     if (probe_plan.reached && !probe_plan.poses.empty()) {
       edge.diagnosis = diagnoseTrajectorySupport(map, gate_params, probe_plan.poses);
@@ -867,8 +984,6 @@ class XYThetaSparseGraph {
                          map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
     }
 
-    metrics_.total_candidates = static_cast<int>(candidates.size());
-
     for (const auto& cand : candidates) {
       CandidateRouteAudit audit;
       audit.viewpoint_id = cand.viewpoint_id;
@@ -890,12 +1005,14 @@ class XYThetaSparseGraph {
         for (int tid : transit_ids) {
           const SparseEdge* first_leg = findFeasibleEdge(anchor_id, tid);
           if (!first_leg) continue;
+          // buildAndVerifyEdge appends to edges_ and may invalidate pointers.
+          const int first_id = first_leg->id;
           SparseEdge second_leg = buildAndVerifyEdge(
               tid, placeholder_node, first_leg->end_pose, cand.position, {},
               cfg.planner.goal_radius, map, gate_params, map_version, cfg,
               collision_fn, failures, now_sec);
           if (second_leg.status == EdgeStatus::KNOWN_FEASIBLE) {
-            SparseEdge combined = combineFeasibleEdges(*first_leg, second_leg);
+            SparseEdge combined = combineFeasibleEdges(edges_[first_id], second_leg);
             edges_.push_back(combined);
             out_edge = combined;
             break;
@@ -904,36 +1021,7 @@ class XYThetaSparseGraph {
       }
 
       audit.outbound_edge_id = out_edge.id;
-      audit.outbound_status = out_edge.status;
-
       if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE) {
-        if (out_edge.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
-          ++metrics_.deferred_insufficient_obs_count;
-          audit.deferred_by_missing_observation = true;
-          audit.resolvable_for_m4 = out_edge.diagnosis.resolvableByObservation();
-          if (audit.resolvable_for_m4) {
-            ++metrics_.resolvable_m4_target_count;
-            audit.blocking_missing_cells = out_edge.missing_cells;
-            audit.summary_reason = "DEFERRED_OUTBOUND_TRUE_OCCLUSION";
-          } else if (out_edge.diagnosis.outside_window) {
-            audit.summary_reason = "DEFERRED_OUTBOUND_OUTSIDE_WINDOW";
-          } else if (out_edge.diagnosis.context_invalid) {
-            audit.summary_reason = "DEFERRED_OUTBOUND_CONTEXT_INVALID";
-          } else {
-            audit.summary_reason = "DEFERRED_OUTBOUND_INSUFFICIENT_OBS";
-          }
-        } else if (out_edge.status == EdgeStatus::KNOWN_BLOCKED) {
-          ++metrics_.known_blocked_count;
-          audit.summary_reason = out_edge.diagnosis.blocked_obstacle
-                                     ? "REJECTED_OUTBOUND_KNOWN_OBSTACLE"
-                                     : "REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED";
-        } else if (out_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
-          ++metrics_.search_timeout_count;
-          audit.summary_reason = "DEFERRED_OUTBOUND_SEARCH_TIMEOUT";
-        } else {
-          ++metrics_.map_invalid_count;
-          audit.summary_reason = "HELD_MAP_INVALID";
-        }
         audits_.push_back(std::move(audit));
         continue;
       }
@@ -941,11 +1029,8 @@ class XYThetaSparseGraph {
       // Outbound succeeded! Lock the actual arrival pose (x_arr, y_arr, yaw_arr)
       // on the node and plan the return leg from that EXACT arrival pose back
       // to P with compatible heading continuity.
-      ++metrics_.outbound_feasible_count;
       nodes_[placeholder_node].pose = out_edge.end_pose;
       audit.arrival_node_id = placeholder_node;
-      audit.arrival_pose = out_edge.end_pose;
-      audit.outbound_seconds = out_edge.duration_sec;
 
       SparseEdge ret_edge = buildAndVerifyEdge(
           placeholder_node, anchor_id, out_edge.end_pose,
@@ -954,15 +1039,19 @@ class XYThetaSparseGraph {
 
       if (ret_edge.status != EdgeStatus::KNOWN_FEASIBLE && !transit_ids.empty()) {
         for (int tid : transit_ids) {
-          const SparseEdge* back_to_p = findFeasibleEdge(tid, anchor_id);
-          if (!back_to_p) continue;
           SparseEdge to_transit = buildAndVerifyEdge(
               placeholder_node, tid, out_edge.end_pose,
               {nodes_[tid].pose.x, nodes_[tid].pose.y, 0.0},
-              {back_to_p->start_pose.yaw}, cfg.planner.goal_radius,
+              nodes_[tid].compatible_yaws, cfg.planner.goal_radius,
               map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
           if (to_transit.status == EdgeStatus::KNOWN_FEASIBLE) {
-            SparseEdge combined = combineFeasibleEdges(to_transit, *back_to_p);
+            // Reaching a transit tolerance disk does not put us at its centre.
+            const SparseEdge back = buildAndVerifyEdge(
+                tid, anchor_id, to_transit.end_pose, {anchor_p.x, anchor_p.y, 0.0},
+                p_compat, cfg.return_pos_radius, map, gate_params, map_version, cfg,
+                collision_fn, failures, now_sec);
+            if (back.status != EdgeStatus::KNOWN_FEASIBLE) continue;
+            SparseEdge combined = combineFeasibleEdges(to_transit, back);
             edges_.push_back(combined);
             ret_edge = combined;
             break;
@@ -971,55 +1060,9 @@ class XYThetaSparseGraph {
       }
 
       audit.return_edge_id = ret_edge.id;
-      audit.return_status = ret_edge.status;
-
-      if (ret_edge.status == EdgeStatus::KNOWN_FEASIBLE) {
-        ++metrics_.round_trip_feasible_count;
-        audit.round_trip_feasible = true;
-        audit.return_terminal_pose = ret_edge.end_pose;
-        audit.return_seconds = ret_edge.duration_sec;
-        audit.return_mode = sparse_detail::classifyReturnMode(
-            out_edge.trajectory, ret_edge.trajectory, cfg.detour_deviation_m);
-        audit.summary_reason = "ROUND_TRIP_VERIFIED";
-      } else {
-        ++metrics_.filtered_by_return_check_count;
-        if (ret_edge.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
-          ++metrics_.deferred_insufficient_obs_count;
-          audit.deferred_by_missing_observation = true;
-          audit.resolvable_for_m4 = ret_edge.diagnosis.resolvableByObservation();
-          if (audit.resolvable_for_m4) {
-            ++metrics_.resolvable_m4_target_count;
-            audit.blocking_missing_cells = ret_edge.missing_cells;
-            audit.summary_reason = "DEFERRED_RETURN_TRUE_OCCLUSION";
-          } else {
-            audit.summary_reason = "DEFERRED_RETURN_INSUFFICIENT_OBS";
-          }
-        } else if (ret_edge.status == EdgeStatus::KNOWN_BLOCKED) {
-          ++metrics_.known_blocked_count;
-          // Distinguish whether position P was reachable with incompatible yaw vs
-          // completely unreachable on return.
-          const XYThetaPlan pos_only = planXYTheta(
-              out_edge.end_pose, {anchor_p.x, anchor_p.y, 0.0}, cfg.planner,
-              [&](Pose2 prev, Pose2 next, double v) {
-                if (collision_fn && collision_fn(next, v)) return false;
-                if (failures && !failures->permits(prev, next, now_sec)) return false;
-                const Support s = evaluateMotionSupport(map, gate_params, prev, next);
-                return s == Support::KNOWN ||
-                       (s == Support::STARTUP_PRIOR && cfg.allow_active_startup_prior);
-              });
-          audit.summary_reason = pos_only.reached
-                                     ? "REJECTED_RETURN_HEADING_INCOMPATIBLE"
-                                     : "REJECTED_RETURN_KNOWN_BLOCKED";
-        } else if (ret_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
-          ++metrics_.search_timeout_count;
-          audit.summary_reason = "DEFERRED_RETURN_SEARCH_TIMEOUT";
-        } else {
-          ++metrics_.map_invalid_count;
-          audit.summary_reason = "HELD_RETURN_MAP_INVALID";
-        }
-      }
       audits_.push_back(std::move(audit));
     }
+    refreshAudits(map, gate_params, cfg, collision_fn, failures, now_sec);
   }
 
   // Re-verify existing edges whose traversed footprint cells changed on a new map
@@ -1034,7 +1077,9 @@ class XYThetaSparseGraph {
                                          double now_sec = 0.0) {
     std::vector<int> changed_edge_ids;
     const bool geometry_shifted =
-        old_map == nullptr || new_map == nullptr || !new_map->wellFormed() ||
+        !detail::preparedMap(old_map) || !detail::preparedMap(new_map) ||
+        old_map->heading_offset != new_map->heading_offset ||
+        old_map->channel_order != new_map->channel_order ||
         old_map->rows != new_map->rows || old_map->cols != new_map->cols ||
         std::abs(old_map->resolution - new_map->resolution) > 1e-9 ||
         std::abs(old_map->center_x - new_map->center_x) > 1e-6 ||
@@ -1042,9 +1087,10 @@ class XYThetaSparseGraph {
         std::abs(wrapYaw(old_map->yaw - new_map->yaw)) > 1e-6;
 
     for (auto& edge : edges_) {
-      bool affected = geometry_shifted || edge.map_version != new_map_version;
-      if (!geometry_shifted && old_map && new_map) {
-        affected = false;
+      bool affected = geometry_shifted || !new_gate_params.enabled || !new_gate_params.ready ||
+                      collision_fn || failures || edge.status != EdgeStatus::KNOWN_FEASIBLE ||
+                      new_gate_params.startup_prior.initialized || edge.diagnosis.used_startup_prior;
+      if (!affected) {
         for (int idx : edge.traversed_cells) {
           if (idx < 0 || static_cast<size_t>(idx) >= new_map->valid.size()) {
             affected = true;
@@ -1062,7 +1108,7 @@ class XYThetaSparseGraph {
           for (int k = 0; k < 8; ++k) {
             if ((!old_map->blocked_footprint[k].empty() && !new_map->blocked_footprint[k].empty() &&
                  old_map->blocked_footprint[k][u] != new_map->blocked_footprint[k][u]) ||
-                std::abs(old_map->probabilities[k][u] - new_map->probabilities[k][u]) > 1e-5f) {
+                old_map->probabilities[k][u] != new_map->probabilities[k][u]) {
               affected = true;
               break;
             }
@@ -1070,27 +1116,39 @@ class XYThetaSparseGraph {
           if (affected) break;
         }
       }
-      if (!affected) continue;
+      if (!affected) {
+        edge.map_version = new_map_version;
+        edge.map_stamp = new_map->stamp;
+        continue;
+      }
 
       const EdgeStatus prev_status = edge.status;
       edge.map_stamp = new_map ? new_map->stamp : -1.0;
       edge.map_version = new_map_version;
 
-      if (!new_gate_params.ready || new_map == nullptr || !new_map->wellFormed()) {
+      if (!new_gate_params.enabled || !new_gate_params.ready || !detail::preparedMap(new_map)) {
         edge.status = EdgeStatus::MAP_INVALID;
+        edge.missing_cells.clear();
         edge.diagnosis = {};
         edge.diagnosis.raw_support = Support::FAULT;
         edge.diagnosis.map_fault = true;
         edge.diagnosis.permitted = false;
-      } else if (!edge.trajectory.empty()) {
+      } else if (edge.trajectory.empty()) {
+        // A deferred probe deliberately stored no executable trajectory.
+        // Re-run the actual search on the new map instead of reusing old K.
+        XYThetaSparseGraph scratch;
+        const int id = edge.id;
+        edge = scratch.buildAndVerifyEdge(
+            edge.from_node, edge.to_node, edge.start_pose, edge.goal_xy, edge.target_yaws,
+            edge.goal_radius, new_map, new_gate_params, new_map_version, cfg,
+            collision_fn, failures, now_sec);
+        edge.id = id;
+      } else {
         bool collision_hit = false;
         bool memory_hit = false;
         for (size_t i = 0; i < edge.trajectory.size(); ++i) {
-          const double v = (i == 0) ? 0.0
-                                    : (sparse_detail::segmentGear(
-                                           edge.trajectory[i - 1], edge.trajectory[i]) >= 0
-                                           ? cfg.planner.forward_speed
-                                           : -cfg.planner.reverse_speed);
+          const double v = i == 0 ? 0.0 : sparse_detail::segmentSpeed(
+              edge.trajectory[i - 1], edge.trajectory[i], cfg.planner);
           if (collision_fn && collision_fn(edge.trajectory[i], v)) {
             collision_hit = true;
             break;
@@ -1125,6 +1183,20 @@ class XYThetaSparseGraph {
         changed_edge_ids.push_back(edge.id);
       }
     }
+    // A newly observed route must acquire its own return from the actual
+    // arrival before it can enter the verified set. Append after iteration.
+    for (auto& audit : audits_) {
+      const auto& out = edges_[audit.outbound_edge_id];
+      if (out.status != EdgeStatus::KNOWN_FEASIBLE || audit.return_edge_id >= 0) continue;
+      audit.arrival_node_id = out.to_node;
+      nodes_[out.to_node].pose = out.end_pose;
+      const auto& anchor = nodes_[out.from_node];
+      const auto ret = buildAndVerifyEdge(out.to_node, out.from_node, out.end_pose,
+          {anchor.pose.x, anchor.pose.y, 0.}, anchor.compatible_yaws, cfg.return_pos_radius,
+          new_map, new_gate_params, new_map_version, cfg, collision_fn, failures, now_sec);
+      audit.return_edge_id = ret.id;
+    }
+    refreshAudits(new_map, new_gate_params, cfg, collision_fn, failures, now_sec);
     return changed_edge_ids;
   }
 
@@ -1144,7 +1216,8 @@ class XYThetaSparseGraph {
       const ExecutionFailureMemory* failures = nullptr,
       double now_sec = 0.0) {
     PreExecutionCheckResult res;
-    if (!latest_gate_params.ready || latest_map == nullptr || !latest_map->wellFormed()) {
+    if (!latest_gate_params.enabled || !latest_gate_params.ready ||
+        latest_gate_params.max_direction_score_ablation || !detail::preparedMap(latest_map)) {
       res.prefix_status = EdgeStatus::MAP_INVALID;
       res.return_status = EdgeStatus::MAP_INVALID;
       res.reason = "HELD_MAP_INVALID";
@@ -1153,6 +1226,10 @@ class XYThetaSparseGraph {
     if (planned_outbound.size() < 2) {
       res.prefix_status = EdgeStatus::KNOWN_BLOCKED;
       res.reason = "EMPTY_OUTBOUND_TRAJECTORY";
+      return res;
+    }
+    if (!std::isfinite(prefix_length_m) || prefix_length_m <= 0) {
+      res.reason = "INVALID_PREFIX_LENGTH";
       return res;
     }
     if (std::hypot(planned_outbound.front().x - current_robot.x,
@@ -1215,14 +1292,16 @@ class XYThetaSparseGraph {
     };
 
     // Check fast reverse retrace of the verified prefix first (zero search overhead!).
-    bool reverse_prefix_ok = true;
+    bool reverse_prefix_ok = std::hypot(current_robot.x - anchor_p.x, current_robot.y - anchor_p.y)
+                             <= cfg.return_pos_radius;
     std::vector<Pose2> rev_prefix;
     rev_prefix.reserve(prefix.size());
     for (size_t i = prefix.size(); i-- > 0;) {
       rev_prefix.push_back(prefix[i]);
     }
     for (size_t i = 1; i < rev_prefix.size(); ++i) {
-      if (!validFn(rev_prefix[i - 1], rev_prefix[i], -cfg.planner.reverse_speed)) {
+      if (!validFn(rev_prefix[i - 1], rev_prefix[i],
+                   sparse_detail::segmentSpeed(rev_prefix[i - 1], rev_prefix[i], cfg.planner))) {
         reverse_prefix_ok = false;
         break;
       }
@@ -1235,11 +1314,14 @@ class XYThetaSparseGraph {
     // Also check that if planned_return was provided (from full goal arrival),
     // either planned_return is still valid on latest_map OR a fresh return from
     // check_from (and goal arrival if full outbound remains valid) exists.
-    bool full_return_still_ok = true;
-    if (planned_return.size() >= 2) {
+    const Pose2 arrival = planned_outbound.back();
+    bool full_return_still_ok = !planned_return.empty() &&
+        std::hypot(planned_return.front().x - arrival.x, planned_return.front().y - arrival.y) <= 1e-6 &&
+        std::abs(wrapYaw(planned_return.front().yaw - arrival.yaw)) <= 1e-6 &&
+        validFn(arrival, arrival, 0.);
+    if (full_return_still_ok) {
       for (size_t i = 1; i < planned_return.size(); ++i) {
-        const int g = sparse_detail::segmentGear(planned_return[i - 1], planned_return[i]);
-        const double v = g >= 0 ? cfg.planner.forward_speed : -cfg.planner.reverse_speed;
+        const double v = sparse_detail::segmentSpeed(planned_return[i - 1], planned_return[i], cfg.planner);
         if (!validFn(planned_return[i - 1], planned_return[i], v)) {
           full_return_still_ok = false;
           break;
@@ -1253,7 +1335,7 @@ class XYThetaSparseGraph {
       }
     }
 
-    if (!planned_return.empty() && !full_return_still_ok) {
+    if (!full_return_still_ok) {
       // Old backup return route was invalidated by new map observation! Try to
       // replan a fresh return from the goal arrival pose before permitting motion.
       const XYThetaPlan replanned_goal_ret = sparse_detail::planXYThetaToPose(
@@ -1288,14 +1370,9 @@ class XYThetaSparseGraph {
         res.reason = "PREFIX_RETURN_UNAVAILABLE";
         return res;
       }
-      if (res.verified_return.empty()) {
-        res.verified_return = prefix_ret.poses;
-        res.return_mode = sparse_detail::classifyReturnMode(
-            prefix, res.verified_return, cfg.detour_deviation_m);
-      }
-    } else if (res.verified_return.empty()) {
-      res.verified_return = std::move(rev_prefix);
-      res.return_mode = ReturnMode::REVERSE_RETRACE;
+      res.verified_prefix_return = prefix_ret.poses;
+    } else {
+      res.verified_prefix_return = std::move(rev_prefix);
     }
 
     res.return_status = EdgeStatus::KNOWN_FEASIBLE;
@@ -1326,7 +1403,8 @@ class XYThetaSparseGraph {
       return rep;
     }
     rep.total_history_hops = static_cast<int>(history_anchors_p_to_start.size() - 1);
-    if (!gate_params.ready || map == nullptr || !map->wellFormed()) {
+    if (!gate_params.enabled || !gate_params.ready || gate_params.max_direction_score_ablation ||
+        !detail::preparedMap(map)) {
       rep.failure_reason = "MAP_INVALID_FOR_HISTORY_CHECK";
       return rep;
     }
@@ -1350,7 +1428,7 @@ class XYThetaSparseGraph {
         return rep;
       }
       ++rep.verified_history_hops;
-      history_sec += hop.seconds;
+      history_sec += sparse_detail::trajectorySeconds(hop.poses, cfg.planner);
       current = hop.poses.back();
     }
     rep.history_p_to_start_ok = true;
@@ -1372,7 +1450,134 @@ class XYThetaSparseGraph {
     return &edges_[static_cast<size_t>(id)];
   }
 
+  // Decision D6: A candidate pose can only be promoted to permanent retreat
+  // anchor P' if it rests on real LiDAR-observed Support::KNOWN terrain, never
+  // on an unmeasured StartupPrior disk or geometric_fallback UNKNOWN cell.
+  static bool canPromoteToRetreatAnchor(const Map* map,
+                                        const HtGateParams& gate_params,
+                                        Pose2 candidate_anchor,
+                                        const CollisionPredicate& collision_fn = {}) {
+    if (!gate_params.enabled || !gate_params.ready || gate_params.max_direction_score_ablation ||
+        !detail::preparedMap(map)) return false;
+    if (collision_fn && collision_fn(candidate_anchor, 0.0)) return false;
+    HtGateParams strict_params = gate_params;
+    strict_params.startup_prior = StartupPrior{};
+    strict_params.geometric_fallback = false;
+    return evaluatePoseSupport(
+               map, strict_params, candidate_anchor.x, candidate_anchor.y, candidate_anchor.yaw) ==
+           Support::KNOWN;
+  }
+
  private:
+  // A new map can invalidate either leg independently. Derive both the
+  // public candidate flags and the aggregate counts from the same edges.
+  void refreshAudits(const Map* map, const HtGateParams& gate_params,
+                     const SparseGraphConfig& cfg, const CollisionPredicate& collision_fn,
+                     const ExecutionFailureMemory* failures, double now_sec) {
+    metrics_ = {};
+    metrics_.total_candidates = static_cast<int>(audits_.size());
+    for (auto& audit : audits_) {
+      const auto& out_edge = edges_[audit.outbound_edge_id];
+      const auto anchor_p = nodes_[out_edge.from_node].pose;
+      audit.return_status = EdgeStatus::MAP_INVALID;
+      audit.round_trip_feasible = false;
+      audit.deferred_by_missing_observation = false;
+      audit.resolvable_for_m4 = false;
+      audit.blocking_missing_cells.clear();
+      audit.return_mode = ReturnMode::NONE;
+      audit.outbound_seconds = audit.return_seconds = std::numeric_limits<double>::infinity();
+      audit.outbound_status = out_edge.status;
+
+      if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE) {
+        if (out_edge.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
+          ++metrics_.deferred_insufficient_obs_count;
+          audit.deferred_by_missing_observation = true;
+          audit.resolvable_for_m4 = out_edge.diagnosis.resolvableByObservation();
+          if (audit.resolvable_for_m4) {
+            ++metrics_.resolvable_m4_target_count;
+            audit.blocking_missing_cells = out_edge.missing_cells;
+            audit.summary_reason = "DEFERRED_OUTBOUND_TRUE_OCCLUSION";
+          } else if (out_edge.diagnosis.outside_window) {
+            audit.summary_reason = "DEFERRED_OUTBOUND_OUTSIDE_WINDOW";
+          } else if (out_edge.diagnosis.context_invalid) {
+            audit.summary_reason = "DEFERRED_OUTBOUND_CONTEXT_INVALID";
+          } else {
+            audit.summary_reason = "DEFERRED_OUTBOUND_INSUFFICIENT_OBS";
+          }
+        } else if (out_edge.status == EdgeStatus::KNOWN_BLOCKED) {
+          ++metrics_.known_blocked_count;
+          audit.summary_reason = out_edge.diagnosis.blocked_obstacle
+                                     ? "REJECTED_OUTBOUND_KNOWN_OBSTACLE"
+                                     : "REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED";
+        } else if (out_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
+          ++metrics_.search_timeout_count;
+          audit.summary_reason = "DEFERRED_OUTBOUND_SEARCH_TIMEOUT";
+        } else {
+          ++metrics_.map_invalid_count;
+          audit.summary_reason = "HELD_MAP_INVALID";
+        }
+        continue;
+      }
+      ++metrics_.outbound_feasible_count;
+      audit.arrival_pose = out_edge.end_pose;
+      audit.outbound_seconds = out_edge.duration_sec;
+      if (audit.return_edge_id < 0) {
+        audit.summary_reason = "RETURN_REPLAN_REQUIRED";
+        ++metrics_.filtered_by_return_check_count;
+        continue;
+      }
+      const auto& ret_edge = edges_[audit.return_edge_id];
+      audit.return_status = ret_edge.status;
+
+      if (ret_edge.status == EdgeStatus::KNOWN_FEASIBLE) {
+        ++metrics_.round_trip_feasible_count;
+        audit.round_trip_feasible = true;
+        audit.return_terminal_pose = ret_edge.end_pose;
+        audit.return_seconds = ret_edge.duration_sec;
+        audit.return_mode = sparse_detail::classifyReturnMode(
+            out_edge.trajectory, ret_edge.trajectory, cfg.detour_deviation_m);
+        audit.summary_reason = "ROUND_TRIP_VERIFIED";
+      } else {
+        ++metrics_.filtered_by_return_check_count;
+        if (ret_edge.status == EdgeStatus::INSUFFICIENT_OBSERVATION) {
+          ++metrics_.deferred_insufficient_obs_count;
+          audit.deferred_by_missing_observation = true;
+          audit.resolvable_for_m4 = ret_edge.diagnosis.resolvableByObservation();
+          if (audit.resolvable_for_m4) {
+            ++metrics_.resolvable_m4_target_count;
+            audit.blocking_missing_cells = ret_edge.missing_cells;
+            audit.summary_reason = "DEFERRED_RETURN_TRUE_OCCLUSION";
+          } else {
+            audit.summary_reason = "DEFERRED_RETURN_INSUFFICIENT_OBS";
+          }
+        } else if (ret_edge.status == EdgeStatus::KNOWN_BLOCKED) {
+          ++metrics_.known_blocked_count;
+          // Distinguish whether position P was reachable with incompatible yaw vs
+          // completely unreachable on return.
+          const XYThetaPlan pos_only = sparse_detail::planXYThetaToPose(
+              out_edge.end_pose, {anchor_p.x, anchor_p.y, 0.0}, {},
+              cfg.return_pos_radius, cfg.return_yaw_tolerance, cfg.planner,
+              [&](Pose2 prev, Pose2 next, double v) {
+                if (collision_fn && collision_fn(next, v)) return false;
+                if (failures && !failures->permits(prev, next, now_sec)) return false;
+                const Support s = evaluateMotionSupport(map, gate_params, prev, next);
+                return s == Support::KNOWN ||
+                       (s == Support::STARTUP_PRIOR && cfg.allow_active_startup_prior);
+              });
+          audit.summary_reason = pos_only.reached
+                                     ? "REJECTED_RETURN_HEADING_INCOMPATIBLE"
+                                     : "REJECTED_RETURN_KNOWN_BLOCKED";
+        } else if (ret_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
+          ++metrics_.search_timeout_count;
+          audit.summary_reason = "DEFERRED_RETURN_SEARCH_TIMEOUT";
+        } else {
+          ++metrics_.map_invalid_count;
+          audit.summary_reason = "HELD_RETURN_MAP_INVALID";
+        }
+      }
+    }
+  }
+
   const SparseEdge* findFeasibleEdge(int from, int to) const {
     const SparseEdge* best = nullptr;
     for (const auto& e : edges_) {
@@ -1390,6 +1595,9 @@ class XYThetaSparseGraph {
     out.to_node = b.to_node;
     out.start_pose = a.start_pose;
     out.end_pose = b.end_pose;
+    out.goal_xy = b.goal_xy;
+    out.goal_radius = b.goal_radius;
+    out.target_yaws = b.target_yaws;
     out.trajectory = a.trajectory;
     if (!b.trajectory.empty()) {
       out.trajectory.insert(out.trajectory.end(), b.trajectory.begin() + 1, b.trajectory.end());

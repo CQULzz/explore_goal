@@ -56,9 +56,9 @@
      - 精确提取轨迹车体扫掠足迹内缺失物理观测的地面格 `(row, col, x, y)`；
      - 严格区分 `TRUE_OCCLUSION`（真实遮挡）、`OUTSIDE_WINDOW`（窗口外）、`STARTUP_PRIOR`（启动先验）、`CONTEXT_INVALID`（足迹已观测但模型上下文无效）、`KNOWN_BLOCKED`（硬障碍 vs. 车头/转向中间朝向低分）、`MAP_FAULT`（地图过期/缺失/未标定）。
 - **验收标准**：
-  - [ ] `ht_core_test.cpp` 原样编译运行通过（退出码 `0`）；
-  - [ ] 随机及边界测试（含正负 yaw 偏移、`configuration` 与 `point` 语义、跨 8 方向扇区边界转向）中，`diagnoseMotionSupport(...).raw_support == evaluateMotionSupport(...)` 100% 成立；
-  - [ ] 7 类状态确定性单测全部通过，断言仅无已知阻断且窗口内缺测的 `TRUE_OCCLUSION` 返回 `resolvableByObservation() == true`。
+  - [x] `ht_core_test.cpp` 原样编译运行通过（退出码 `0`）；
+  - [x] 随机及边界测试（含正负 yaw 偏移、`configuration` 与 `point` 语义、跨 8 方向扇区边界转向）中，`diagnoseMotionSupport(...).raw_support == evaluateMotionSupport(...)` 100% 成立；
+  - [x] 7 类状态确定性单测全部通过，断言仅无已知阻断且窗口内缺测的 `TRUE_OCCLUSION` 返回 `resolvableByObservation() == true`。
 
 ---
 
@@ -76,10 +76,10 @@
      - 诚实统计并输出 `filtered_by_return_check_count`（静态可逆条件下若为 `0` 如实报告；同时用非对称朝向衔接/执行失败记忆用例验证真实筛除能力）。
   4. 执行前短段轨迹+退路双复核、地图更新受影响边增量重检、局部退回 `P` 与沿历史链 `P → ... → S` 退回起点分开报告。
 - **验收标准**：
-  - [ ] 固定山沟弯道地图上确定性验证：`A`、`B` 可往返，`Q` 因缺测区 `K` 暂缓并准确标出 `K` 栅格，`KNOWN_BLOCKED` 与 `SEARCH_TIMEOUT` 原因码严格不同；
-  - [ ] “位置能回 `P` 但到达朝向与旧路相反且 `P` 处受横坡方向限制无法转回”的反例被准确拦截（`REJECTED_RETURN_HEADING_INCOMPATIBLE`）；
-  - [ ] 地图更新使原退路失效时，复核逻辑准确重算替代退路或在无退路时拒止；
-  - [ ] 生成 M3 离线稀疏路网可视化图（显示可达节点、可退节点、不可通行边、缺测边与缺测格 `K`）存入 `progress/runs/`。
+  - [x] 固定山沟弯道地图上确定性验证：`A`、`B` 可往返，`Q` 因缺测区 `K` 暂缓并准确标出 `K` 栅格，`KNOWN_BLOCKED` 与 `SEARCH_TIMEOUT` 原因码严格不同；
+  - [x] “位置能回 `P` 但到达朝向与旧路相反且 `P` 处受横坡方向限制无法转回”的反例被准确拦截（`REJECTED_RETURN_HEADING_INCOMPATIBLE`）；
+  - [x] 地图更新使原退路失效时，复核逻辑准确重算替代退路或在无退路时拒止；
+  - [x] 生成 M3 离线稀疏路网可视化图（显示可达节点、可退节点、不可通行边、缺测边与缺测格 `K`）存入 `progress/runs/`。
 
 ---
 
