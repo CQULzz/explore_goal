@@ -1,0 +1,7 @@
+[PASS] ht_core_test
+PASS: 15241 HT core checks
+[PASS] xytheta_m3_diagnostics_test
+footprint_cells=117342 mismatches=0
+seed=20261212 motion_cases=4096 mismatches=0
+PASS: 8301 M3a diagnostics checks
+exit_code=0

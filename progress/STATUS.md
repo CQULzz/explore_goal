@@ -4,14 +4,14 @@
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`（本机工作树位于 `work/xytheta-exploration`，增量源码镜像保存在本仓 `code_overlay/`）
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **当前进度指针**：`T0` 已完成 → 下一步执行 **`T1`（纯 C++17 独立编译底座与 M3a 只读缺测足迹诊断）**
+- **当前进度指针**：T0、T1 已通过，下一步执行 **T2（M3b 稀疏路网与往返复核）**。
 
 ---
 
 ## 一、模块完成清单
 
 - [x] **T0**：现场基线核查、独立工作树建立、6 项源码盲区补齐、模块化任务书制定、M3 两个纯 C++17 核心头文件初稿预置（运行记录：`progress/runs/20261212_T0_baseline_audit/`）
-- [ ] **T1**：纯 C++17 独立编译底座与 M3a 只读缺测足迹诊断（`ht_core_test` 原样回归 + `ht_motion_diagnostics.h` 7 类状态单测）
+- [x] **T1** 纯 C++17 底座与 M3a 只读缺测诊断。原版基线 15,241 项、诊断 8,301 项通过，4,096 组运动对照和 OpenCV 逐格核对均为零差异。[验收回执](runs/20261212_200607_T1_m3_diagnostics/SUMMARY.md)
 - [ ] **T2**：M3b XYθ 稀疏路网、退路朝向衔接检查、短段/地图更新动态复核与弯道固定图可视化验收
 - [ ] **T3**：M4a 缺测区 `K` 聚类与只读副本反事实解锁收益 `N` 评估（含单朝向受阻归零测试与八方向最大值消融开关）
 - [ ] **T4**：M4b 可往返区内补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫抑制
@@ -31,19 +31,19 @@
 4. **到达补观测点 `B` 后的衔接（已确认）**：车到达 `B` 看清地形后，若 `B` 本身已是实测安全点且从 `B` 可直接安全前往新目标 `Q`，直接将 `B` 升级为新锚点顺路前进，不机械倒回旧 `P`。
 5. **仿真基准选型调研（已归档）**：已整理公开论文起伏地形仿真环境清单至 [`research/SIMULATION_BENCHMARKS.md`](../research/SIMULATION_BENCHMARKS.md)（复用 `8dNav` 现有 ROS 2 Gazebo 底座 + 导入 `LRAE` / `Uneven_Planner` 公开起伏地形 `.dae` 网格 + 参数化成对山沟弯道地形；离线阶段 T7 先用程序生成的 9 类多帧地形序列 + 仓库既有快照验收）。
 
-### 待顺手确认的最后 1 个小参数（不阻塞 T1～T4 开发）
+### 待顺手确认的最后 1 个小参数（不阻塞 T2～T4 开发）
 - **选点打分公式分母里的 `观测时间 t_obs`**：公式 `(G + λ·r·N) / (去程时间 + 预计回程时间 + 观测时间)` 中，分母里的 `观测时间` 默认作为可配置参数（初值 `1.5 s`，单元测试也可按算例设为 `0 s` 以匹配 `10 s` 整算例），普通点 `A` 与补观测点 `B` 按任务书同一公式计算（或支持分别为直通点/需停驻刷新点配置 `t_obs`）。
 
 ---
 
-## 三、下一位 Agent 接手执行指令（T1）
+## 三、下一位 Agent 接手执行指令（T2）
 
-1. 拉取本仓最新状态并把 `code_overlay/` 同步到 `HT_Explo` 的 `codex/xytheta-exploration` 独立工作树：
-   ```bash
-   git pull --rebase origin main
-   python scripts/sync_overlay.py --to-worktree <path/to/xytheta-exploration>
-   ```
-2. 按 `tasks/TASK_BREAKDOWN.md` 中 **T1** 的验收清单：
-   - 配置便携 C++17 编译器并原样编译通过 `src/tare_planner/tests/ht_core_test.cpp`；
-   - 编写并跑通 `src/tare_planner/tests/xytheta_m3_diagnostics_test.cpp`；
-   - 将日志写入 `progress/runs/<run_id>_T1_m3_diagnostics/`，运行 `python scripts/sync_overlay.py --from-worktree <path/to/xytheta-exploration>`，更新本文件并 `git push`。
+在已建立的独立开发工作树上同步增量，先跑回归。无本地编译器时，脚本可通过 pip 在用户缓存安装 Zig 0.13.0。已有编译器可传 `--no-bootstrap` 禁止下载。
+
+```bash
+git pull --rebase origin main
+python scripts/sync_overlay.py --to-worktree ../work/xytheta-exploration
+python scripts/run_offline_cpp_tests.py --tare-dir ../work/xytheta-exploration/src/tare_planner --out-dir build/regression
+```
+
+按 [T2 任务书](../tasks/TASK_BREAKDOWN.md) 完成弯道、朝向衔接、地图更新与短段退路复核测试。使用独立运行目录留存本轮日志和可视化，完成后按 AGENTS.md 导出增量、更新进度并推送。

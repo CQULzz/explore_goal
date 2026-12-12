@@ -1,0 +1,87 @@
+{
+  "compiler": {
+    "argv": [
+      "zig",
+      "c++",
+      "--version"
+    ],
+    "return_code": 0,
+    "seconds": 0.8697,
+    "stdout": "clang version 18.1.6 (https://github.com/ziglang/zig-bootstrap 98bc6bf4fc4009888d33941daf6b600d20a42a56)\nTarget: x86_64-unknown-windows-gnu\nThread model: posix\nInstalledDir: <tare>",
+    "stderr": ""
+  },
+  "compile_cwd": "src/tare_planner",
+  "run_cwd": "--out-dir",
+  "all_passed": true,
+  "suite_count": 2,
+  "suites": [
+    {
+      "suite": "ht_core_test",
+      "source": "tests/ht_core_test.cpp",
+      "sha256": "1018e58e60d9b7ffc8b373b3b92501d00a8d86ffb4ce74908f07d4901d1a3826",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/ht_core_test.cpp",
+          "-o",
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 95.5371,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 0.704,
+        "stdout": "PASS: 15241 HT core checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_diagnostics_test",
+      "source": "tests/xytheta_m3_diagnostics_test.cpp",
+      "sha256": "755663e8b69bb39deab706ba5b1f752465c363df14d8e036a2d262ff929b328b",
+      "compile": {
+        "argv": [
+          "zig",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_diagnostics_test.cpp",
+          "-o",
+          "<build>\\xytheta_m3_diagnostics_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 35.8026,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m3_diagnostics_test.exe",
+          "--dump-json",
+          "m3_footprints.json"
+        ],
+        "return_code": 0,
+        "seconds": 1.2161,
+        "stdout": "footprint_cells=117342 mismatches=0\nseed=20261212 motion_cases=4096 mismatches=0\nPASS: 8301 M3a diagnostics checks",
+        "stderr": ""
+      }
+    }
+  ]
+}

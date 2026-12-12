@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -48,18 +49,12 @@ inline void prepareMapFootprints(Map& map,
                                  double footprint_radius = 0.6,
                                  double min_probability = 0.5,
                                  bool configuration_scores = true) {
-  if (map.rows <= 0 || map.cols <= 0 || !std::isfinite(map.resolution) || map.resolution <= 0) {
-    throw std::invalid_argument("Invalid HT map dimensions for footprint preparation");
+  if (!map.wellFormed() || !std::isfinite(footprint_radius) || footprint_radius < 0 ||
+      footprint_radius > 3 || !std::isfinite(min_probability) ||
+      min_probability < 0 || min_probability > 1) {
+    throw std::invalid_argument("Invalid HT map or footprint parameters");
   }
   const size_t size = static_cast<size_t>(map.rows) * static_cast<size_t>(map.cols);
-  if (map.valid.size() != size) {
-    throw std::invalid_argument("HT map valid mask size mismatch");
-  }
-  if (map.physical_valid.empty()) {
-    map.physical_valid = map.valid;
-  } else if (map.physical_valid.size() != size) {
-    throw std::invalid_argument("HT map physical_valid mask size mismatch");
-  }
   if (configuration_scores && !occupied.empty() && occupied.size() != size) {
     throw std::invalid_argument("HT map occupied mask size mismatch");
   }
@@ -67,6 +62,14 @@ inline void prepareMapFootprints(Map& map,
   if (!std::isfinite(radius_cells) || radius_cells > 101.0) {
     throw std::invalid_argument("HT footprint/map resolution outside supported range");
   }
+  for (const auto& scores : map.probabilities) {
+    for (size_t i = 0; i < size; ++i) {
+      if (map.valid[i] && !(scores[i] >= 0 && scores[i] <= 1)) {
+        throw std::invalid_argument("Invalid probability in claimed-valid HT cell");
+      }
+    }
+  }
+  if (map.physical_valid.empty()) map.physical_valid = map.valid;
   const int radius = static_cast<int>(radius_cells);
   const double limit = footprint_radius + std::sqrt(2.0) * map.resolution;
   std::vector<std::pair<int, int>> offsets;
@@ -191,12 +194,28 @@ struct SupportDiagnosis {
   // Only true in-window physical occlusions that are not already blocked by
   // known obstacles/headings or map/window limits can be resolved by M4.
   bool resolvableByObservation() const {
-    return !map_fault && !isKnownBlocked() && !outside_window &&
+    return raw_support == Support::UNKNOWN && !map_fault && !isKnownBlocked() && !outside_window &&
            true_occlusion && !missing_footprint_cells.empty();
   }
 };
 
 namespace detail {
+
+// Map::wellFormed checks the raw inputs only. A partial footprint cache
+// cannot support a motion verdict, even if the centre cell is valid.
+inline bool preparedMap(const Map* map) {
+  if (!map || !map->wellFormed()) return false;
+  const size_t n = map->valid.size();
+  if (map->unknown_footprint.size() != n || map->physical_valid.size() != n) return false;
+  for (const auto& layer : map->blocked_footprint)
+    if (layer.size() != n) return false;
+  return true;
+}
+
+inline std::string mapFaultReason(const HtGateParams& params) {
+  if (params.fault_status.empty() || params.fault_status == "HT_MAP_FRESH") return "HT_MAP_INVALID";
+  return params.fault_status;
+}
 
 inline bool effectiveScoreBlocked(const Map& map,
                                   const HtGateParams& params,
@@ -228,11 +247,15 @@ inline Support supportDirectedCore(const Map* map,
   if (!params.enabled) {
     return Support::KNOWN;
   }
-  if (!params.ready || map == nullptr || !map->wellFormed()) {
+  if (!params.ready || !preparedMap(map) || !std::isfinite(heading) ||
+      !std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(b.x) || !std::isfinite(b.y) ||
+      !std::isfinite(params.footprint_radius) || params.footprint_radius < 0 ||
+      params.footprint_radius / map->resolution > 100 ||
+      !(params.min_probability >= 0 && params.min_probability <= 1)) {
     if (diag) {
       diag->map_fault = true;
       if (diag->fault_reason.empty()) {
-        diag->fault_reason = params.fault_status.empty() ? "HT_MAP_INVALID" : params.fault_status;
+        diag->fault_reason = mapFaultReason(params);
       }
     }
     return Support::FAULT;
@@ -267,9 +290,6 @@ inline Support supportDirectedCore(const Map* map,
 
   const int fp_radius = static_cast<int>(std::ceil(params.footprint_radius / res)) + 1;
   const double fp_limit = params.footprint_radius + std::sqrt(2.0) * res;
-  const bool has_physical = !map->physical_valid.empty();
-  const bool has_unknown_fp = map->unknown_footprint.size() == static_cast<size_t>(map->rows) * map->cols;
-  const bool has_blocked_fp = map->blocked_footprint[channel].size() == static_cast<size_t>(map->rows) * map->cols;
 
   Support result = Support::KNOWN;
 
@@ -278,20 +298,17 @@ inline Support supportDirectedCore(const Map* map,
       for (int iy = -fp_radius; iy <= fp_radius; ++iy) {
         if (std::hypot(ix * res, iy * res) > fp_limit) continue;
         const int rr = r + ix, cc = c + iy;
-        if (rr < 0 || cc < 0 || rr >= map->rows || cc >= map->cols) {
-          any_outside = true;
-          any_unobserved_outside_prior = true;
-          continue;
-        }
-        const size_t fidx = static_cast<size_t>(rr) * map->cols + cc;
-        const bool observed = has_physical ? (map->physical_valid[fidx] != 0) : (map->valid[fidx] != 0);
+        const bool outside = rr < 0 || cc < 0 || rr >= map->rows || cc >= map->cols;
+        if (!outside && map->physical_valid[static_cast<size_t>(rr) * map->cols + cc]) continue;
         const double local_x = mx - ix * res, local_y = my - iy * res;
         const double wx = map->center_x + co * local_x - si * local_y;
         const double wy = map->center_y + si * local_x + co * local_y;
         const bool in_prior = check_prior && prior.contains(wx, wy);
-        if (!observed && !in_prior) {
+        if (!in_prior) {
           any_unobserved_outside_prior = true;
-          if (diag) {
+          if (outside) {
+            any_outside = true;
+          } else if (diag) {
             diag->true_occlusion = true;
             diag->missing_footprint_cells.push_back({rr, cc, wx, wy});
           }
@@ -318,15 +335,28 @@ inline Support supportDirectedCore(const Map* map,
       if (diag) diag->used_startup_prior = true;
       return Support::STARTUP_PRIOR;
     }
-    if (has_blocked_fp && map->blocked_footprint[channel][index]) {
+    if (map->blocked_footprint[channel][index]) {
       if (diag) {
         if (params.configuration_scores) {
           diag->blocked_obstacle = true;
         } else {
           diag->blocked_heading_score = true;
           if (diag->first_blocked_channel < 0) {
-            diag->first_blocked_channel = channel;
-            diag->first_blocked_score = map->probabilities[channel][index];
+            // The low point can be off-centre in the dilated mask.
+            for (int dr = -fp_radius; dr <= fp_radius && diag->first_blocked_channel < 0; ++dr) {
+              for (int dc = -fp_radius; dc <= fp_radius; ++dc) {
+                const int rr = r + dr, cc = c + dc;
+                if (rr < 0 || rr >= map->rows || cc < 0 || cc >= map->cols ||
+                    std::hypot(dr * res, dc * res) > fp_limit) continue;
+                const size_t j = static_cast<size_t>(rr) * map->cols + cc;
+                const float score = map->probabilities[channel][j];
+                if (map->valid[j] && score < params.min_probability) {
+                  diag->first_blocked_channel = channel;
+                  diag->first_blocked_score = score;
+                  break;
+                }
+              }
+            }
           }
         }
       }
@@ -343,7 +373,7 @@ inline Support supportDirectedCore(const Map* map,
       }
       return Support::BLOCKED;
     }
-    const bool unknown_fp = has_unknown_fp ? (map->unknown_footprint[index] != 0) : (!map->valid[index]);
+    const bool unknown_fp = map->unknown_footprint[index] != 0;
     if (map->valid[index] && !unknown_fp) {
       return Support::KNOWN;
     }
@@ -428,15 +458,13 @@ inline Support motionSupportCore(const Map* map,
                                  Pose2 b,
                                  SupportDiagnosis* diag) {
   if (!params.enabled) return Support::KNOWN;
-  if (!params.ready || map == nullptr || !map->wellFormed() ||
-      !std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.yaw) ||
-      !std::isfinite(b.x) || !std::isfinite(b.y) || !std::isfinite(b.yaw)) {
+  const bool finite_pose = std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(a.yaw) &&
+                           std::isfinite(b.x) && std::isfinite(b.y) && std::isfinite(b.yaw);
+  if (!params.ready || !preparedMap(map) || !finite_pose) {
     if (diag) {
       diag->map_fault = true;
       if (diag->fault_reason.empty()) {
-        diag->fault_reason = (!std::isfinite(a.yaw) || !std::isfinite(b.yaw))
-            ? "HT_POSE_NONFINITE"
-            : (params.fault_status.empty() ? "HT_MAP_INVALID" : params.fault_status);
+        diag->fault_reason = finite_pose ? mapFaultReason(params) : "HT_POSE_NONFINITE";
       }
     }
     return Support::FAULT;
@@ -508,6 +536,8 @@ inline void finalizeDiagnosis(const HtGateParams& params, SupportDiagnosis& diag
 
   if (diag.map_fault || diag.raw_support == Support::FAULT) {
     diag.primary_missing_kind = MissingSupportKind::MAP_FAULT;
+  } else if (diag.isKnownBlocked()) {
+    diag.primary_missing_kind = MissingSupportKind::NONE;
   } else if (diag.outside_window) {
     diag.primary_missing_kind = MissingSupportKind::OUTSIDE_WINDOW;
   } else if (diag.true_occlusion && !diag.missing_footprint_cells.empty()) {

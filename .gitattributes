@@ -1,0 +1,3 @@
+# The overlay manifest hashes the working copies byte for byte on all hosts.
+code_overlay/src/**/*.h text eol=lf
+code_overlay/src/**/*.cpp text eol=lf
