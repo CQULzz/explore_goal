@@ -1,3 +1,49 @@
+diff --git a/presentations/run_scheduled_comparison.py b/presentations/run_scheduled_comparison.py
+index d308ace..3bad44c 100644
+--- a/presentations/run_scheduled_comparison.py
++++ b/presentations/run_scheduled_comparison.py
+@@ -154,14 +154,18 @@ def build_current(folder):
+         completed=subprocess.run(['bash','-lc',command],stdout=log,stderr=subprocess.STDOUT,timeout=900)
+     if completed.returncode:raise RuntimeError(f'current tare_planner build failed; see {folder/"build.log"}')
+
+-def run_trial(trial,variant,duration,scenario='garage'):
++def run_trial(trial,variant,duration,scenario='garage',*,ht_config=None,sim_world=None):
+     if scenario not in ('garage','campus','indoor','forest','tunnel'):
+         raise ValueError('Unsupported installed simulation scenario: '+scenario)
+     ros=Path('/opt/ros/jazzy/setup.bash')
+     cmu=CMU/'install/setup.bash'
+     sim=source(ros,cmu)+f' exec ros2 launch {q(BRIDGE/"cmu_xytheta.launch.py")} world_name:={scenario} use_terrain_analysis:={str(variant=="original").lower()}'
++    if sim_world is not None:
++        sim=f'export HT_XYTHETA_SIM_WORLD={q(sim_world)} && '+sim
+     trial.start('sim',sim)
+     time.sleep(10);trial.check()
++    if sim_world is not None and 'XYTHETA_SIM_WORLD='+str(sim_world) not in (trial.folder/'sim.log').read_text(errors='replace'):
++        raise RuntimeError("Gazebo launch did not confirm the requested terrain")
+     stage=source(ros,cmu)+f' python3 {q(HERE/"stage_garage_pose.py")} --scenario {scenario}'
+     stage_output=trial.run('stage',stage,95)
+     stage_data=json.loads(stage_output.strip().splitlines()[-1])
+@@ -170,6 +174,7 @@ def run_trial(trial,variant,duration,scenario='garage'):
+         local=source(ros,cmu)+ ' exec ros2 launch local_planner local_planner.launch autonomySpeed:=0.5'
+         tare=source(ros,cmu,UP/'install/setup.bash')+f' exec ros2 launch tare_planner explore_{scenario}.launch rviz:=false'
+     else:
++        ht_config = ht_config or BRIDGE/'ht_trial.yaml'
+         trial.env['HT_HISTORY_DUMP']=str(trial.folder/'historical_elevation.npz')
+         mapper=source(ros,CUPY/'install/setup.bash')+(
+             ' exec ros2 run elevation_mapping_cupy elevation_mapping_node --ros-args'
+@@ -193,11 +198,11 @@ def run_trial(trial,variant,duration,scenario='garage'):
+             'kViewPointCollisionMarginZPlus','kViewPointCollisionMarginZMinus'))
+         follow=source(ros,ROOT/'install_standalone/setup.bash')+(
+             ' exec ros2 run tare_planner xytheta_follower --ros-args'
+-            f' --params-file {q(BRIDGE/"ht_trial.yaml")}'+geometry_parameters)
++            f' --params-file {q(ht_config)}'+geometry_parameters)
+         trial.start('xytheta_follower',follow);time.sleep(2);trial.check()
+         tare=source(ros,ROOT/'install_standalone/setup.bash')+(
+             f' exec ros2 launch tare_planner explore_ht.launch.py scenario:={scenario} use_sim_time:=false'
+-            f' ht_config:={q(BRIDGE/"ht_trial.yaml")}')
++            f' ht_config:={q(ht_config)}')
+     probe=source(ros,cmu,(UP/'install/setup.bash' if variant=='original' else ROOT/'install_standalone/setup.bash'))+(
+         f' exec python3 {q(HERE/"paired_probe.py")} --output {q(trial.folder)}'
+         f' --duration {duration} --warmup 120')
 diff --git a/src/tare_planner/CMakeLists.txt b/src/tare_planner/CMakeLists.txt
 index 3a4fb59..4e17e44 100755
 --- a/src/tare_planner/CMakeLists.txt
@@ -227,7 +273,7 @@ index d369659..e910a24 100755
    std::lock_guard<std::mutex> lock(prior_mutex_);
    if (enabled_ && startup_sync_fault_) return false;
 diff --git a/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp b/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
-index 168cf8c..7924153 100644
+index 168cf8c..33d7ad5 100644
 --- a/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
 +++ b/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
 @@ -10,6 +10,7 @@
@@ -260,7 +306,7 @@ index 168cf8c..7924153 100644
    if (viewpoint_manager_->HT()->tareCoverage()) {
      ht_output_path_.poses.clear();
      const auto before=tare_tsp_calls_;
-@@ -964,6 +971,123 @@ LocalCoveragePlanner::SolveLocalCoverageProblem(
+@@ -964,6 +971,132 @@ LocalCoveragePlanner::SolveLocalCoverageProblem(
    return local_path;
  }
 
@@ -281,6 +327,10 @@ index 168cf8c..7924153 100644
 +    planner->graph.planner.try_direct_connection = true;
 +    planner->graph.heading_reserve_margin = ht_heading_margin_;
 +    planner->cycle_seconds = ht_cycle_search_seconds_;
++    planner->scoring.strategy = ht_cost_ns::executionStrategy(
++        node_->declare_parameter<std::string>("ht_xytheta_strategy", "DIRECTIONAL_XYTHETA"));
++    planner->scoring.area_proxy_gain_per_missing_cell =
++        node_->declare_parameter<double>("ht_xytheta_area_proxy_gain", 4.0);
 +    planner->scoring.lambda = node_->declare_parameter<double>("ht_xytheta_lambda", 0.5);
 +    planner->scoring.observation_seconds =
 +        node_->declare_parameter<double>("ht_xytheta_observation_seconds", 1.5);
@@ -313,10 +363,15 @@ index 168cf8c..7924153 100644
 +  const auto& decision = planner.decision();
 +  RCLCPP_INFO(node_->get_logger(),
 +      "XYTHETA_SELECTION candidates=%zu round_trips=%d filtered_by_return_check_count=%d "
-+      "timeouts=%d target=%d reason=%s elapsed_us=%d",
++      "timeouts=%d target=%d reason=%s elapsed_us=%d strategy=%s kind=%s cluster=%d "
++      "anchor_xyyaw=%.4f,%.4f,%.4f target_xy=%.4f,%.4f",
 +      candidates.size(), planner.metrics().round_trip_feasible_count,
 +      planner.metrics().filtered_by_return_check_count, planner.metrics().search_timeout_count,
-+      decision.selected_candidate_id, planner.reason().c_str(), find_path_runtime_);
++      decision.selected_candidate_id, planner.reason().c_str(), find_path_runtime_,
++      ht_cost_ns::explorationStrategyModeName(planner.scoring.strategy),
++      selected ? ht_cost_ns::decisionCandidateKindName(decision.selected_kind) : "NONE",
++      decision.selected_cluster_id, robot.x, robot.y, robot.yaw,
++      decision.selected_target_position.x, decision.selected_target_position.y);
 +  ExplorationPath route;
 +  if (!selected) return route;
 +  // Synthetic Tier-2 IDs are not rolling-grid indices.
@@ -505,3 +560,32 @@ index bc4f5ae..26a3d6c 100644
    using ht_cost_ns::Point;
    auto visual=route.GetPath();visual.header.frame_id="map";visual.header.stamp=now();
    tare_route_pub_->publish(visual);
+diff --git a/tools/ht_cupy_bridge/gz_sim_direct.launch.py b/tools/ht_cupy_bridge/gz_sim_direct.launch.py
+index 721db33..33bf103 100644
+--- a/tools/ht_cupy_bridge/gz_sim_direct.launch.py
++++ b/tools/ht_cupy_bridge/gz_sim_direct.launch.py
+@@ -1,6 +1,7 @@
+ """Use installed Gazebo launch settings, with a directly managed server process."""
+ from importlib.machinery import SourceFileLoader
+ from pathlib import Path
++import os
+ import shlex
+
+ from ament_index_python.packages import get_package_share_directory
+@@ -17,6 +18,16 @@ def generate_launch_description():
+         if kwargs.get('name') == 'gazebo' and kwargs.get('shell'):
+             kwargs['cmd'] = shlex.split(' '.join(kwargs['cmd']))
+             kwargs['shell'] = False
++            # Override only Gazebo's world. Never expose terrain to the planner
++            # or edit an installed CMU world. Refuse an unfamiliar launch format.
++            override = os.getenv("HT_XYTHETA_SIM_WORLD")
++            if override:
++                world = Path(override).resolve(strict=True)
++                indices = [i for i, arg in enumerate(kwargs['cmd']) if arg.endswith('.world')]
++                if len(indices) != 1 or world.suffix != '.world':
++                    raise ValueError("Expected exactly one Gazebo .world argument")
++                kwargs['cmd'][indices[0]] = str(world)
++                print("XYTHETA_SIM_WORLD=" + str(world), flush=True)
+         return execute(*args, **kwargs)
+
+     module.ExecuteProcess = direct_process

@@ -2,8 +2,19 @@
 
 #include "ht_cost/xytheta_next_station.h"
 #include <memory>
+#include <stdexcept>
 
 namespace ht_cost_ns {
+
+// Native TARE uses the disabled switch. Never expose the replay-only
+// outbound proxy or a direction ablation as an execution strategy.
+inline ExplorationStrategyMode executionStrategy(const std::string& name) {
+  for (auto mode : {ExplorationStrategyMode::ROUND_TRIP_ONLY,
+                    ExplorationStrategyMode::AREA_SUPPLEMENT,
+                    ExplorationStrategyMode::DIRECTIONAL_XYTHETA})
+    if (name == explorationStrategyModeName(mode)) return mode;
+  throw std::invalid_argument("Invalid ht_xytheta_strategy: " + name);
+}
 
 // Published atomically with the decoded map. All arrays use its unrolled
 // row/column indices, including when the GridMap circular buffer wraps.
@@ -121,7 +132,9 @@ class XYThetaExploration {
     plan_stamp_ = frame->map->stamp;
     plan_version_ = frame->version;
     if (candidates.empty()) return hold("XYTHETA_NO_LOCAL_CANDIDATES");
-    if (scoring.strategy != ExplorationStrategyMode::DIRECTIONAL_XYTHETA ||
+    const bool round_trip_only = scoring.strategy == ExplorationStrategyMode::ROUND_TRIP_ONLY;
+    if ((!round_trip_only && scoring.strategy != ExplorationStrategyMode::AREA_SUPPLEMENT &&
+         scoring.strategy != ExplorationStrategyMode::DIRECTIONAL_XYTHETA) ||
         graph.allow_active_startup_prior || observation.unlock.max_direction_score_ablation)
       return hold("XYTHETA_INVALID_EXECUTION_POLICY");
 
@@ -145,7 +158,8 @@ class XYThetaExploration {
         &commitment_, now, frame->uncertain_rejected, {}, {}, blocked, &failures);
     metrics_ = result.m3_graph.metrics();
     if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
-    if (!result.m4_result.valid_input) return hold(result.m4_result.error_reason);
+    // ROUND_TRIP_ONLY deliberately skips the M4 stage.
+    if (!round_trip_only && !result.m4_result.valid_input) return hold(result.m4_result.error_reason);
     decision_ = std::move(result.m5_decision);
     if (!decision_.has_target) {
       if (metrics_.search_timeout_count) return hold("XYTHETA_SEARCH_TIMEOUT");

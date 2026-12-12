@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
@@ -38,6 +39,8 @@ SPARSE = """/.gitattributes
 /docs/fixes/fixtures/mixed_turn_stop.txt
 /docs/fixes/fixtures/mixed_turn_stop.json
 /tools/ht_cupy_bridge/ht_support.py
+/tools/ht_cupy_bridge/gz_sim_direct.launch.py
+/presentations/run_scheduled_comparison.py
 """
 
 
@@ -121,6 +124,17 @@ def check_baseline(tree: Path, out: Path, no_bootstrap: bool) -> None:
     report = json.loads((out / "test_report.json").read_text(encoding="utf-8"))
     if not report["all_passed"]:
         raise RuntimeError("Offline regression did not pass")
+    # Run the T8 package checks inside this interpreter. No ROS imports,
+    # simulator subprocesses or user-supplied launch commands are needed.
+    tests = tree / "tools/xytheta_experiments/test_experiment.py"
+    if tests.is_file():
+        sys.path.insert(0, str(tests.parent))
+        try:
+            runpy.run_path(str(tests))["check"](HUB_ROOT / "research/slope_scores.csv", out)
+        finally:
+            sys.path.pop(0)
+    elif "tools/xytheta_experiments/test_experiment.py" in verified_files():
+        raise RuntimeError("Missing T8 offline checks")
     with (out / "stdout.log").open("w", encoding="utf-8") as log:
         print("[PASS] upstream TARE functions: 6/6", file=log)
         for suite in report["suites"]:
@@ -133,6 +147,11 @@ def finish(tree: Path, out: Path, task: str) -> None:
     passed = {s["suite"] for s in report["suites"] if s["passed"]}
     if task in TASK_SUITES and TASK_SUITES[task] not in passed:
         raise RuntimeError(f"Missing required {task} suite: {TASK_SUITES[task]}. No export.")
+    if task == "T8":
+        missing = {"ht_core_test", *TASK_SUITES.values()} - passed
+        if missing or not all((out / name).is_file() for name in
+                              ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv")):
+            raise RuntimeError(f"Incomplete T8 evidence or missing suites {sorted(missing)}. No export.")
     export_from_worktree(tree)
     print("Export complete. Review the hub diff and update progress before committing.")
 

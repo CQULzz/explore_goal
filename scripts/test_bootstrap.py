@@ -161,6 +161,22 @@ class HandoffTests(unittest.TestCase):
                 bootstrap.finish(self.tree, self.tree, "T3")
             export.assert_not_called()
 
+    def test_final_review_requires_every_suite_and_t8_reports(self):
+        suites = [{"suite": name, "passed": True}
+                  for name in ("ht_core_test", *bootstrap.TASK_SUITES.values())]
+        report = self.tree / "test_report.json"
+        report.write_text(json.dumps({"suites": suites}))
+        with patch.object(bootstrap, "export_from_worktree") as export:
+            with self.assertRaisesRegex(RuntimeError, "Incomplete T8"):
+                bootstrap.finish(self.tree, self.tree, "T8")
+            for name in ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv"):
+                (self.tree / name).touch()
+            for i in range(len(suites)):
+                report.write_text(json.dumps({"suites": suites[:i] + suites[i+1:]}))
+                with self.assertRaisesRegex(RuntimeError, "Incomplete T8"):
+                    bootstrap.finish(self.tree, self.tree, "T8")
+            export.assert_not_called()
+
     def test_running_local_verification_never_imports(self):
         with patch("sys.argv", ["bootstrap", "--verify"]), patch.object(bootstrap, "next_task"), \
              patch.object(bootstrap, "check_worktree"), patch.object(bootstrap, "check_baseline") as run, \

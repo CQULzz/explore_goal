@@ -4,7 +4,7 @@
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **T0～T7 已通过离线验收。** 下一步执行 **T8 总交付终审与仿真实验准备包**。仅准备配置和脚本，未授权启动仿真。
+- **T0～T8 已完成离线交付。** [总交付报告](DELIVERY_REPORT.md)列出已验证、尚未验证、未完成和待授权项目。没有待接力的编号模块。闭环仿真尚未授权。
 
 ---
 
@@ -18,7 +18,7 @@
 - [x] **T5** M5 统一评价函数、目标防抖承诺、四组策略模式与两大硬性算例端到端测试。63 项通过（零警告）。10 s 算例精确验证 `A=6.0` vs `B=7.6`（`N=0` 时 `2.0` 改选 `A`）；端到端 M3→M4→M5 在弯道入口单朝向 NE 受阻时自动由 `B(8.294)` 切换至 `A(3.277)`（消融与按面积组均具备对称 Tier-2 采样能力、双缺测坑连通分量分簇不合并、防抖匹配半径参数化一致、6 类非法输入拒止及决策 D6/D7 锚点升级全部验证）。[验收回执](runs/20261212_215754_T5_offline/SUMMARY.md) · [审查修复回执](runs/20261212_222836_T5_offline/SUMMARY.md)
 - [x] **T6** TARE 真实调用链与下游保护已接入，默认关闭。6 个上游函数哈希一致，独立集成 33 项通过。Linux ROS 2 Humble 联编成功，所选 CTest 9/9 通过。构造场景中 1.6 m 补观测点保持原位，退路额外筛除 0 个。退路切断、心跳换图或无目标时拒绝下发。[验收回执](runs/20261213_003336_T6_offline/SUMMARY.md)
 - [x] **T7** 九类构造序列 19 帧及历史停车快照 1 帧，四组策略和方向消融共 100 次决策全部符合预期。单朝向受阻时方向组由补扫 B 切到 A，消融仍选 B。静态可逆时退路额外筛除 0 个，朝向不兼容时筛除 1 个。困难帧超过 350 ms 参考值，尚未验证实时性。[验收记录](runs/20261212_172832_T7_offline/SUMMARY.md) · [图表和分析](runs/20261212_172832_T7_offline/analysis.md)
-- [ ] **T8**：总交付状态终审与待授权闭环仿真实验配置包（不启动仿真）
+- [x] **T8** 交付终审与待授权实验准备。默认关闭，原生组与三种往返策略可分别配置。6/6 契约、8 套 C++17 测试（含 54 项集成检查）、100 次离线决策、12 项配置与轨迹检查、16 项交接测试通过。Humble 联编通过。当前方向组最慢 489.822 ms，未验证实时性。[回执](runs/20261213_025355_T8_offline/SUMMARY.md) · [配置和排程](runs/20261213_025355_T8_offline/t8_plan.json) · [实验指南](../research/T8_SIMULATION.md)
 
 ---
 
@@ -36,18 +36,16 @@
 
 ---
 
-## 三、下一位 Agent 接手执行指令（T8）
+## 三、下一次会话
 
-新电脑先克隆本仓。已有本仓时检查 `git status -sb`，在干净的 `main` 上执行 `git pull --rebase origin main`。按顺序阅读 [AGENTS.md](../AGENTS.md)、本页、[决策](DECISIONS.md) 和[任务书](../tasks/TASK_BREAKDOWN.md)。随后在协作仓根目录运行以下命令。
+在协作仓先检查 `git status -sb`，干净的 `main` 可执行 `git pull --rebase origin main`。阅读 [AGENTS.md](../AGENTS.md)、本页、[决策](DECISIONS.md)、[任务书](../tasks/TASK_BREAKDOWN.md)和[总交付报告](DELIVERY_REPORT.md)。复现离线结果可运行以下命令。
 
 ```bash
 python3 scripts/bootstrap.py
 ```
 
-脚本会准备固定基线、校验 21 个增量文件、核对 6 个上游函数并复跑 8 套独立测试。T7 报告位于 `build/handoff/analysis.md`。按输出的 `Worktree` 路径在独立工作树开发。若已有未导出的本地修改，直接使用 `python3 scripts/bootstrap.py --verify`。
+打印 `Next task: none` 表示现有模块全部勾选。脚本校验 28 个增量文件，报告位于 `build/handoff/`。已有未导出的修改时用 `python3 scripts/bootstrap.py --verify`。默认不会启动仿真或硬件。
 
-1. 按 [T8 任务书](../tasks/TASK_BREAKDOWN.md) 审查 T0～T7 的验收证据，输出 `progress/DELIVERY_REPORT.md`，分别标记已验证、已实现但未验证、未完成和待授权项目。
-2. 按 [选型调研](../research/SIMULATION_BENCHMARKS.md) 准备待授权的 600 s 四组对照配置、三组弯道地形实验矩阵及同坡前进与倒车独立验证脚本。只做离线配置检查和不启动外部进程的测试。保持新策略默认关闭。
-3. 复核 T7 已知局限，尤其是困难帧耗时、历史快照缺层和未测的闭环指标。完成专项审查后用 `python3 scripts/bootstrap.py --finish T8` 复测，补齐交付文档与证据，更新进度并推送协作仓。未另获授权不得启动仿真、实车或硬件。
-
-T6 已在 Linux ROS 2 Humble 联编，所选 9 个 CTest 目标通过，4 个可选历史快照用例跳过。跟踪器测试仅编译，未发布运动指令。复现条件与历史失败见 [T6 回执](runs/20261213_003336_T6_offline/SUMMARY.md)。
+- 未获新的任务或仿真授权时停在离线交付状态。若用户要求继续优化，可先分析 `turn/low_ne` 困难帧。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
+- 用户另行明确授权仿真后，按[实验指南](../research/T8_SIMULATION.md)检查独立 Jazzy/CMU/CuPy 环境、可用容量、隔离域和授权的场景、轮次范围。T8 的 80 轮和 32 对同坡试验均为计划。CMU 运动学轨迹不能直接给出物理倒车通过率。
+- T6 的 [Humble 测试回执](runs/20261213_003336_T6_offline/SUMMARY.md)含所选 9 个 CTest 目标和跳过的 4 个可选历史快照。T8 重新联编，未运行 ROS 节点或会发布运动指令的跟踪器测试。

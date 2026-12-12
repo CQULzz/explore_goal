@@ -155,6 +155,34 @@ void run() {
   planner.cycle_seconds = 1e-12;
   check(!select(clear) && planner.reason() == "XYTHETA_CYCLE_TIMEOUT", "bounded search");
   std::cout << "prefix_blocked=held retreat_cut=held empty_pool=held timeout=held\n";
+
+  // T8 simulation arms share the same real M3 gates and short-path verifier.
+  for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
+    planner = XYThetaExploration{};
+    planner.scoring.strategy = executionStrategy(name);
+    planner.scoring.area_proxy_gain_per_missing_cell = 8.;
+    planner.observation.max_ring_samples_per_cluster = 0;
+    check(select(initial) && d.strategy == planner.scoring.strategy, "configured arm");
+    const bool plain = d.strategy == ExplorationStrategyMode::ROUND_TRIP_ONLY;
+    check((d.selected_kind == DecisionCandidateKind::ORDINARY_VIEWPOINT) == plain,
+          "only the return-only arm skips M4");
+    const double gain = d.candidate_records.front().unlocked_gain_n;
+    check(plain ? gain == 0 : (d.strategy == ExplorationStrategyMode::AREA_SUPPLEMENT
+          ? gain > 0 && gain != 100 : gain == 100), "strategy-specific gain");
+    check(!d.selected_return_trajectory.empty() && verify(initial, 2.), "return and prefix");
+    check(!verify(blocked, 2.) && planner.prefix().empty(), "same obstacle veto");
+    std::cout << "arm=" << name << " N=" << gain << " obstacle=held\n";
+  }
+  for (auto name : {"BASELINE_OUTBOUND_ONLY", "MAX_DIRECTION", "", "typo"}) {
+    bool rejected = false;
+    try { executionStrategy(name); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "invalid or offline-only strategy rejected");
+  }
+  planner.scoring.strategy = ExplorationStrategyMode::BASELINE_OUTBOUND_ONLY;
+  check(!select(initial) && planner.reason() == "XYTHETA_INVALID_EXECUTION_POLICY", "no proxy");
+  planner.scoring.strategy = ExplorationStrategyMode::AREA_SUPPLEMENT;
+  planner.observation.unlock.max_direction_score_ablation = true;
+  check(!select(initial) && planner.reason() == "XYTHETA_INVALID_EXECUTION_POLICY", "no ablation");
 }
 }  // namespace
 

@@ -29,7 +29,7 @@
 
 ## 二、当前干了什么？（实时进度速览）
 
-详细实时状态见 [`progress/STATUS.md`](progress/STATUS.md)。
+**T0～T8 离线交付已完成，新策略默认关闭，未启动仿真。** [总交付报告](progress/DELIVERY_REPORT.md) · [当前状态](progress/STATUS.md) · [待授权实验指南](research/T8_SIMULATION.md)
 
 | 任务编号 | 模块名称 | 当前状态 | 核心交付物 / 验收摘要 |
 |---|---|---|---|
@@ -37,11 +37,11 @@
 | **T1** | 纯 C++17 独立编译与 M3a 只读诊断 | **已验证** | [基线 15,241 项、诊断 8,301 项通过，OpenCV 比对 117,342 格零差异](progress/runs/20261212_200607_T1_m3_diagnostics/SUMMARY.md) |
 | **T2** | M3b 稀疏路网与退路复核 | **已验证** | [96 项通过，静态筛除 0、朝向不兼容筛除 1](progress/runs/20261212_201935_T2_m3_verified/SUMMARY.md) · [弯道图](progress/runs/20261212_201935_T2_m3_verified/m3_gully_sparse_graph.png) |
 | **T3** | M4a 缺测区 `K` 聚类与只读副本反事实解锁收益 `N` | **已验证** | [64 项通过：山沟去重 `N=166`、单朝向阻断归零 `N=0` vs 消融 `166`、51×51 恢复 `W=0->0`/`W=25->80`](progress/runs/20261212_212103_T3_offline/SUMMARY.md) |
-| **T4** | M4b 补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫 | **已验证** | [82 项通过：土丘正面 `r=0`/侧方 `r=1.0`、零真值泄漏、持续遮挡抑制重复补扫](progress/runs/20261212_214826_T4_offline/SUMMARY.md) |
-| **T5** | M5 统一评价函数、目标防抖与两大硬性算例验收 | **已验证** | [51 项通过：10s 算例 `6.0 vs 7.6/2.0`、端到端单朝向受阻自动由 `B` 切回 `A` 及四组对照](progress/runs/20261212_215754_T5_offline/SUMMARY.md) |
+| **T4** | M4b 补观测点 `B` 采样、三维遮挡可见率 `r` 与防重复补扫 | **已验证** | [初验 82 项，复测 93 项通过，土丘正面 `r=0`/侧方 `r=1.0`、零真值泄漏、持续遮挡抑制重复补扫](progress/runs/20261212_214826_T4_offline/SUMMARY.md) |
+| **T5** | M5 统一评价函数、目标防抖与两大硬性算例验收 | **已验证** | [初验 51 项，复测 63 项通过，10s 算例 `6.0 vs 7.6/2.0`、端到端单朝向受阻自动由 `B` 切回 `A` 及四组对照](progress/runs/20261212_215754_T5_offline/SUMMARY.md) |
 | **T6** | TARE 真实工程调用链集成与下游防覆盖开关 | **已通过离线验收** | [默认关闭，独立集成 33 项、ROS 2 联编和所选 9 个 CTest 目标通过](progress/runs/20261213_003336_T6_offline/SUMMARY.md) |
 | **T7** | 九类场景、历史快照、四组方案对照与方向消融 | **已通过离线验收** | [20 帧、100 次决策，逐项比较与耗时分析](progress/runs/20261212_172832_T7_offline/analysis.md) · [验收记录](progress/runs/20261212_172832_T7_offline/SUMMARY.md) |
-| **T8** | 总交付终审与待授权闭环仿真准备包 | **下一步待执行** | 四档状态交付总表与待明确授权后执行的 600 s 闭环仿真配置。仅做准备，不启动仿真或实车 |
+| **T8** | 总交付终审与待授权闭环仿真准备包 | **已通过离线验收** | [验收记录](progress/runs/20261213_025355_T8_offline/SUMMARY.md) · [四组 600 s 对照、三组弯道与同坡验证计划](progress/runs/20261213_025355_T8_offline/t8_plan.json)。12 项进程内检查通过，实际仿真待授权 |
 
 ---
 
@@ -61,14 +61,17 @@ explore_goal/
 │   ├── XYθ未知环境探索模块框架与实施清单.docx
 │   └── 基于XYθ可通过性地图的无人车自主探索总体设计.docx
 ├── research/
+│   ├── T8_SIMULATION.md     # 仿真前置条件、配对方法、指标与独立验证
 │   ├── 研究与实验笔记.md      # 八方向模型训练标签与倒车查图语义溯源
 │   ├── check_headings.py     # 纯 NumPy 离线复算 15 组坡面八方向分数脚本
 │   └── slope_scores.csv      # 坡面八方向分类分数基准表
 ├── progress/
+│   ├── DELIVERY_REPORT.md   # T0～T8 总交付报告、案例及限制
 │   ├── STATUS.md             # 当前阶段、已完成与待办、待确认项、下一条可执行命令
 │   ├── DECISIONS.md          # 已拍板的架构决策、源码隐患对策与反例记录
 │   └── runs/                 # 历次任务/测试运行编号目录（输入、命令、退出码、日志、图表）
 ├── code_overlay/             # 相对 HT_Explo@b97d0fa 的新增/修改源码镜像与 git patch
+│   ├── tools/xytheta_experiments/  # 生成配置与地形、运行适配器、同坡验证和离线测试
 │   └── src/tare_planner/include/ht_cost/
 │       ├── ht_motion_diagnostics.h
 │       └── xytheta_sparse_graph.h
@@ -88,9 +91,9 @@ explore_goal/
 
 ## 四、新电脑初始化与交接
 
-可以把同一句提示词发给能访问 GitHub、执行终端命令和修改文件的编程 AI。
+当前模块均已完成。要复核交付，可发送以下提示。
 
-> 先拉取并阅读 https://github.com/CQULzz/explore_goal 中的 AGENTS.md 和 progress/STATUS.md，按约定完成下一个未完成模块，验收后同步回该 GitHub 仓库。
+> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 T8 离线交付，不启动仿真或实车。
 
 前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
 
@@ -102,7 +105,7 @@ python scripts/bootstrap.py
 
 已有本仓时先检查本地改动，再用 `git pull --rebase origin main` 更新。首次运行会建立独立的 `codex/xytheta-exploration` 工作树，拉取 TARE 源码、契约参考文件和支撑规则，按 SHA-256 校验并同步增量。未找到本地编译器时，脚本通过 pip 将 Zig 0.13.0 安装到用户缓存。传 `--no-bootstrap` 可禁用编译器下载。输出目录默认为 `build/handoff/`。
 
-**一键复现 T7**  上面的 `python scripts/bootstrap.py` 同时生成 `build/handoff/analysis.md`、决策明细、汇总表、两张 SVG 图和各帧输入输出。旧工作树中缺少历史快照时，从固定 Git 提交读取并校验，首次可能需要联网。已有导出的结果可用 `python scripts/report_t7.py <回执目录>` 重新核对并生成图表，使用 Python 标准库。
+**一键复现 T7 和 T8**  上面的 `python scripts/bootstrap.py` 同时生成 `build/handoff/analysis.md`、决策明细、汇总表、两张 SVG 图和各帧输入输出。还会执行 T8 进程内检查并生成 `t8_checks.log` 和 `t8_plan.json`。`Next task: none` 表示当前已无待办模块。旧工作树中缺少历史快照时，从固定 Git 提交读取并校验，首次可能需要联网。已有导出的结果可用 `python scripts/report_t7.py <回执目录>` 重新核对并生成图表，使用 Python 标准库。
 
 | 时机 | 命令 | 结果 |
 |---|---|---|

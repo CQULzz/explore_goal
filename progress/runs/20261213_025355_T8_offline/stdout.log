@@ -1,0 +1,71 @@
+[PASS] upstream TARE functions: 6/6
+[ht_core_test] exit_code=0
+PASS: 15241 HT core checks
+[xytheta_m3_diagnostics_test] exit_code=0
+footprint_cells=117342 mismatches=0
+seed=20261212 motion_cases=4096 mismatches=0
+PASS: 8301 M3a diagnostics checks
+[xytheta_m3_graph_test] exit_code=0
+view=101 ROUND_TRIP_VERIFIED missing=0
+view=102 ROUND_TRIP_VERIFIED missing=0
+view=103 DEFERRED_OUTBOUND_TRUE_OCCLUSION missing=30
+view=104 REJECTED_OUTBOUND_KNOWN_OBSTACLE missing=0
+static_filtered_by_return_check_count=0
+limited_search=DEFERRED_OUTBOUND_SEARCH_TIMEOUT
+open_bypass=ROUND_TRIP_VERIFIED
+incompatible_filtered_by_return_check_count=1
+return_modes=REVERSE_RETRACE,TURN_AND_RETURN,DETOUR_RETURN
+island_replacement=DETOUR_RETURN
+closed_wall=OLD_RETURN_INVALIDATED_NO_REPLACEMENT SEARCH_TIMEOUT
+enclosed=OLD_RETURN_INVALIDATED_NO_REPLACEMENT KNOWN_BLOCKED
+PASS: 96 M3b sparse graph & round-trip checks
+[xytheta_m4_unlock_test] exit_code=0
+gully_nominal_unlock N=166 net_for_B=160 unlocked_views=2
+blk_m3 Q1=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED Q2=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED
+single_heading_block N_normal=0 N_maxdir_ablation=166 N_alt_apron=166
+multi_cluster clusters=4 top2_truncated=2
+context_51x51_recovered_cells=546 d5_e2e_W0_N=0 d5_e2e_W25_N=80
+PASS: 64 M4a counterfactual unlock checks
+[xytheta_m4_visibility_test] exit_code=0
+mound_visibility r_front=0 r_side=1 tier1=1 tier2_auto_cands=3
+zero_gt_leakage mutated_unobs=36 identical_candidates=3
+repeat_suppression suppressed_poses=2 reason=SUPPRESSED_REPEAT_NO_NEW_EVIDENCE
+fov_rotated_wall_supercover ok
+audit_m4_fixes token_g=18 pockets=2 transit_tier2=1
+PASS: 93 M4b visibility, B sampling & suppression checks
+[xytheta_m5_decision_test] exit_code=0
+mandatory_test1 A=6 B_N140=7.6 B_N0=2
+mandatory_test2 nom=SUPPLEMENT_VIEWPOINT(8.29428) blk=ORDINARY_VIEWPOINT(3.27687) ab=SUPPLEMENT_VIEWPOINT area=SUPPLEMENT_VIEWPOINT alt_apron=SUPPLEMENT_VIEWPOINT bypass_y=2.3
+validation_and_hysteresis rejected=6 hold_ok switch_ok
+anchor_promotion_d6_d7 promoted_B_to_Q_ok
+audit_m5_fixes tier2_symmetry_ok dual_pockets=2 commit_radius_timer_ok
+PASS: 63 M5 unified decision & strategy checks
+[xytheta_integration_test] exit_code=0
+B_x=1.6 G=4 N=100 filtered_by_return_check_count=0
+prefix_blocked=held retreat_cut=held empty_pool=held timeout=held
+arm=ROUND_TRIP_ONLY N=0 obstacle=held
+arm=AREA_SUPPLEMENT N=224 obstacle=held
+arm=DIRECTIONAL_XYTHETA N=100 obstacle=held
+PASS: 54 XYtheta integration checks
+[xytheta_offline_regression_test] exit_code=0
+bend/hidden A A ring+ ring+ ring+
+bend/open Q Q Q Q Q
+cliff/hidden A A ring+ ring+ ring+
+cliff/cliff A A A A A
+persistent/hidden A A B+ B+ B+
+persistent/still_hidden A A A A A
+turn/hidden A A ring+ ring+ ring+
+turn/low_ne A A ring+ A ring+
+turn/bypass Q Q ring+ Q Q
+reverse/initial V V V V V
+reverse/opposite_yaw V none none none none
+detour/initial V V V V V
+detour/island V V V V V
+cut/initial V V V V V
+cut/sealed none none none none none
+empty/initial V V V V V
+empty/empty none none none none none
+budget/initial V V V V V
+budget/two_expansions none none none none none
+archive/mixed_turn_stop exit exit exit+ exit exit
+PASS: frames=20 decisions=100 failures=0

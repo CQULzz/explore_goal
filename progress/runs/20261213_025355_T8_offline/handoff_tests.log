@@ -1,0 +1,21 @@
+test_branch_baseline_and_backlink (__main__.HandoffTests) ... ok
+test_corrupt_overlay_is_rejected_before_writing (__main__.HandoffTests) ... ok
+test_export_preserves_unlisted_draft_in_hub (__main__.HandoffTests) ... ok
+test_failed_test_stops_export (__main__.HandoffTests) ... ok
+test_final_review_requires_every_suite_and_t8_reports (__main__.HandoffTests) ... ok
+test_first_unfinished_task (__main__.HandoffTests) ... ok
+test_idempotent_then_remote_update (__main__.HandoffTests) ... ok
+test_local_edit_prevents_partial_import (__main__.HandoffTests) ... ok
+test_managed_sparse_worktree_keeps_only_store_bare (__main__.HandoffTests) ... ok
+test_missing_task_suite_blocks_export (__main__.HandoffTests) ... ok
+test_new_hub_revision_blocks_stale_export (__main__.HandoffTests) ... ok
+test_no_overwrite_of_previous_run (__main__.HandoffTests) ... ok
+test_remote_removal_cannot_silently_leave_stale_sources (__main__.HandoffTests) ... ok
+test_running_local_verification_never_imports (__main__.HandoffTests) ... ok
+test_unsafe_paths (__main__.HandoffTests) ... ok
+test_untracked_collision_on_first_import (__main__.HandoffTests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.118s
+
+OK

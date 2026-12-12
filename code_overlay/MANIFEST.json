@@ -1,8 +1,14 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 21,
+  "file_count": 28,
   "files": [
+    {
+      "status": "M",
+      "path": "presentations/run_scheduled_comparison.py",
+      "size_bytes": 20622,
+      "sha256": "85aab82b06d9c428e8ba187c8abe4bb14c0ae81f7e4bd7c8ca4fe268538d3130"
+    },
     {
       "status": "M",
       "path": "src/tare_planner/CMakeLists.txt",
@@ -30,8 +36,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_integration.h",
-      "size_bytes": 10994,
-      "sha256": "84bf2314ad6c23d01505b16c172c5ce2b8ec90b921a72217863b1946ce04c0ef"
+      "size_bytes": 11824,
+      "sha256": "39e0bfdde9961cb36e5a718d47ee1fb344c298d64a43205572da5ec1c4522e61"
     },
     {
       "status": "??",
@@ -66,8 +72,8 @@
     {
       "status": "M",
       "path": "src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp",
-      "size_bytes": 50689,
-      "sha256": "04eaa67c46db9c3b325ffb4bbe6eb7c41caca737337607e7df510fb23e160a96"
+      "size_bytes": 51374,
+      "sha256": "5824803932d8a8b130d9d3757c5ead9781aff1727475f26bf670ecc7bb00ed08"
     },
     {
       "status": "M",
@@ -84,8 +90,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_integration_test.cpp",
-      "size_bytes": 8584,
-      "sha256": "17042da346d42911512e74e4812f54692a1f82fd92fe1b2348f5d82c5020af6e"
+      "size_bytes": 10423,
+      "sha256": "10064c7e5dddbfbd350e6329d9570ded8a49abbe320999e8f5933cfc9d2462fb"
     },
     {
       "status": "??",
@@ -128,6 +134,42 @@
       "path": "src/tare_planner/tests/xytheta_tare_ros_test.cpp",
       "size_bytes": 6955,
       "sha256": "e759d4c310f48bd08bf86470eb5aa72ed62fc12cab16fa834378ceb64786f487"
+    },
+    {
+      "status": "M",
+      "path": "tools/ht_cupy_bridge/gz_sim_direct.launch.py",
+      "size_bytes": 1656,
+      "sha256": "649d3b5d4e111430155714938d38dc7c28991336e29d1e3e6d2506fa088d0c6f"
+    },
+    {
+      "status": "??",
+      "path": "tools/xytheta_experiments/experiment.py",
+      "size_bytes": 4334,
+      "sha256": "80a8b1bb938bbe12662f9d770db3436782f4ba42fc0edf017dfea3b3f2068c99"
+    },
+    {
+      "status": "??",
+      "path": "tools/xytheta_experiments/simulation.py",
+      "size_bytes": 8163,
+      "sha256": "4beea19b51ee5aedb4382fd5686502e9401de489eef99d92983a00e9ffdaa96b"
+    },
+    {
+      "status": "??",
+      "path": "tools/xytheta_experiments/slope_check.py",
+      "size_bytes": 6237,
+      "sha256": "ebb62e8e5c0f9cde97b1dfa8063e5641caa17312206d87a68e6c386b36193607"
+    },
+    {
+      "status": "??",
+      "path": "tools/xytheta_experiments/terrain.py",
+      "size_bytes": 4200,
+      "sha256": "de268cc877817701868d20d968716fb98bcaaa2b469829e9818abf669b87a5b2"
+    },
+    {
+      "status": "??",
+      "path": "tools/xytheta_experiments/test_experiment.py",
+      "size_bytes": 14511,
+      "sha256": "7b49fa0028f81d4d202e27a5a022a46410cd899823b3bb19f8c0160858a125c5"
     }
   ]
 }

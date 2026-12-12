@@ -1,0 +1,27 @@
+{
+  "source_baseline": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
+  "hub_parent": "095c79b",
+  "manifest_sha256": "8f92ac16e62c4bc8683d384da3a9cb901864e9289947bfdfcf12a9f65203b6d2",
+  "overlay_hashes_verified": 28,
+  "tracked_patch_sha256": "99f1cdfe41007ac21fb40bae25bc159bd5fe5c769f3e64c476169a5463cac63f",
+  "tracked_patch_reconstructed_and_matched": 10,
+  "new_file_copies": 18,
+  "changed_since_t7": [
+    "src/tare_planner/include/ht_cost/xytheta_integration.h",
+    "src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp",
+    "src/tare_planner/tests/xytheta_integration_test.cpp"
+  ],
+  "unchanged_protected_files": [
+    "scripts/check_tare_waypoint_contract.py",
+    "src/tare_planner/tests/ht_core_test.cpp",
+    "src/tare_planner/include/ht_cost/ht_cost_core.h",
+    "src/tare_planner/include/ht_cost/execution_policy.h",
+    "src/tare_planner/include/ht_cost/xytheta_planner.h"
+  ],
+  "tare_original_unchanged": true,
+  "suite_source_hashes_verified": 8,
+  "offline_compile_warnings": 0,
+  "t7_and_t8_verify_and_finish_matching_rows_excluding_decision_ms": 100,
+  "slope_scores_sha256": "a4198046cbe67d27b476d40b2ea31d15838b096de0ae14f8387de0dc2e9b9c87",
+  "cmu_or_gazebo_started": false
+}

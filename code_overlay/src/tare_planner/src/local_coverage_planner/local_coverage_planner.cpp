@@ -988,6 +988,10 @@ exploration_path_ns::ExplorationPath LocalCoveragePlanner::SolveXYThetaExplorati
     planner->graph.planner.try_direct_connection = true;
     planner->graph.heading_reserve_margin = ht_heading_margin_;
     planner->cycle_seconds = ht_cycle_search_seconds_;
+    planner->scoring.strategy = ht_cost_ns::executionStrategy(
+        node_->declare_parameter<std::string>("ht_xytheta_strategy", "DIRECTIONAL_XYTHETA"));
+    planner->scoring.area_proxy_gain_per_missing_cell =
+        node_->declare_parameter<double>("ht_xytheta_area_proxy_gain", 4.0);
     planner->scoring.lambda = node_->declare_parameter<double>("ht_xytheta_lambda", 0.5);
     planner->scoring.observation_seconds =
         node_->declare_parameter<double>("ht_xytheta_observation_seconds", 1.5);
@@ -1020,10 +1024,15 @@ exploration_path_ns::ExplorationPath LocalCoveragePlanner::SolveXYThetaExplorati
   const auto& decision = planner.decision();
   RCLCPP_INFO(node_->get_logger(),
       "XYTHETA_SELECTION candidates=%zu round_trips=%d filtered_by_return_check_count=%d "
-      "timeouts=%d target=%d reason=%s elapsed_us=%d",
+      "timeouts=%d target=%d reason=%s elapsed_us=%d strategy=%s kind=%s cluster=%d "
+      "anchor_xyyaw=%.4f,%.4f,%.4f target_xy=%.4f,%.4f",
       candidates.size(), planner.metrics().round_trip_feasible_count,
       planner.metrics().filtered_by_return_check_count, planner.metrics().search_timeout_count,
-      decision.selected_candidate_id, planner.reason().c_str(), find_path_runtime_);
+      decision.selected_candidate_id, planner.reason().c_str(), find_path_runtime_,
+      ht_cost_ns::explorationStrategyModeName(planner.scoring.strategy),
+      selected ? ht_cost_ns::decisionCandidateKindName(decision.selected_kind) : "NONE",
+      decision.selected_cluster_id, robot.x, robot.y, robot.yaw,
+      decision.selected_target_position.x, decision.selected_target_position.y);
   ExplorationPath route;
   if (!selected) return route;
   // Synthetic Tier-2 IDs are not rolling-grid indices.
