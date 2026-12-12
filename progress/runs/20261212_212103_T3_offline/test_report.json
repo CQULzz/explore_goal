@@ -1,0 +1,155 @@
+{
+  "compiler": {
+    "argv": [
+      "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+      "c++",
+      "--version"
+    ],
+    "return_code": 0,
+    "seconds": 0.2479,
+    "stdout": "clang version 18.1.6 (https://github.com/ziglang/zig-bootstrap 98bc6bf4fc4009888d33941daf6b600d20a42a56)\nTarget: x86_64-unknown-windows-gnu\nThread model: posix\nInstalledDir: <tare>",
+    "stderr": ""
+  },
+  "compile_cwd": "src/tare_planner",
+  "run_cwd": "--out-dir",
+  "all_passed": true,
+  "suite_count": 4,
+  "suites": [
+    {
+      "suite": "ht_core_test",
+      "source": "tests/ht_core_test.cpp",
+      "sha256": "1018e58e60d9b7ffc8b373b3b92501d00a8d86ffb4ce74908f07d4901d1a3826",
+      "compile": {
+        "argv": [
+          "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/ht_core_test.cpp",
+          "-o",
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 30.0995,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\ht_core_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 0.658,
+        "stdout": "PASS: 15241 HT core checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_diagnostics_test",
+      "source": "tests/xytheta_m3_diagnostics_test.cpp",
+      "sha256": "755663e8b69bb39deab706ba5b1f752465c363df14d8e036a2d262ff929b328b",
+      "compile": {
+        "argv": [
+          "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_diagnostics_test.cpp",
+          "-o",
+          "<build>\\xytheta_m3_diagnostics_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 17.9266,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m3_diagnostics_test.exe",
+          "--dump-json",
+          "m3_footprints.json"
+        ],
+        "return_code": 0,
+        "seconds": 1.1129,
+        "stdout": "footprint_cells=117342 mismatches=0\nseed=20261212 motion_cases=4096 mismatches=0\nPASS: 8301 M3a diagnostics checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_graph_test",
+      "source": "tests/xytheta_m3_graph_test.cpp",
+      "sha256": "dd42a377ed04e33075597cf6a215e8baa9dc9c3ea626a3a73adc9bfb98d1766e",
+      "compile": {
+        "argv": [
+          "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_graph_test.cpp",
+          "-o",
+          "<build>\\xytheta_m3_graph_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 33.4298,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m3_graph_test.exe",
+          "--dump-json",
+          "m3_gully_case.json"
+        ],
+        "return_code": 0,
+        "seconds": 1.4073,
+        "stdout": "view=101 ROUND_TRIP_VERIFIED missing=0\nview=102 ROUND_TRIP_VERIFIED missing=0\nview=103 DEFERRED_OUTBOUND_TRUE_OCCLUSION missing=30\nview=104 REJECTED_OUTBOUND_KNOWN_OBSTACLE missing=0\nstatic_filtered_by_return_check_count=0\nlimited_search=DEFERRED_OUTBOUND_SEARCH_TIMEOUT\nopen_bypass=ROUND_TRIP_VERIFIED\nincompatible_filtered_by_return_check_count=1\nreturn_modes=REVERSE_RETRACE,TURN_AND_RETURN,DETOUR_RETURN\nisland_replacement=DETOUR_RETURN\nclosed_wall=OLD_RETURN_INVALIDATED_NO_REPLACEMENT SEARCH_TIMEOUT\nenclosed=OLD_RETURN_INVALIDATED_NO_REPLACEMENT KNOWN_BLOCKED\nPASS: 96 M3b sparse graph & round-trip checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m4_unlock_test",
+      "source": "tests/xytheta_m4_unlock_test.cpp",
+      "sha256": "f56f895cb0093a985e70b440cd033cfeb25255f2a39657e772b2b4889450886a",
+      "compile": {
+        "argv": [
+          "<home>\\AppData\\Local\\zig-cpp\\zig.exe",
+          "c++",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m4_unlock_test.cpp",
+          "-o",
+          "<build>\\xytheta_m4_unlock_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 56.6283,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>\\xytheta_m4_unlock_test.exe"
+        ],
+        "return_code": 0,
+        "seconds": 4.6703,
+        "stdout": "gully_nominal_unlock N=166 net_for_B=160 unlocked_views=2\nblk_m3 Q1=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED Q2=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED\nsingle_heading_block N_normal=0 N_maxdir_ablation=166 N_alt_apron=166\nmulti_cluster clusters=4 top2_truncated=2\ncontext_51x51_recovered_cells=546 d5_e2e_W0_N=0 d5_e2e_W25_N=80\nPASS: 64 M4a counterfactual unlock checks",
+        "stderr": ""
+      }
+    }
+  ]
+}

@@ -1,13 +1,19 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 4,
+  "file_count": 6,
   "files": [
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/ht_motion_diagnostics.h",
       "size_bytes": 23744,
       "sha256": "8cd266e5f7c0b5c344499fc5034eed39b0dd080c04000d78934a49bf8e00f0ef"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/include/ht_cost/xytheta_active_observation.h",
+      "size_bytes": 28299,
+      "sha256": "e2480e2a348b018db44aa05872e7308d20b0263f351ff76f72510bf41ad04b8a"
     },
     {
       "status": "??",
@@ -26,6 +32,12 @@
       "path": "src/tare_planner/tests/xytheta_m3_graph_test.cpp",
       "size_bytes": 32841,
       "sha256": "dd42a377ed04e33075597cf6a215e8baa9dc9c3ea626a3a73adc9bfb98d1766e"
+    },
+    {
+      "status": "??",
+      "path": "src/tare_planner/tests/xytheta_m4_unlock_test.cpp",
+      "size_bytes": 42491,
+      "sha256": "f56f895cb0093a985e70b440cd033cfeb25255f2a39657e772b2b4889450886a"
     }
   ]
 }
