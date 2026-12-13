@@ -626,6 +626,16 @@ void testNeural51x51ContextRecoveryAndUncertainVeto() {
   const Map cf = buildCounterfactualMapForCluster(
       m, occupied, k_cluster, gate, m4_cfg, uncertain_rejected, &recovered_count);
 
+  int vetoed_inside = 0, clear_inside = 0;
+  for (const auto& cell : k_cluster.cells) {
+    const size_t i = static_cast<size_t>(cell.row) * C + cell.col;
+    if (!cf.physical_valid[i] || m.physical_valid[i]) continue;
+    if (cell.col >= 77 && !cf.valid[i]) ++vetoed_inside;
+    if (cell.col < 77 && cf.valid[i]) ++clear_inside;
+  }
+  check(vetoed_inside == 260 && clear_inside == 140,
+        "within K only 140 of 400 hypothetical fills survive the quality veto");
+  std::cout << "inside_k_vetoed=" << vetoed_inside << " inside_k_valid=" << clear_inside << "\n";
   check(recovered_count > 100, "relaxing K must recover the 51x51 neural context halo around K");
   check(cf.valid[halo_west] == 1,
         "west halo cell beside obstacle wall must recover valid==1 (obstacles count as known)");

@@ -521,11 +521,12 @@ inline Map buildCounterfactualMapForCluster(
     for (int r = r_lo; r <= r_hi; ++r) {
       for (int c = c_lo; c <= c_hi; ++c) {
         const size_t idx = static_cast<size_t>(r) * copy.cols + c;
-        // Preserve already-valid observed cells untouched (all 8 heading scores stay intact!).
-        if (base_map.valid[idx] || copy.valid[idx]) continue;
-        // Only observed non-obstacle ground can recover neural context from K_i.
-        if (!base_map.physical_valid[idx] || (has_occupied && occupied[idx])) continue;
-        // Preserve uncertain-reject receptive field veto!
+        // K supplies hypothetical physical measurements. Both K and its
+        // previously observed halo must pass the neural window independently.
+        const bool filled = !base_map.physical_valid[idx] && copy.physical_valid[idx];
+        if (!filled && (base_map.valid[idx] || !base_map.physical_valid[idx])) continue;
+        if (has_occupied && occupied[idx]) continue;
+        if (filled) copy.valid[idx] = 0;
         if (has_uncertain && boxSum(pref_uncertain, r - W, c - W, r + W, c + W) > 0) continue;
 
         const int wr0 = std::max(0, r - W), wr1 = std::min(copy.rows - 1, r + W);
@@ -533,10 +534,10 @@ inline Map buildCounterfactualMapForCluster(
         const double box_area = static_cast<double>((wr1 - wr0 + 1) * (wc1 - wc0 + 1));
         const double old_ratio = boxSum(pref_base, wr0, wc0, wr1, wc1) / box_area;
         const double new_ratio = boxSum(pref_new, wr0, wc0, wr1, wc1) / box_area;
-        if (old_ratio < cfg.neural_context_min_ratio &&
+        if ((filled || old_ratio < cfg.neural_context_min_ratio) &&
             new_ratio >= cfg.neural_context_min_ratio) {
           copy.valid[idx] = 1;
-          ++recovered_ctx;
+          if (!filled) ++recovered_ctx;
           for (int k = 0; k < 8; ++k) {
             const float p = copy.probabilities[k][idx];
             if (!std::isfinite(p) || p < 0.0f || p > 1.0f) {
