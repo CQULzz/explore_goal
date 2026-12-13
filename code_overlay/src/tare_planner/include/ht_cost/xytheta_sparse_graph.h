@@ -1265,7 +1265,8 @@ class XYThetaSparseGraph {
       const SparseGraphConfig& cfg,
       const CollisionPredicate& collision_fn = {},
       const ExecutionFailureMemory* failures = nullptr,
-      double now_sec = 0.0) {
+      double now_sec = 0.0,
+      size_t last_prefix_sample = std::numeric_limits<size_t>::max()) {
     PreExecutionCheckResult res;
     if (!latest_gate_params.enabled || !latest_gate_params.ready ||
         latest_gate_params.max_direction_score_ablation || !detail::preparedMap(latest_map)) {
@@ -1274,7 +1275,7 @@ class XYThetaSparseGraph {
       res.reason = "HELD_MAP_INVALID";
       return res;
     }
-    if (planned_outbound.size() < 2) {
+    if (planned_outbound.size() < 2 || !last_prefix_sample) {
       res.prefix_status = EdgeStatus::KNOWN_BLOCKED;
       res.reason = "EMPTY_OUTBOUND_TRAJECTORY";
       return res;
@@ -1325,7 +1326,7 @@ class XYThetaSparseGraph {
       acc_dist += std::hypot(next.x - prev.x, next.y - prev.y);
       prefix.push_back(next);
       prev = next;
-      if (acc_dist >= prefix_length_m) break;
+      if (i >= last_prefix_sample || acc_dist >= prefix_length_m) break;
     }
     res.prefix_status = EdgeStatus::KNOWN_FEASIBLE;
     res.verified_prefix = prefix;

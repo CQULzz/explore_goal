@@ -131,6 +131,7 @@ class XYThetaExploration {
             const std::vector<CandidateInput>& candidates, double now,
             const CollisionPredicate& collision, const ExecutionFailureMemory& failures) {
     metrics_ = {};
+    cursor_ = issued_end_ = 0;
     prefix_.clear();
     if (!usable(frame)) return hold("XYTHETA_MAP_UNAVAILABLE");
     if (!acceptTime(*frame, now)) return hold("XYTHETA_MAP_STALE_OR_REWOUND");
@@ -209,14 +210,59 @@ class XYThetaExploration {
     if (!latest->measured(anchor_) || !XYThetaSparseGraph::canPromoteToRetreatAnchor(
             latest->map.get(), latest->gate, current, collision) || !allowed(current, current))
       return hold("XYTHETA_CURRENT_POSE_UNSUPPORTED");
-    auto checked = XYThetaSparseGraph::reverifyShortExecutionAndReturn(
-        decision_.selected_outbound_trajectory, decision_.selected_return_trajectory,
-        anchor_, anchor_, {anchor_.yaw}, length, latest->map.get(), latest->gate,
-        graph, collision, &failures, now);
-    if (!checked.ok) return hold(checked.reason);
-    if (std::none_of(checked.verified_prefix.begin(), checked.verified_prefix.end(),
-        [current](Pose2 p) { return std::hypot(p.x - current.x, p.y - current.y) <= 0.5; }))
+    const auto& path = decision_.selected_outbound_trajectory;
+    if (!std::isfinite(length) || length <= 0) return hold("INVALID_PREFIX_LENGTH");
+    // Freeze the nominal end on first issue. A heartbeat may trim the
+    // executed part, but cannot authorize any extra sample.
+    if (!issued_end_) {
+      double distance = 0.;
+      for (size_t i = 1; i < path.size(); ++i) {
+        issued_end_ = i;
+        distance += std::hypot(path[i].x - path[i-1].x, path[i].y - path[i-1].y);
+        if (distance >= length) break;
+      }
+    }
+    // Project only on consecutive segments. Do not jump to a later leg
+    // of a loop, skip a turn, or search behind the last consumed sample.
+    while (cursor_ < issued_end_) {
+      const auto& a = path[cursor_];
+      const auto& b = path[cursor_ + 1];
+      const double dx = b.x - a.x, dy = b.y - a.y;
+      const double d2 = dx * dx + dy * dy;
+      if (d2 > 1e-10) {
+        const double along = (current.x - a.x) * dx + (current.y - a.y) * dy;
+        if (along + 1e-10 < d2) break;
+        if (std::abs((current.x - a.x) * dy - (current.y - a.y) * dx) > .5 * std::sqrt(d2))
+          return hold("XYTHETA_PATH_DRIFT");
+      } else {
+        const double turn = wrapYaw(b.yaw - a.yaw);
+        if (std::hypot(current.x - a.x, current.y - a.y) > .5 ||
+            wrapYaw(current.yaw - a.yaw) * turn + 1e-10 < turn * turn) break;
+      }
+      ++cursor_;
+    }
+    const auto& last = path[cursor_];
+    if (std::hypot(current.x - last.x, current.y - last.y) > .5)
       return hold("XYTHETA_PATH_DRIFT");
+    if (cursor_ == issued_end_) return hold("XYTHETA_PREFIX_COMPLETE");
+
+    // Densify the actual join to the next unconsumed pose for geometry,
+    // HT, failure memory and the live gate, including pure rotations.
+    const auto& next = path[cursor_ + 1];
+    const double dx = next.x - current.x, dy = next.y - current.y;
+    const double turn = wrapYaw(next.yaw - current.yaw);
+    const int steps = std::max(1, int(std::ceil(std::max(std::hypot(dx, dy), std::abs(turn)) / .05)));
+    std::vector<Pose2> remaining{current};
+    for (int i = 1; i < steps; ++i) {
+      const double t = double(i) / steps;
+      remaining.push_back({current.x + t * dx, current.y + t * dy, wrapYaw(current.yaw + t * turn)});
+    }
+    remaining.insert(remaining.end(), path.begin() + cursor_ + 1, path.end());
+    auto checked = XYThetaSparseGraph::reverifyShortExecutionAndReturn(
+        remaining, decision_.selected_return_trajectory, current, anchor_, {anchor_.yaw},
+        std::numeric_limits<double>::max(), latest->map.get(), latest->gate, graph, collision,
+        &failures, now, issued_end_ - cursor_ + steps - 1);
+    if (!checked.ok) return hold(checked.reason);
     // The production motionSupport and heading margin remain independent
     // vetoes on both the command and its two verified escape routes.
     for (const auto* path : {&checked.verified_prefix, &checked.verified_prefix_return,
@@ -263,6 +309,7 @@ class XYThetaExploration {
   NextStationDecision decision_;
   GraphAuditMetrics metrics_;
   std::string reason_ = "XYTHETA_WAIT_PLAN";
+  size_t cursor_ = 0, issued_end_ = 0;
   std::vector<Pose2> prefix_;
 };
 

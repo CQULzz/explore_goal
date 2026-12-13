@@ -213,6 +213,33 @@ void run() {
   stationary.verified_return_trajectory = {{0, 0, .4}, robot};
   check(selectNextStation({stationary}, {}).has_target, "retain real in-place turns");
 
+  restart();
+  auto diagonal = clear;
+  auto directional = std::make_shared<Map>(*clear.map);
+  for (auto& p : directional->probabilities[1]) p = .1f;
+  diagonal.map = directional;
+  const Pose2 north{0, 0, kPi / 2};
+  check(select(diagonal) && evaluateMotionSupport(diagonal.map.get(), diagonal.gate, north, north)
+        == Support::KNOWN, "supported north-facing robot");
+  check(!planner.verify(&diagonal, north, 1., 2., {}, failures, allow) &&
+        planner.reason() == "PREFIX_HT_BLOCKED", "reject blocked yaw on actual join");
+  restart();
+  check(select(clear) && verify(clear, 1.), "issued prefix");
+  const auto end = planner.prefix().back();
+  for (double x : {.4, .7}) {
+    Pose2 actual{x, .01, 0};
+    check(planner.verify(&clear, actual, 2., 2., {}, failures, allow) &&
+          planner.prefix().front().x == x && planner.prefix().front().y == .01 &&
+          planner.prefix()[1].x > x && planner.prefix().back().x == end.x,
+          "progress trims executed samples without extending issue endpoint");
+  }
+  check(!planner.verify(&clear, robot, 1., 2., {}, failures, allow) &&
+        planner.reason() == "XYTHETA_PATH_DRIFT", "no jump to consumed path");
+  restart();
+  check(select(clear) && !planner.verify(&clear, {.28, .21, 0}, 1., 2.,
+        [](Pose2 p, double) { return p.y > .07 && p.y < .17; }, failures, allow),
+        "collision inside actual joining segment");
+
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
     planner = XYThetaExploration{};
