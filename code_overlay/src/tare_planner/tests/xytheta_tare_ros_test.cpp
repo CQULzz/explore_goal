@@ -95,8 +95,25 @@ struct InputCallbackTestAccess {
     };
     send();
     ht->beginCycle();
+    ASSERT_TRUE(ht->explorationSnapshot());
+    EXPECT_FALSE(ht->explorationSnapshot()->measured({}));  // legacy support has no provenance
+    grid.add("ht_measured_valid", 1.f);
+    grid.add("ht_interpolated", 0.f);
+    for (const auto& layer : {"ht_measured_valid", "ht_interpolated", "ht_uncertain_evidence"}) {
+      auto& at_edge = grid.atPosition(layer, grid_map::Position(.16, 0.));
+      const float saved = at_edge;
+      at_edge = 1.f - saved;
+      send();
+      ht->beginCycle();
+      ASSERT_TRUE(ht->explorationSnapshot());
+      EXPECT_FALSE(ht->explorationSnapshot()->measured({})) << layer;
+      at_edge = saved;
+    }
+    send();
+    ht->beginCycle();
     auto frozen = ht->explorationSnapshot();
     ASSERT_TRUE(frozen);
+    EXPECT_TRUE(frozen->measured({}));
     size_t missing;
     int channel;
     ASSERT_TRUE(frozen->map->cellAndChannel(2.6, 0., 0., missing, channel));

@@ -28,9 +28,26 @@ struct ExplorationSnapshot {
   bool measured(Pose2 pose) const {
     size_t i;
     int channel;
-    return unmeasured_footprint.empty() ||
-        (map->cellAndChannel(pose.x, pose.y, pose.yaw, i, channel) &&
-         i < unmeasured_footprint.size() && !unmeasured_footprint[i]);
+    if (!map || !map->cellAndChannel(pose.x, pose.y, pose.yaw, i, channel)) return false;
+    const size_t n = static_cast<size_t>(map->rows) * map->cols;
+    if (!unmeasured_footprint.empty())
+      return unmeasured_footprint.size() == n && !unmeasured_footprint[i];
+    // Offline frames may supply raw ground instead of a dilated mask.
+    // Use the same conservative disk and out-of-map rule as the decoder.
+    const double r = std::ceil(gate.footprint_radius / map->resolution) + 1;
+    if (!(r >= 1 && r <= 101) || gate.footprint_radius < 0 ||
+        visibility.observed_ground.size() != n || visibility.known_elevation_m.size() != n ||
+        (!uncertain_rejected.empty() && uncertain_rejected.size() != n)) return false;
+    for (int x = -int(r); x <= int(r); ++x) for (int y = -int(r); y <= int(r); ++y) {
+      if (std::hypot(x, y) * map->resolution >
+          gate.footprint_radius + std::sqrt(2.) * map->resolution) continue;
+      const int row = int(i / map->cols) + x, col = int(i % map->cols) + y;
+      if (row < 0 || col < 0 || row >= map->rows || col >= map->cols) return false;
+      const size_t j = size_t(row) * map->cols + col;
+      if (!visibility.observed_ground[j] || !std::isfinite(visibility.known_elevation_m[j]) ||
+          (!uncertain_rejected.empty() && uncertain_rejected[j])) return false;
+    }
+    return true;
   }
 };
 

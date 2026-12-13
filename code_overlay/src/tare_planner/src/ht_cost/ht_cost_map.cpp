@@ -296,6 +296,8 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
         ? &grid.get("ht_uncertain_evidence") : nullptr;
     const auto* measured=xytheta_exploration_ && grid.exists("ht_measured_valid")
         ? &grid.get("ht_measured_valid") : nullptr;
+    const auto* inferred=xytheta_exploration_ && grid.exists("ht_interpolated")
+        ? &grid.get("ht_interpolated") : nullptr;
     if (xytheta_exploration_) {
       exploration=std::make_shared<ExplorationSnapshot>();
       exploration->map=out;
@@ -343,7 +345,9 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
         if (uncertain)
           exploration->uncertain_rejected[index]=(*uncertain)((*it)(0),(*it)(1))!=0.f;
         if (physical_valid[index] && !occupied[index] &&
-            (!measured || (*measured)((*it)(0),(*it)(1))==1.f)) {
+            measured && (*measured)((*it)(0),(*it)(1))==1.f &&
+            (!inferred || (*inferred)((*it)(0),(*it)(1))==0.f) &&
+            (!uncertain || !exploration->uncertain_rejected[index])) {
           const float z=(*elevation_layer)((*it)(0),(*it)(1));
           if (std::isfinite(z)) {
             exploration->visibility.observed_ground[index]=1;
@@ -380,7 +384,7 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
     for (size_t i=0;i<size;++i) source[i]=physical_valid[i] ? 0 : 1;
     cv::dilate(src,dst,kernel,cv::Point(-1,-1),1,cv::BORDER_CONSTANT,cv::Scalar(1));
     out->unknown_footprint.assign(dst.datastart,dst.dataend);
-    if (exploration && measured) {
+    if (exploration) {
       for (size_t i=0;i<size;++i) source[i]=!exploration->visibility.observed_ground[i];
       cv::dilate(src,dst,kernel,cv::Point(-1,-1),1,cv::BORDER_CONSTANT,cv::Scalar(1));
       exploration->unmeasured_footprint.assign(dst.datastart,dst.dataend);

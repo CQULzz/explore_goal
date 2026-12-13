@@ -157,6 +157,19 @@ void run() {
   missing.gate.startup_prior.assume_traversable = true;
   check(!planner.plan(&missing, {2.6, 0, 0}, candidates, 1., {}, failures), "no StartupPrior anchor");
   missing = initial;
+  size_t center_index, edge_index;
+  int channel;
+  check(missing.map->cellAndChannel(0, 0, 0, center_index, channel) &&
+        missing.map->cellAndChannel(.19, 0, 0, edge_index, channel), "anchor indices");
+  missing.visibility.observed_ground[center_index] = 0;
+  check(!missing.measured(robot) && !select(missing), "physical support alone is not measured");
+  missing = initial;
+  missing.visibility.observed_ground[edge_index] = 0;
+  check(!missing.measured(robot) && !select(missing), "raw ground absent at footprint edge");
+  missing = initial;
+  missing.visibility.known_elevation_m[edge_index] = NAN;
+  check(!select(missing), "nonfinite ground is not measured");
+  missing = initial;
   missing.unmeasured_footprint.assign(missing.map->valid.size(), 1);
   check(!select(missing), "interpolated footprint cannot be an anchor");
   check(!planner.plan(&clear, robot, {}, 2., {}, failures) &&

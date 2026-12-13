@@ -1,7 +1,7 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 28,
+  "file_count": 29,
   "files": [
     {
       "status": "M",
@@ -36,8 +36,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_integration.h",
-      "size_bytes": 12113,
-      "sha256": "cb1f35624dcb5d5382a4765010e724814908d5c6c8e57a2502ca23db8c8e494a"
+      "size_bytes": 13285,
+      "sha256": "dc3670c90055f1043387cd1562014dd73faefbb782197cfd626f24f04899521c"
     },
     {
       "status": "??",
@@ -66,8 +66,8 @@
     {
       "status": "M",
       "path": "src/tare_planner/src/ht_cost/ht_cost_map.cpp",
-      "size_bytes": 39140,
-      "sha256": "2bb7398a4186829b840878edf18ab254f799528817e1188e3946e7d6e651dd4c"
+      "size_bytes": 39392,
+      "sha256": "ded83a7434999301c8af1df610aba033524fe6b8f1233e62cef668249f6f1ed2"
     },
     {
       "status": "M",
@@ -90,8 +90,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_integration_test.cpp",
-      "size_bytes": 11294,
-      "sha256": "9b55bc40dc96ec4968b246c0c004b4210aef008e28671233d3c4bf5c266587fc"
+      "size_bytes": 11988,
+      "sha256": "2125ad056ad3470ac41cf49a25b185a8b306dec5d051701a64b9871316a9a223"
     },
     {
       "status": "??",
@@ -132,8 +132,14 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_tare_ros_test.cpp",
-      "size_bytes": 7499,
-      "sha256": "d0ec17ead1a9b45fd74dbfece3d2d002faa41629ad8fc96e9ce66bf53fb418a0"
+      "size_bytes": 8210,
+      "sha256": "b9c70ccb4cf273e9c742f180e1cdda3af6334cb1be134c876b1ae159d9a32887"
+    },
+    {
+      "status": "M",
+      "path": "tools/ht_cupy_bridge/cupy_to_ht.py",
+      "size_bytes": 43862,
+      "sha256": "fb722618ca98e31468b32dde4383e058b342f901250e1bec7a9dcf7ba1103779"
     },
     {
       "status": "M",

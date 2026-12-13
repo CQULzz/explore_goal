@@ -149,7 +149,7 @@ index 29ed8f3..be16086 100644
    bool
    GetLookAheadPoint(const exploration_path_ns::ExplorationPath &local_path,
 diff --git a/src/tare_planner/src/ht_cost/ht_cost_map.cpp b/src/tare_planner/src/ht_cost/ht_cost_map.cpp
-index d369659..2a6714b 100755
+index d369659..9262c32 100755
 --- a/src/tare_planner/src/ht_cost/ht_cost_map.cpp
 +++ b/src/tare_planner/src/ht_cost/ht_cost_map.cpp
 @@ -1,4 +1,5 @@
@@ -190,7 +190,7 @@ index d369659..2a6714b 100755
      // The upstream converter indexes layout.dim and maps the raw buffer
      // without checking its length. Validate before entering Eigen/GridMap.
      const auto& info=msg->info;
-@@ -279,6 +291,31 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -279,6 +291,33 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      const auto& valid_layer=grid.get("ht_valid");
      const auto* physical_layer=separate_observation ? &grid.get("ht_observation_valid"):nullptr;
      const auto* obstacle_layer=grid.exists("ht_obstacle") ? &grid.get("ht_obstacle"):nullptr;
@@ -199,6 +199,8 @@ index d369659..2a6714b 100755
 +        ? &grid.get("ht_uncertain_evidence") : nullptr;
 +    const auto* measured=xytheta_exploration_ && grid.exists("ht_measured_valid")
 +        ? &grid.get("ht_measured_valid") : nullptr;
++    const auto* inferred=xytheta_exploration_ && grid.exists("ht_interpolated")
++        ? &grid.get("ht_interpolated") : nullptr;
 +    if (xytheta_exploration_) {
 +      exploration=std::make_shared<ExplorationSnapshot>();
 +      exploration->map=out;
@@ -222,7 +224,7 @@ index d369659..2a6714b 100755
      std::array<const grid_map::Matrix*,8> probability_layers;
      for(int k=0;k<8;++k)probability_layers[k]=&grid.get("ht_dir_"+std::to_string(k));
 
-@@ -296,12 +333,24 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -296,12 +335,26 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
        out->valid[index]=std::isfinite(valid) && valid>=0.5;
        const float physical=physical_layer ? (*physical_layer)((*it)(0),(*it)(1)):valid;
        physical_valid[index]=std::isfinite(physical) && physical>=0.5;
@@ -237,7 +239,9 @@ index d369659..2a6714b 100755
 +        if (uncertain)
 +          exploration->uncertain_rejected[index]=(*uncertain)((*it)(0),(*it)(1))!=0.f;
 +        if (physical_valid[index] && !occupied[index] &&
-+            (!measured || (*measured)((*it)(0),(*it)(1))==1.f)) {
++            measured && (*measured)((*it)(0),(*it)(1))==1.f &&
++            (!inferred || (*inferred)((*it)(0),(*it)(1))==0.f) &&
++            (!uncertain || !exploration->uncertain_rejected[index])) {
 +          const float z=(*elevation_layer)((*it)(0),(*it)(1));
 +          if (std::isfinite(z)) {
 +            exploration->visibility.observed_ground[index]=1;
@@ -248,11 +252,11 @@ index d369659..2a6714b 100755
        for (int k=0;k<8;++k) {
          const float p=(*probability_layers[k])((*it)(0),(*it)(1));
          out->probabilities[k][index]=p;
-@@ -331,6 +380,11 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -331,6 +384,11 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      for (size_t i=0;i<size;++i) source[i]=physical_valid[i] ? 0 : 1;
      cv::dilate(src,dst,kernel,cv::Point(-1,-1),1,cv::BORDER_CONSTANT,cv::Scalar(1));
      out->unknown_footprint.assign(dst.datastart,dst.dataend);
-+    if (exploration && measured) {
++    if (exploration) {
 +      for (size_t i=0;i<size;++i) source[i]=!exploration->visibility.observed_ground[i];
 +      cv::dilate(src,dst,kernel,cv::Point(-1,-1),1,cv::BORDER_CONSTANT,cv::Scalar(1));
 +      exploration->unmeasured_footprint.assign(dst.datastart,dst.dataend);
@@ -260,7 +264,7 @@ index d369659..2a6714b 100755
      out->physical_valid=std::move(physical_valid);
      for (int k=0;k<8;++k) {
        // Configuration channels share a physical occupied mask. Compute its
-@@ -350,7 +404,6 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -350,7 +408,6 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      // Unknown body observations remain optimistic exploration guidance; making
      // them a new hard coarse barrier would seal off every unseen frontier at
      // the local-map rim. Execution keeps its independent strict unknown gate.
@@ -268,7 +272,7 @@ index d369659..2a6714b 100755
      if (collect_terrain_) for (grid_map::GridMapIterator it(grid); !it.isPastEnd(); ++it) {
        const float observed=(*physical_layer)((*it)(0),(*it)(1));
        const float scored=valid_layer((*it)(0),(*it)(1));
-@@ -376,18 +429,28 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -376,18 +433,28 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
        if (measured && (*obstacle_layer)((*it)(0),(*it)(1))<.5 && std::isfinite(z)) {a.z+=z+transform.getOrigin().z();++a.count;}
      }
      std::lock_guard<std::mutex> lock(mutex_);
@@ -297,7 +301,7 @@ index d369659..2a6714b 100755
      latest_.reset();latest_error_=std::string("HT_MAP_REJECTED: ")+e.what();
      ++rejected_maps_;
      last_decode_s_=std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count();
-@@ -454,8 +517,16 @@ std::vector<bool> HtCostMap::terrainAdmissible(const std::vector<Point>& points)
+@@ -454,8 +521,16 @@ std::vector<bool> HtCostMap::terrainAdmissible(const std::vector<Point>& points)
  void HtCostMap::beginCycle() {
    std::lock_guard<std::mutex> lock(mutex_);
    cycle_=latest_;cycle_error_=latest_error_;
@@ -602,6 +606,36 @@ index bc4f5ae..26a3d6c 100644
    using ht_cost_ns::Point;
    auto visual=route.GetPath();visual.header.frame_id="map";visual.header.stamp=now();
    tare_route_pub_->publish(visual);
+diff --git a/tools/ht_cupy_bridge/cupy_to_ht.py b/tools/ht_cupy_bridge/cupy_to_ht.py
+index 44be5e7..e3bf5a0 100644
+--- a/tools/ht_cupy_bridge/cupy_to_ht.py
++++ b/tools/ht_cupy_bridge/cupy_to_ht.py
+@@ -430,7 +430,10 @@ class CupyToHt(Node):
+         result.info.length_y = output_side * resolution
+         # Keep measured obstacle geometry distinct from learned vehicle scores.
+         result.layers = [f"ht_dir_{k}" for k in range(8)] + ["ht_valid", "ht_observation_valid", "ht_obstacle", "ht_elevation"]
+-        if self.small_holes:result.layers += ['ht_measured_valid','ht_interpolated']
++        # Physical support can include nearby ground. Retreat anchors require
++        # independent raw observations even when hole repair is disabled.
++        result.layers.append('ht_measured_valid')
++        if self.small_holes:result.layers.append('ht_interpolated')
+         if self.qualify_evidence:result.layers += ['ht_uncertain_evidence']
+         result.basic_layers = ["ht_valid"]
+         result.outer_start_index = 0
+@@ -450,8 +453,11 @@ class CupyToHt(Node):
+                                  inference_elevation[25:-25, 25:-25], np.nan).astype(np.float32)
+             elif result.layers[k]=='ht_uncertain_evidence':
+                 layer=physical_exclusion[25:-25,25:-25].astype(np.float32)
+-            elif k == 12:
+-                layer=observed[25:-25,25:-25].astype(np.float32)
++            elif result.layers[k]=='ht_measured_valid':
++                measured = observed & np.isfinite(elevation) & ~inferred & ~rejected
++                if physical_exclusion is not None:
++                    measured &= ~physical_exclusion
++                layer=measured[25:-25,25:-25].astype(np.float32)
+             else:
+                 layer=inferred[25:-25,25:-25].astype(np.float32)
+             data = Float32MultiArray()
 diff --git a/tools/ht_cupy_bridge/gz_sim_direct.launch.py b/tools/ht_cupy_bridge/gz_sim_direct.launch.py
 index 721db33..33bf103 100644
 --- a/tools/ht_cupy_bridge/gz_sim_direct.launch.py
