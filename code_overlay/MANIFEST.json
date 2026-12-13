@@ -1,7 +1,7 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 30,
+  "file_count": 31,
   "files": [
     {
       "status": "M",
@@ -52,10 +52,16 @@
       "sha256": "1f79b8b0698e3dc0a3b34674d7afb688e401dd88b3eb63ec23885c7c547b4b7c"
     },
     {
+      "status": "M",
+      "path": "src/tare_planner/include/ht_cost/xytheta_planner.h",
+      "size_bytes": 15586,
+      "sha256": "e304212501701a4a22f210f5daf14b775d8acdd3d6d67c71ec4820ecc6e0e391"
+    },
+    {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_sparse_graph.h",
-      "size_bytes": 75199,
-      "sha256": "9a1d4059609585d6507ac1581d4311e6ca2176cf486e49641045e32adb35251b"
+      "size_bytes": 71419,
+      "sha256": "1db7eed59cfa95757e9ff7c675d412e74985539125a5001086a53b71f76ea809"
     },
     {
       "status": "M",
@@ -108,8 +114,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_m3_graph_test.cpp",
-      "size_bytes": 32841,
-      "sha256": "dd42a377ed04e33075597cf6a215e8baa9dc9c3ea626a3a73adc9bfb98d1766e"
+      "size_bytes": 34277,
+      "sha256": "9b1c14420871d6d48b5e5196c26fa36d2501419f4ad436f7ebc40a9800071936"
     },
     {
       "status": "??",

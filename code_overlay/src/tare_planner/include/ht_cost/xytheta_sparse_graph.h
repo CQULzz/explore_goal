@@ -564,56 +564,8 @@ XYThetaPlan planXYThetaToPose(Pose2 start,
     }
   }
 
-  struct Control {
-    double v;
-    double omega;
-    double duration;
-  };
-  const double forward_time = cfg.drive_step / cfg.forward_speed;
-  const double reverse_time = cfg.drive_step / cfg.reverse_speed;
-  std::vector<Control> controls;
-  for (size_t i = 0; i < turn_angles.size(); ++i) {
-    const double angle = turn_angles[i];
-    controls.push_back({0.0, cfg.max_yaw_rate, angle / cfg.max_yaw_rate});
-    controls.push_back({0.0, -cfg.max_yaw_rate, angle / cfg.max_yaw_rate});
-    if (i == 0) controls.push_back({cfg.forward_speed, 0.0, forward_time});
-    controls.push_back({cfg.forward_speed, angle / forward_time, forward_time});
-    controls.push_back({cfg.forward_speed, -angle / forward_time, forward_time});
-    if (i == 0) controls.push_back({-cfg.reverse_speed, 0.0, reverse_time});
-    controls.push_back({-cfg.reverse_speed, angle / reverse_time, reverse_time});
-    controls.push_back({-cfg.reverse_speed, -angle / reverse_time, reverse_time});
-  }
-
-  struct Key {
-    int x, y, h;
-    bool operator==(const Key& b) const { return x == b.x && y == b.y && h == b.h; }
-  };
-  struct Hash {
-    size_t operator()(Key k) const {
-      uint64_t z = (uint64_t(uint32_t(k.x)) * 0x9e3779b185ebca87ULL) ^
-                   (uint64_t(uint32_t(k.y)) * 0xc2b2ae3d27d4eb4fULL) ^ uint32_t(k.h);
-      return static_cast<size_t>(z ^ (z >> 32));
-    }
-  };
-  auto key = [&](Pose2 p) {
-    int h = static_cast<int>(std::llround(wrapYaw(p.yaw) / yaw_step));
-    h = (h % cfg.headings + cfg.headings) % cfg.headings;
-    return Key{
-        static_cast<int>(std::llround((p.x - start.x) / cfg.cell)),
-        static_cast<int>(std::llround((p.y - start.y) / cfg.cell)),
-        h};
-  };
-
-  struct State {
-    Pose2 pose;
-    std::vector<Pose2> edge;
-    int parent;
-    double g;
-  };
-  std::vector<State> states;
-  states.push_back({start, {}, -1, 0.0});
-  std::unordered_map<Key, double, Hash> best;
-  best.emplace(key(start), 0.0);
+  lattice_detail::Search search(start, cfg, turn_angles);
+  auto& states = search.states;
   using QueueItem = std::pair<double, int>;
   std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem>> open;
   auto heuristic = [&](Pose2 p) {
@@ -635,16 +587,17 @@ XYThetaPlan planXYThetaToPose(Pose2 start,
     }
     const int index = top.second;
     open.pop();
-    const State current = states[index];
-    if (current.g > best[key(current.pose)] + 1e-9) continue;
+    const Pose2 current_pose = states[index].pose;
+    const double current_g = states[index].g;
+    if (search.stale(current_pose, current_g)) continue;
     ++out.expanded;
 
-    if (std::hypot(goal.x - current.pose.x, goal.y - current.pose.y) <= cfg.goal_radius) {
+    if (std::hypot(goal.x - current_pose.x, goal.y - current_pose.y) <= cfg.goal_radius) {
       std::vector<Pose2> spin_poses;
       double spin_sec = 0.0;
-      if (tryCheckedSpinToCompatibleYaw(current.pose, compatible_yaws, yaw_tolerance,
+      if (tryCheckedSpinToCompatibleYaw(current_pose, compatible_yaws, yaw_tolerance,
                                         cfg.max_yaw_rate, valid, spin_poses, spin_sec)) {
-        const double total_cost = current.g + spin_sec;
+        const double total_cost = current_g + spin_sec;
         if (total_cost < best_goal_cost) {
           std::vector<int> chain;
           for (int i = index; i >= 0; i = states[i].parent) chain.push_back(i);
@@ -664,58 +617,10 @@ XYThetaPlan planXYThetaToPose(Pose2 start,
       }
     }
 
-    for (const auto& control : controls) {
-      if (std::abs(control.omega) > cfg.max_yaw_rate + 1e-9) continue;
-      const int n = std::max(2, static_cast<int>(std::ceil(std::max(
-                                    std::abs(control.v) * control.duration / 0.1,
-                                    std::abs(control.omega) * control.duration / 0.12))));
-      const double dt = control.duration / n;
-      Pose2 pose = current.pose;
-      std::vector<Pose2> samples;
-      samples.reserve(static_cast<size_t>(n));
-      bool feasible = true;
-      for (int i = 0; i < n; ++i) {
-        Pose2 next = pose;
-        const double dtheta = control.omega * dt;
-        if (std::abs(control.omega) < 1e-9) {
-          next.x += control.v * dt * std::cos(pose.yaw);
-          next.y += control.v * dt * std::sin(pose.yaw);
-        } else {
-          next.x += control.v / control.omega * (std::sin(pose.yaw + dtheta) - std::sin(pose.yaw));
-          next.y -= control.v / control.omega * (std::cos(pose.yaw + dtheta) - std::cos(pose.yaw));
-        }
-        next.yaw = wrapYaw(pose.yaw + dtheta);
-        if (std::hypot(next.x - start.x, next.y - start.y) > cfg.max_radius) {
-          feasible = false;
-          break;
-        }
-        samples.push_back(next);
-        pose = next;
-      }
-      if (!feasible) continue;
-      const Key next_key = key(pose);
-      const double cost = control.duration * (control.v < 0.0 ? 1.15 : 1.0);
-      const double candidate = current.g + cost;
-      if (candidate >= best_goal_cost - 1e-9) continue;
-      auto old = best.find(next_key);
-      if (old != best.end() && candidate >= old->second - 1e-9) {
-        ++out.dominated_edges_pruned;
-        continue;
-      }
-      Pose2 previous = current.pose;
-      for (const auto& sample : samples) {
-        if (!valid(previous, sample, control.v)) {
-          feasible = false;
-          break;
-        }
-        previous = sample;
-      }
-      if (!feasible) continue;
-      best[next_key] = candidate;
-      const int next_index = static_cast<int>(states.size());
-      states.push_back({pose, std::move(samples), index, candidate});
-      open.emplace(candidate + heuristic(pose), next_index);
-    }
+    search.expand(index, best_goal_cost, out, valid,
+                  [&](Pose2 pose, double candidate, int next) {
+                    open.emplace(candidate + heuristic(pose), next);
+                  });
   }
 
   if (std::isfinite(best_goal_cost)) {

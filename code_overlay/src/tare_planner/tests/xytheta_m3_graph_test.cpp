@@ -645,6 +645,38 @@ void testStartupPriorAnchorRuleAndDynamicRevalidation() {
   check(glob_split.verified_history_hops == 1 && glob_split.failure_reason == "HISTORY_HOP_1_BROKEN");
 }
 
+void testLatticeStorageAndExactYaw() {
+  XYThetaConfig cfg;
+  cfg.max_search_seconds = 2;
+  cfg.turn_angles = {kPi / 8, kPi / 4};
+  cfg.max_expansions = 600;
+  for (double yaw : {0., -0., kPi, -kPi + 1e-14, .318}) {
+    const Pose2 start{-.7, .12, yaw};
+    for (bool returning : {false, true}) {
+      std::vector<double> yaws;
+      if (returning) yaws.push_back(yaw - .41);
+      std::vector<double> dense, sparse;
+      auto run = [&](double radius, std::vector<double>& log) {
+        cfg.max_radius = radius;
+        return sparse_detail::planXYThetaToPose(start, {.62, .94, 0}, yaws, .31, .15, cfg,
+            [&](Pose2 p, Pose2 q, double v) {
+              log.insert(log.end(), {p.x, p.y, p.yaw, q.x, q.y, q.yaw, v});
+              return true;
+            });
+      };
+      // Both radii exceed the explored region. The larger one forces sparse costs.
+      const auto a = run(10., dense);
+      const auto b = run(1000., sparse);
+      check(dense.size() > 7 && dense.size() == sparse.size() &&
+            std::memcmp(dense.data(), sparse.data(), dense.size() * sizeof(double)) == 0,
+            "same continuous samples, controls and callback order");
+      check(a.termination == b.termination && a.expanded == b.expanded &&
+            a.dominated_edges_pruned == b.dominated_edges_pruned && a.seconds == b.seconds,
+            "same search for dense and sparse costs");
+    }
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -654,6 +686,7 @@ int main(int argc, char** argv) {
       json_dump_path = argv[i + 1];
     }
   }
+  testLatticeStorageAndExactYaw();
   testGullyBendAndVerifiedDetour(json_dump_path);
   testReturnHeadingContinuityAndReturnModes();
   testStartupPriorAnchorRuleAndDynamicRevalidation();

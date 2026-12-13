@@ -173,6 +173,299 @@ index 0013272..6da0881 100755
    uint64_t received_maps_=0, accepted_maps_=0, rejected_maps_=0;
    double last_callback_source_age_s_=0, last_decode_s_=0;
    double latest_committed_at_s_=-1, cycle_selected_at_s_=-1;
+diff --git a/src/tare_planner/include/ht_cost/xytheta_planner.h b/src/tare_planner/include/ht_cost/xytheta_planner.h
+index 75d9b63..5d6ad5d 100644
+--- a/src/tare_planner/include/ht_cost/xytheta_planner.h
++++ b/src/tare_planner/include/ht_cost/xytheta_planner.h
+@@ -2,6 +2,7 @@
+
+ #include "ht_cost/ht_cost_core.h"
+ #include <chrono>
++#include <cstring>
+ #include <cstdint>
+ #include <limits>
+ #include <queue>
+@@ -90,6 +91,162 @@ struct XYThetaConfig {
+   bool try_direct_connection=false;
+ };
+
++namespace lattice_detail {
++
++// The index is used only for the original best-g comparison. Continuous
++// poses, including intermediate yaw, are never snapped to a bin.
++class Search {
++  struct Key {
++    int x, y, h;
++    bool operator==(Key k) const { return x == k.x && y == k.y && h == k.h; }
++  };
++  struct Hash {
++    size_t operator()(Key k) const {
++      return uint32_t(k.x) * 0x9e3779b1u ^ uint32_t(k.y) * 0xc2b2ae3du ^ uint32_t(k.h);
++    }
++  };
++  struct Control {
++    double v, omega, dt, cost;
++    size_t offset, n;
++  };
++  // One increment per integration step, never a summed displacement.
++  struct Step { double dx, dy, yaw; int heading; };
++  const XYThetaConfig& cfg_;
++  const Pose2 start_;
++  const double yaw_step_;
++  std::vector<Control> controls_;
++  std::vector<Pose2> samples_;
++  size_t stride_ = 0;
++  std::unordered_map<uint64_t, std::vector<Step>> tables_;
++  int radius_ = 0;
++  std::vector<double> dense_;
++  std::unordered_map<Key, double, Hash> sparse_;
++
++  int heading(double yaw) const {
++    const int h = static_cast<int>(std::llround(wrapYaw(yaw) / yaw_step_));
++    return (h % cfg_.headings + cfg_.headings) % cfg_.headings;
++  }
++  Key key(Pose2 pose, int h) const {
++    return {int(std::llround((pose.x - start_.x) / cfg_.cell)),
++            int(std::llround((pose.y - start_.y) / cfg_.cell)), h};
++  }
++  double& cost(Key k) {
++    if (!dense_.empty() && k.x >= -radius_ && k.x <= radius_ &&
++        k.y >= -radius_ && k.y <= radius_) {
++      const size_t cell = size_t(k.x + radius_) * (2 * radius_ + 1) + k.y + radius_;
++      return dense_[cell * cfg_.headings + k.h];
++    }
++    return sparse_.try_emplace(k, std::numeric_limits<double>::infinity()).first->second;
++  }
++
++  const std::vector<Step>& increments(double initial) {
++    uint64_t bits;
++    static_assert(sizeof(bits) == sizeof(initial), "64-bit double required");
++    std::memcpy(&bits, &initial, sizeof(bits));
++    auto it = tables_.find(bits);
++    if (it != tables_.end()) return it->second;
++    // Limit memory for unusual configurations with many distinct angles.
++    if ((tables_.size() + 1) * stride_ > 65536) tables_.clear();
++    auto& steps = tables_[bits];
++    steps.reserve(stride_);
++    for (const auto& c : controls_) {
++      double yaw = initial;
++      const double dtheta = c.omega * c.dt;
++      for (size_t i = 0; i < c.n; ++i) {
++        double dx, dy;
++        if (std::abs(c.omega) < 1e-9) {
++          dx = c.v * c.dt * std::cos(yaw);
++          dy = c.v * c.dt * std::sin(yaw);
++        } else {
++          dx = c.v / c.omega * (std::sin(yaw + dtheta) - std::sin(yaw));
++          dy = -c.v / c.omega * (std::cos(yaw + dtheta) - std::cos(yaw));
++        }
++        yaw = wrapYaw(yaw + dtheta);
++        steps.push_back({dx, dy, yaw, i + 1 == c.n ? heading(yaw) : 0});
++      }
++    }
++    return steps;
++  }
++
++ public:
++  struct State { Pose2 pose; std::vector<Pose2> edge; int parent; double g; };
++  std::vector<State> states;
++
++  Search(Pose2 start, const XYThetaConfig& cfg, const std::vector<double>& angles)
++      : cfg_(cfg), start_(start), yaw_step_(2 * kPi / cfg.headings) {
++    auto add = [&](double v, double omega, double duration) {
++      if (std::abs(omega) > cfg.max_yaw_rate + 1e-9) return;
++      const auto n = size_t(std::max(2., std::ceil(std::max(
++          std::abs(v) * duration / 0.1, std::abs(omega) * duration / 0.12))));
++      controls_.push_back({v, omega, duration / n, duration * (v < 0 ? 1.15 : 1.), stride_, n});
++      stride_ += n;
++      if (n > samples_.size()) samples_.resize(n);
++    };
++    const double forward = cfg.drive_step / cfg.forward_speed;
++    const double reverse = cfg.drive_step / cfg.reverse_speed;
++    for (size_t i = 0; i < angles.size(); ++i) {
++      const double a = angles[i];
++      add(0, cfg.max_yaw_rate, a / cfg.max_yaw_rate);
++      add(0, -cfg.max_yaw_rate, a / cfg.max_yaw_rate);
++      if (!i) add(cfg.forward_speed, 0, forward);
++      add(cfg.forward_speed, a / forward, forward);
++      add(cfg.forward_speed, -a / forward, forward);
++      if (!i) add(-cfg.reverse_speed, 0, reverse);
++      add(-cfg.reverse_speed, a / reverse, reverse);
++      add(-cfg.reverse_speed, -a / reverse, reverse);
++    }
++    const double r = std::ceil(cfg.max_radius / cfg.cell);
++    const double count = (2 * r + 1) * (2 * r + 1) * cfg.headings;
++    if (count <= 262144) {
++      radius_ = int(r);
++      dense_.assign(size_t(count), std::numeric_limits<double>::infinity());
++    }
++    cost(key(start, heading(start.yaw))) = 0;
++    states.push_back({start, {}, -1, 0});
++  }
++
++  bool stale(Pose2 pose, double g) { return g > cost(key(pose, heading(pose.yaw))) + 1e-9; }
++
++  template<class Valid, class Enqueue>
++  void expand(int index, double goal_cost, XYThetaPlan& out, Valid& valid, Enqueue enqueue) {
++    // Copy just these scalars. Appending states may reallocate the vector.
++    const Pose2 current = states[index].pose;
++    const double g = states[index].g;
++    const auto& steps = increments(current.yaw);
++    for (const auto& c : controls_) {
++      const double candidate = g + c.cost;
++      if (candidate >= goal_cost - 1e-9) continue;
++      Pose2 pose = current;
++      bool feasible = true;
++      for (size_t i = 0; i < c.n; ++i) {
++        const auto& step = steps[c.offset + i];
++        pose = {pose.x + step.dx, pose.y + step.dy, step.yaw};
++        const double x = pose.x - start_.x, y = pose.y - start_.y;
++        // Clearly interior samples need no square root. At the boundary
++        // use the original hypot comparison, including exact equality.
++        if (x*x + y*y >= cfg_.max_radius * cfg_.max_radius * (1. - 1e-12) &&
++            std::hypot(x, y) > cfg_.max_radius) { feasible = false; break; }
++        samples_[i] = pose;
++      }
++      if (!feasible) continue;
++      double& best = cost(key(pose, steps[c.offset + c.n - 1].heading));
++      if (candidate >= best - 1e-9) { ++out.dominated_edges_pruned; continue; }
++      Pose2 previous = current;
++      for (size_t i = 0; i < c.n; ++i) {
++        if (!valid(previous, samples_[i], c.v)) { feasible = false; break; }
++        previous = samples_[i];
++      }
++      if (!feasible) continue;
++      best = candidate;
++      const int next = static_cast<int>(states.size());
++      states.push_back({pose, {samples_.begin(), samples_.begin() + c.n}, index, candidate});
++      enqueue(pose, candidate, next);
++    }
++  }
++};
++
++}  // namespace lattice_detail
++
+ // Hybrid A*: the key is discrete (x,y,theta), while each stored state and
+ // primitive trajectory remain continuous. Constant(v,omega), including v=0
+ // spin, is differential-drive kinematics; acceleration transitions are not
+@@ -166,38 +323,8 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
+       if (timed_out) {out.termination=XYThetaTermination::TIME_LIMIT;return out;}
+     }
+   }
+-  struct Control {double v,omega,duration;};
+-  const double forward_time=cfg.drive_step/cfg.forward_speed;
+-  const double reverse_time=cfg.drive_step/cfg.reverse_speed;
+-  std::vector<Control> controls;
+-  for (size_t i=0;i<turn_angles.size();++i) {
+-    const double angle=turn_angles[i];
+-    controls.push_back({0,cfg.max_yaw_rate,angle/cfg.max_yaw_rate});
+-    controls.push_back({0,-cfg.max_yaw_rate,angle/cfg.max_yaw_rate});
+-    if (i==0) controls.push_back({cfg.forward_speed,0,forward_time});
+-    controls.push_back({cfg.forward_speed,angle/forward_time,forward_time});
+-    controls.push_back({cfg.forward_speed,-angle/forward_time,forward_time});
+-    if (i==0) controls.push_back({-cfg.reverse_speed,0,reverse_time});
+-    controls.push_back({-cfg.reverse_speed,angle/reverse_time,reverse_time});
+-    controls.push_back({-cfg.reverse_speed,-angle/reverse_time,reverse_time});
+-  }
+-  struct Key { int x,y,h; bool operator==(const Key& b) const {return x==b.x&&y==b.y&&h==b.h;} };
+-  struct Hash { size_t operator()(Key k) const {
+-    uint64_t z=(uint64_t(uint32_t(k.x))*0x9e3779b185ebca87ULL) ^
+-               (uint64_t(uint32_t(k.y))*0xc2b2ae3d27d4eb4fULL) ^ uint32_t(k.h);
+-    return static_cast<size_t>(z^(z>>32));
+-  }};
+-  auto key=[&](Pose2 p) {
+-    int h=static_cast<int>(std::llround(wrapYaw(p.yaw)/yaw_step));
+-    h=(h%cfg.headings+cfg.headings)%cfg.headings;
+-    return Key{static_cast<int>(std::llround((p.x-start.x)/cfg.cell)),
+-               static_cast<int>(std::llround((p.y-start.y)/cfg.cell)),h};
+-  };
+-  struct State {Pose2 pose;std::vector<Pose2> edge;int parent;double g;};
+-  std::vector<State> states;
+-  states.push_back({start,{},-1,0});
+-  std::unordered_map<Key,double,Hash> best;
+-  best.emplace(key(start),0);
++  lattice_detail::Search search(start, cfg, turn_angles);
++  auto& states = search.states;
+   using QueueItem=std::pair<double,int>;
+   std::priority_queue<QueueItem,std::vector<QueueItem>,std::greater<QueueItem>> open;
+   auto heuristic=[&](Pose2 p) {return std::hypot(goal.x-p.x,goal.y-p.y)/cfg.forward_speed;};
+@@ -207,67 +334,23 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
+       out.termination=XYThetaTermination::TIME_LIMIT;break;
+     }
+     const int index=open.top().second;open.pop();
+-    const State current=states[index];
+-    if (current.g>best[key(current.pose)]+1e-9) continue;
++    const Pose2 current_pose = states[index].pose;
++    const double current_g = states[index].g;
++    if (search.stale(current_pose, current_g)) continue;
+     ++out.expanded;
+-    if (std::hypot(goal.x-current.pose.x,goal.y-current.pose.y)<=cfg.goal_radius) {
++    if (std::hypot(goal.x-current_pose.x,goal.y-current_pose.y)<=cfg.goal_radius) {
+       std::vector<int> chain;
+       for (int i=index;i>=0;i=states[i].parent) chain.push_back(i);
+       std::reverse(chain.begin(),chain.end());
+       out.poses.push_back(start);
+       for (size_t i=1;i<chain.size();++i)
+         out.poses.insert(out.poses.end(),states[chain[i]].edge.begin(),states[chain[i]].edge.end());
+-      out.seconds=current.g;out.reached=true;out.termination=XYThetaTermination::REACHED;return out;
+-    }
+-    for (const auto& control:controls) {
+-      if (std::abs(control.omega)>cfg.max_yaw_rate+1e-9) continue;
+-      const int n=std::max(2,static_cast<int>(std::ceil(std::max(
+-        std::abs(control.v)*control.duration/0.1,std::abs(control.omega)*control.duration/0.12))));
+-      const double dt=control.duration/n;
+-      Pose2 pose=current.pose;
+-      std::vector<Pose2> samples;samples.reserve(n);
+-      bool feasible=true;
+-      for (int i=0;i<n;++i) {
+-        Pose2 next=pose;
+-        const double dtheta=control.omega*dt;
+-        if (std::abs(control.omega)<1e-9) {
+-          next.x+=control.v*dt*std::cos(pose.yaw);
+-          next.y+=control.v*dt*std::sin(pose.yaw);
+-        } else {
+-          next.x+=control.v/control.omega*(std::sin(pose.yaw+dtheta)-std::sin(pose.yaw));
+-          next.y-=control.v/control.omega*(std::cos(pose.yaw+dtheta)-std::cos(pose.yaw));
+-        }
+-        next.yaw=wrapYaw(pose.yaw+dtheta);
+-        if (std::hypot(next.x-start.x,next.y-start.y)>cfg.max_radius) {feasible=false;break;}
+-        samples.push_back(next);pose=next;
+-      }
+-      if (!feasible) continue;
+-      const Key next_key=key(pose);
+-      // Reversal is physically possible but slower and more likely to cause
+-      // gear oscillation. This penalty acts on maneuver time, never HT risk.
+-      const double cost=control.duration*(control.v<0?1.15:1.0);
+-      const double candidate=current.g+cost;
+-      auto old=best.find(next_key);
+-      // This edge was already discarded by the original search if its
+-      // endpoint key had an equal or cheaper route. Make that same decision
+-      // before the costly HT/geometry oracle. No quantization, cost or key
+-      // changes: every edge that can enter the search is still sampled and
+-      // hard-checked in its original order. Valid must be a query, not a map
+-      // update or other side effect on which future decisions depend.
+-      if (old!=best.end() && candidate>=old->second-1e-9) {
+-        ++out.dominated_edges_pruned;continue;
+-      }
+-      Pose2 previous=current.pose;
+-      for (const auto& sample:samples) {
+-        if (!valid(previous,sample,control.v)) {feasible=false;break;}
+-        previous=sample;
+-      }
+-      if (!feasible) continue;
+-      best[next_key]=candidate;
+-      const int next_index=static_cast<int>(states.size());
+-      states.push_back({pose,std::move(samples),index,candidate});
+-      open.emplace(candidate+heuristic(pose),next_index);
++      out.seconds=current_g;out.reached=true;out.termination=XYThetaTermination::REACHED;return out;
+     }
++    search.expand(index, std::numeric_limits<double>::infinity(), out, valid,
++                  [&](Pose2 pose, double candidate, int next) {
++                    open.emplace(candidate + heuristic(pose), next);
++                  });
+   }
+   if (out.termination!=XYThetaTermination::TIME_LIMIT && !open.empty() && out.expanded>=cfg.max_expansions)
+     out.termination=XYThetaTermination::EXPANSION_LIMIT;
 diff --git a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h b/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
 index b028699..634dcc2 100644
 --- a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
