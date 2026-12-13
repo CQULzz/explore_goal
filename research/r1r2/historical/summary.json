@@ -1,0 +1,36 @@
+{
+  "source": "O5 Tunnel full",
+  "duration_s": 600.0132,
+  "selection_rows": 597,
+  "after_stop_excluded": 1,
+  "reasons": {
+    "SELECTED_SUPPLEMENT_OBSERVATION": 12,
+    "SELECTED_ORDINARY_EXPLORATION": 378,
+    "SELECTED_BY_HYSTERESIS_COMMITMENT": 45,
+    "XYTHETA_SEARCH_TIMEOUT": 136,
+    "SELECTED_TARE_NAVIGATION": 26
+  },
+  "kinds": {
+    "SUPPLEMENT_VIEWPOINT": 14,
+    "ORDINARY_VIEWPOINT": 421,
+    "NONE": 136,
+    "TARE_NAVIGATION": 26
+  },
+  "supplement_rows": 14,
+  "supplement_hysteresis": 2,
+  "supplement_verified_with_prefix": 14,
+  "consecutive_same_xy_segments": 10,
+  "consecutive_any_supplement_runs": 9,
+  "segments_with_goal_reached": 1,
+  "proximity_counts": {
+    "model_active_within_035": 1,
+    "model_10s_within_035": 4,
+    "odom_active_within_035": 1,
+    "odom_10s_within_035": 4
+  },
+  "source_sha256": {
+    "diagnostic.console.log": "1a21a1be6c121de273ddde412b694b2800f8e6d287dc574c2025e5eb6730b792",
+    "run.jsonl": "13dfbb2404387aca05137e42eab010a09fe5b01d19c7990f183fbb2b353e3c1f",
+    "events.jsonl": "dfd0ef9c5a0b5f22c14dee5a67a081e14a26c8cc4140f9be3448ad46e2b7b6d1"
+  }
+}

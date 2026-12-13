@@ -1,0 +1,367 @@
+{
+  "tunnel": {
+    "all_log_records": 157,
+    "frames": 157,
+    "reasons": {
+      "SELECTED_ORDINARY_EXPLORATION": 9,
+      "SELECTED_BY_HYSTERESIS_COMMITMENT": 8,
+      "XYTHETA_SEARCH_TIMEOUT": 134,
+      "SELECTED_TARE_NAVIGATION": 6
+    },
+    "kinds": {
+      "ORDINARY_VIEWPOINT": 12,
+      "SUPPLEMENT_VIEWPOINT": 5,
+      "NONE": 134,
+      "TARE_NAVIGATION": 6
+    },
+    "supplement_contiguous_runs": [
+      5
+    ],
+    "supplement_sites_1m": 1,
+    "longest_timeout_run": 128,
+    "repeated_xy_1cm": 138,
+    "m3_inputs": 1256,
+    "m3_timeouts": 155,
+    "m3_return_filtered": 134,
+    "m3_roundtrips": 1058,
+    "eligible": 74,
+    "k_evaluated": 9,
+    "k_positive": 6,
+    "m3_frames_with_timeout": 144,
+    "eligible_frames": 17,
+    "eligible_competitive_frames": 17,
+    "k_sites_1m": 2,
+    "positive_k_sites_1m": 1,
+    "8000": {
+      "K_frames": 9,
+      "competitive": 9,
+      "K_frames_with_full_new_Q": 9,
+      "positive_motion_frames": 9,
+      "positive_competitive": 9,
+      "contrast_frames": 8,
+      "positive_contrast_frames": 8,
+      "motion_count": 36,
+      "synthetic_count": 12,
+      "visible_zero": 14,
+      "visible_full": 22,
+      "visible_partial": 0,
+      "zero_by_missing_origin": 14,
+      "zero_after_ray_test": 0,
+      "wait_partial_frames": [],
+      "base_timeouts": 4,
+      "full_timeouts": 5,
+      "timeout_frames": [
+        2,
+        5,
+        7,
+        8,
+        10
+      ],
+      "ratio_subset_score_differences": 0,
+      "ratio_subset_top_changes": [],
+      "max_base_changes": [],
+      "max_full_changes": [],
+      "max_partial_Q_changes": [],
+      "max_N_changes": 0,
+      "max_subset_top_changes": [],
+      "direct_to_subset_changes": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "direct_no_target": [
+        7
+      ],
+      "logged_raw_to_subset_changes": [],
+      "logged_raw_to_committed_changes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        10
+      ],
+      "online_to_probe_base_changes": []
+    },
+    "50000": {
+      "K_frames": 9,
+      "competitive": 9,
+      "K_frames_with_full_new_Q": 9,
+      "positive_motion_frames": 9,
+      "positive_competitive": 9,
+      "contrast_frames": 8,
+      "positive_contrast_frames": 8,
+      "motion_count": 36,
+      "synthetic_count": 12,
+      "visible_zero": 14,
+      "visible_full": 22,
+      "visible_partial": 0,
+      "zero_by_missing_origin": 14,
+      "zero_after_ray_test": 0,
+      "wait_partial_frames": [],
+      "base_timeouts": 0,
+      "full_timeouts": 0,
+      "timeout_frames": [],
+      "ratio_subset_score_differences": 0,
+      "ratio_subset_top_changes": [],
+      "max_base_changes": [],
+      "max_full_changes": [],
+      "max_partial_Q_changes": [],
+      "max_N_changes": 0,
+      "max_subset_top_changes": [],
+      "direct_to_subset_changes": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "direct_no_target": [
+        7
+      ],
+      "logged_raw_to_subset_changes": [],
+      "logged_raw_to_committed_changes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        10
+      ],
+      "online_to_probe_base_changes": []
+    },
+    "base_Q_changed_8000_to_50000": [],
+    "full_new_Q_changed_8000_to_50000": [],
+    "subset_top_changed_8000_to_50000": []
+  },
+  "indoor": {
+    "all_log_records": 110,
+    "frames": 109,
+    "reasons": {
+      "SELECTED_ORDINARY_EXPLORATION": 99,
+      "XYTHETA_SEARCH_TIMEOUT": 2,
+      "SELECTED_BY_HYSTERESIS_COMMITMENT": 8
+    },
+    "kinds": {
+      "ORDINARY_VIEWPOINT": 107,
+      "NONE": 2
+    },
+    "supplement_contiguous_runs": [],
+    "supplement_sites_1m": 0,
+    "longest_timeout_run": 1,
+    "repeated_xy_1cm": 11,
+    "m3_inputs": 872,
+    "m3_timeouts": 486,
+    "m3_return_filtered": 33,
+    "m3_roundtrips": 343,
+    "eligible": 336,
+    "k_evaluated": 12,
+    "k_positive": 0,
+    "m3_frames_with_timeout": 108,
+    "eligible_frames": 107,
+    "eligible_competitive_frames": 102,
+    "k_sites_1m": 6,
+    "positive_k_sites_1m": 0,
+    "8000": {
+      "K_frames": 12,
+      "competitive": 10,
+      "K_frames_with_full_new_Q": 9,
+      "positive_motion_frames": 9,
+      "positive_competitive": 7,
+      "contrast_frames": 4,
+      "positive_contrast_frames": 4,
+      "motion_count": 22,
+      "synthetic_count": 0,
+      "visible_zero": 8,
+      "visible_full": 14,
+      "visible_partial": 0,
+      "zero_by_missing_origin": 8,
+      "zero_after_ray_test": 0,
+      "wait_partial_frames": [
+        53,
+        60
+      ],
+      "base_timeouts": 32,
+      "full_timeouts": 38,
+      "timeout_frames": [
+        2,
+        52,
+        53,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        62,
+        63,
+        64
+      ],
+      "ratio_subset_score_differences": 0,
+      "ratio_subset_top_changes": [],
+      "max_base_changes": [],
+      "max_full_changes": [
+        55
+      ],
+      "max_partial_Q_changes": [
+        [
+          55,
+          4265
+        ]
+      ],
+      "max_N_changes": 0,
+      "max_subset_top_changes": [],
+      "direct_to_subset_changes": [
+        55,
+        64
+      ],
+      "direct_no_target": [],
+      "logged_raw_to_subset_changes": [
+        55,
+        64
+      ],
+      "logged_raw_to_committed_changes": [
+        60
+      ],
+      "online_to_probe_base_changes": [
+        52
+      ]
+    },
+    "50000": {
+      "K_frames": 12,
+      "competitive": 10,
+      "K_frames_with_full_new_Q": 9,
+      "positive_motion_frames": 9,
+      "positive_competitive": 7,
+      "contrast_frames": 4,
+      "positive_contrast_frames": 4,
+      "motion_count": 22,
+      "synthetic_count": 0,
+      "visible_zero": 8,
+      "visible_full": 14,
+      "visible_partial": 0,
+      "zero_by_missing_origin": 8,
+      "zero_after_ray_test": 0,
+      "wait_partial_frames": [
+        53,
+        60
+      ],
+      "base_timeouts": 0,
+      "full_timeouts": 0,
+      "timeout_frames": [],
+      "ratio_subset_score_differences": 0,
+      "ratio_subset_top_changes": [],
+      "max_base_changes": [],
+      "max_full_changes": [
+        55
+      ],
+      "max_partial_Q_changes": [
+        [
+          55,
+          4265
+        ]
+      ],
+      "max_N_changes": 0,
+      "max_subset_top_changes": [],
+      "direct_to_subset_changes": [
+        55,
+        64
+      ],
+      "direct_no_target": [],
+      "logged_raw_to_subset_changes": [
+        55,
+        64
+      ],
+      "logged_raw_to_committed_changes": [
+        60
+      ],
+      "online_to_probe_base_changes": [
+        52
+      ]
+    },
+    "base_Q_changed_8000_to_50000": [],
+    "full_new_Q_changed_8000_to_50000": [],
+    "subset_top_changed_8000_to_50000": []
+  },
+  "floor_sensitivity": {
+    "unmeasured_origins": 22,
+    "estimated": 20,
+    "became_fully_visible": 18,
+    "still_zero": 2,
+    "comparable_competitive_frames": 18,
+    "excluded": [
+      [
+        "tunnel",
+        8
+      ]
+    ],
+    "changed_top_scene_frame_old_new": [
+      [
+        "tunnel",
+        1,
+        1121,
+        1072
+      ],
+      [
+        "tunnel",
+        2,
+        1121,
+        1072
+      ],
+      [
+        "tunnel",
+        10,
+        1265,
+        1316
+      ],
+      [
+        "indoor",
+        52,
+        6455,
+        6454
+      ],
+      [
+        "indoor",
+        55,
+        4265,
+        4365
+      ],
+      [
+        "indoor",
+        64,
+        5446,
+        5543
+      ]
+    ]
+  },
+  "O5": {
+    "frames": 597,
+    "reasons": {
+      "SELECTED_SUPPLEMENT_OBSERVATION": 12,
+      "SELECTED_ORDINARY_EXPLORATION": 378,
+      "SELECTED_BY_HYSTERESIS_COMMITMENT": 45,
+      "XYTHETA_SEARCH_TIMEOUT": 136,
+      "SELECTED_TARE_NAVIGATION": 26
+    },
+    "kinds": {
+      "SUPPLEMENT_VIEWPOINT": 14,
+      "ORDINARY_VIEWPOINT": 421,
+      "NONE": 136,
+      "TARE_NAVIGATION": 26
+    },
+    "supplement_contiguous_runs": [
+      1,
+      6,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "supplement_sites_1m": 7,
+    "longest_timeout_run": 131,
+    "repeated_xy_1cm": 149
+  }
+}
