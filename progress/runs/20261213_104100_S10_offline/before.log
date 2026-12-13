@@ -1,0 +1,13 @@
+F
+======================================================================
+FAIL: test_single_message_and_one_byte_bag_rejected (test_experiment.PackageTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<tree>/tools/xytheta_experiments/test_experiment.py", line 152, in test_single_message_and_one_byte_bag_rejected
+    with self.assertRaises(RuntimeError):
+AssertionError: RuntimeError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

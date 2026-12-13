@@ -1,4 +1,5 @@
 """Explicit opt-in adapter for the pinned Jazzy CMU/Gazebo trial harness."""
+import csv
 import hashlib
 import json
 import math
@@ -27,6 +28,9 @@ def digest(path):
 
 
 def frozen_inputs(folder, rows):
+    # Fail before launch if the evidence reader is unavailable.
+    from mcap.reader import NonSeekingReader  # noqa: F401
+    import yaml  # noqa: F401
     if not (ROOT / ".git").is_file():
         raise RuntimeError("Require a linked simulation development worktree")
     gitdir = (ROOT / (ROOT / ".git").read_text().strip().removeprefix("gitdir: ")).resolve()
@@ -65,24 +69,130 @@ def frozen_inputs(folder, rows):
     return hashes
 
 
+# Minimum average Hz and maximum silence, including both window edges.
+# Scan evidence is relayed at 1 Hz, while PairedProbe sees original scans.
+STREAMS = {
+    "odom_count": ("/state_estimation", 25., 2.),
+    "registered_scans": ("/endurance/registered_scan", 2., 3.),
+    "ht_map_count": ("/ht_traversability/global_local", 1., 5.),
+    "planner_runtime_count": ("/runtime", .25, 10.),
+}
+PROCESSES = {"record", "health", "sim", "elevation", "ht_bridge", "xytheta_follower", "probe", "tare"}
+
+
+def check_shutdown(audit):
+    if not audit or audit[-1].get("remaining_live_descendants") != []:
+        raise RuntimeError("Incomplete shutdown")
+    stopped, interrupted = set(), set()
+    for event in audit[:-1]:
+        name, pid = event.get("label"), event.get("pid")
+        if name not in PROCESSES or type(pid) is not int or pid <= 0:
+            raise RuntimeError("Invalid shutdown entry")
+        if "signal" in event:
+            if event["signal"] != "SIGINT":
+                raise RuntimeError("Forced shutdown")
+            interrupted.add((name, pid))
+            continue
+        code = event.get("returncode")
+        expected_interrupt = name != "probe" and (name, pid) in interrupted and code in (-2, 130)
+        if type(code) is not int or name in stopped or (code != 0 and not expected_interrupt):
+            raise RuntimeError(f"Abnormal shutdown of {name}: {code}")
+        stopped.add(name)
+    if stopped != PROCESSES:
+        raise RuntimeError("Missing process exit records")
+
+
+def check_stream(name, count, first, last, gap, elapsed, recorded=False):
+    _, rate, limit = STREAMS[name]
+    if recorded and name == "registered_scans":
+        rate = .5
+    if (type(count) is not int or count < rate * DURATION or
+            not all(isinstance(t, (int, float)) and math.isfinite(t) for t in (first, last, gap)) or
+            not 0 <= first < last <= elapsed or gap < 0 or
+            max(first, gap, elapsed - last) > limit or last - first > (count - 1) * gap + 1e-5):
+        raise RuntimeError(f"Incomplete input coverage: {name}")
+
+
+def read_metadata(bag):
+    import yaml
+    return yaml.safe_load((bag / "metadata.yaml").read_text())["rosbag2_bagfile_information"]
+
+
+def messages(path):
+    from mcap.reader import NonSeekingReader
+    with path.open("rb") as stream:
+        reader = NonSeekingReader(stream, validate_crcs=True)
+        for _, channel, message in reader.iter_messages(log_time_order=False):
+            if channel.message_encoding != "cdr" or len(message.data) <= 4:
+                raise RuntimeError("Invalid ROS MCAP payload")
+            yield channel.topic, message.log_time / 1e9
+
+
+def check_bag(bag, start, elapsed):
+    # Read every split and compressed chunk in file order, retaining only
+    # timestamps for the required streams. Ignore warmup and teardown traffic.
+    from collections import Counter
+    try:
+        meta = read_metadata(bag)
+        paths = meta["relative_file_paths"]
+        if (meta["storage_identifier"] != "mcap" or not paths or
+                sorted(paths) != sorted(p.name for p in bag.glob("*.mcap"))):
+            raise RuntimeError("Missing or unlisted MCAP splits")
+        counts = Counter()
+        stamps = {topic: [] for topic, _, _ in STREAMS.values()}
+        for filename in paths:
+            prior = sum(counts.values())
+            for topic, stamp in messages(bag / filename):
+                counts[topic] += 1
+                if topic in stamps and start <= stamp <= start + elapsed:
+                    stamps[topic].append(stamp - start)
+            if sum(counts.values()) == prior:
+                raise RuntimeError("Empty MCAP split")
+        expected = {t["topic_metadata"]["name"]: t["message_count"]
+                    for t in meta["topics_with_message_count"]}
+        if (sum(counts.values()) != meta["message_count"] or
+                counts != +Counter(expected) or not set(stamps) <= set(expected)):
+            raise RuntimeError("MCAP counts disagree with metadata")
+        for name, (topic, _, _) in STREAMS.items():
+            times = sorted(stamps[topic])
+            if len(times) < 2:
+                raise RuntimeError(f"Missing MCAP evidence for {topic}")
+            gap = max(b - a for a, b in zip(times, times[1:]))
+            check_stream(name, len(times), times[0], times[-1], gap, elapsed, recorded=True)
+    except Exception as error:
+        raise RuntimeError(f"Invalid MCAP evidence: {error}") from error
+
+
 def check_result(folder, row, summary, first_pose):
     current = folder / "current"
-    audit = json.loads((current / "shutdown.json").read_text())
-    if audit[-1].get("remaining_live_descendants") != [] or any(
-            a.get("signal") in {"SIGTERM", "SIGKILL"} for a in audit):
-        raise RuntimeError("Incomplete or forced shutdown")
-    if (summary["duration_s"] != DURATION or summary["sample_count"] < 1.7 * DURATION or
-            min(summary["odom_count"], summary["registered_scans"], summary["ht_map_count"],
-                summary["planner_runtime_count"]) <= 0):
+    check_shutdown(json.loads((current / "shutdown.json").read_text()))
+    elapsed = summary.get("elapsed_s", 0.)
+    start = summary.get("measurement_wall_start_s", 0.)
+    if (summary["duration_s"] != DURATION or not DURATION <= elapsed <= DURATION + 2. or
+            not math.isfinite(start) or start <= 0 or type(summary["sample_count"]) is not int or
+            summary["sample_count"] < 1.7 * DURATION):
         raise RuntimeError("Incomplete measurement or missing inputs")
+    origin = json.loads((current / "measurement_started.json").read_text())
+    if origin.get("wall_time") != start or origin.get("start_pose_xyyaw") != summary["start_pose_xyyaw"]:
+        raise RuntimeError("Mismatched measurement origin")
+    with (current / "timeseries.csv").open(newline="") as stream:
+        samples = [float(r["t_s"]) for r in csv.DictReader(stream)]
+    if (len(samples) != summary["sample_count"] or not 0 <= samples[0] <= 2. or
+            not 0 <= elapsed - samples[-1] <= 2. or
+            any(not 0 < b - a <= 2. for a, b in zip(samples, samples[1:]))):
+        raise RuntimeError("Incomplete sample timeline")
+    for name in STREAMS:
+        stat = summary.get("input_windows", {}).get(name, {})
+        check_stream(name, summary.get(name), stat.get("first_s"), stat.get("last_s"),
+                     stat.get("max_gap_s"), elapsed)
     pose = summary["start_pose_xyyaw"]
+    if len(pose) != 3 or len(first_pose) != 3:
+        raise RuntimeError("Missing start pose")
     dx, dy, yaw = (x - y for x, y in zip(pose, first_pose))
     if not (all(map(math.isfinite, pose)) and math.hypot(dx, dy) <= 0.10 and
             abs(math.atan2(math.sin(yaw), math.cos(yaw))) <= 0.05):
         raise RuntimeError("Unpaired start pose")
-    if not (folder / "evidence_bag/metadata.yaml").is_file() or not any(
-            p.stat().st_size for p in (folder / "evidence_bag").glob("*.mcap")):
-        raise RuntimeError("Missing bag evidence")
+    check_bag(folder / "evidence_bag", start, elapsed)
     log = (current / "tare.log").read_text(errors="replace")
     strategy = ARMS[row["arm"]]
     selections = [line for line in log.splitlines() if "XYTHETA_SELECTION " in line]

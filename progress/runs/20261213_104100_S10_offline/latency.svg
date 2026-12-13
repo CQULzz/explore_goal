@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 524" width="1100" height="524" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title>离线选点耗时分布（毫秒）</title>
+<rect width="100%" height="100%" fill="#fafcfd"/>
+<rect width="8" height="96" fill="#087b74"/>
+<text x="32" y="42" font-size="28" fill="#163047" text-anchor="start" font-weight="700">离线选点耗时分布（毫秒）</text>
+<text x="33" y="76" font-size="16" fill="#53697b" text-anchor="start" font-weight="400">包括正式路网、收益估计与选点，不计入编译、读图、额外复核或文件写入</text>
+<path d="M180.0 133V457" stroke="#d8e2e9" stroke-dasharray="4 3"/>
+<text x="180.0" y="122" font-size="15" fill="#52677a" text-anchor="middle" font-weight="400">0</text>
+<path d="M247.62 133V457" stroke="#d8e2e9" stroke-dasharray="4 3"/>
+<text x="247.62" y="122" font-size="15" fill="#52677a" text-anchor="middle" font-weight="400">1</text>
+<path d="M413.93 133V457" stroke="#d8e2e9" stroke-dasharray="4 3"/>
+<text x="413.93" y="122" font-size="15" fill="#52677a" text-anchor="middle" font-weight="400">10</text>
+<path d="M630.24 133V457" stroke="#d8e2e9" stroke-dasharray="4 3"/>
+<text x="630.24" y="122" font-size="15" fill="#52677a" text-anchor="middle" font-weight="400">100</text>
+<path d="M751.76 133V457" stroke="#a43f18" stroke-dasharray="4 3"/>
+<text x="751.76" y="122" font-size="15" fill="#a43f18" text-anchor="middle" font-weight="400">350</text>
+<path d="M854.0 133V457" stroke="#d8e2e9" stroke-dasharray="4 3"/>
+<text x="854.0" y="122" font-size="15" fill="#52677a" text-anchor="middle" font-weight="400">1000</text>
+<text x="931" y="122" font-size="15" fill="#163047" text-anchor="middle" font-weight="400">中位数</text>
+<text x="1034" y="122" font-size="15" fill="#163047" text-anchor="middle" font-weight="400">最大值</text>
+<text x="32" y="172" font-size="17" fill="#163047" text-anchor="start" font-weight="600">仅去程</text>
+<path d="M180 166H854" stroke="#c9d6df"/>
+<text x="931" y="172" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">11.4</text>
+<text x="1034" y="172" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">593.0</text>
+<circle cx="428.37" cy="152" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 尚未观测  11.755 ms</title></circle>
+<circle cx="469.12" cy="159" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 确认可通  18.368 ms</title></circle>
+<circle cx="433.96" cy="166" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 尚未观测  12.506 ms</title></circle>
+<circle cx="351.42" cy="173" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 确认断坎  4.796 ms</title></circle>
+<circle cx="424.92" cy="180" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 补扫前  11.312 ms</title></circle>
+<circle cx="426.02" cy="152" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 无新增证据  11.451 ms</title></circle>
+<circle cx="433.45" cy="159" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 正常朝向  12.436 ms</title></circle>
+<circle cx="803.09" cy="166" r="4.4" fill="#b74419" fill-opacity=".78"><title>转向受阻 / 东北向低分  593.014 ms</title></circle>
+<circle cx="578.29" cy="173" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 出现绕路  58.300 ms</title></circle>
+<circle cx="193.22" cy="180" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 同向衔接  0.145 ms</title></circle>
+<circle cx="406.92" cy="152" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 反向衔接  9.237 ms</title></circle>
+<circle cx="198.23" cy="159" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 原退路可用  0.205 ms</title></circle>
+<circle cx="469.89" cy="166" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 新增孤障  18.521 ms</title></circle>
+<circle cx="198.52" cy="173" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 原退路可用  0.209 ms</title></circle>
+<circle cx="221.26" cy="180" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 退路封闭  0.526 ms</title></circle>
+<circle cx="211.48" cy="152" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 有候选  0.381 ms</title></circle>
+<circle cx="180.08" cy="159" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 清空候选  0.001 ms</title></circle>
+<circle cx="509.24" cy="166" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 正常预算  28.220 ms</title></circle>
+<circle cx="192.75" cy="173" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 限两次扩展  0.140 ms</title></circle>
+<circle cx="439.37" cy="180" r="4.4" fill="#087b74" fill-opacity=".78"><title>历史快照 / 混合转向停车  13.277 ms</title></circle>
+<text x="32" y="236" font-size="17" fill="#163047" text-anchor="start" font-weight="600">往返检查</text>
+<path d="M180 230H854" stroke="#c9d6df"/>
+<text x="931" y="236" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">11.3</text>
+<text x="1034" y="236" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">509.7</text>
+<circle cx="435.65" cy="216" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 尚未观测  12.743 ms</title></circle>
+<circle cx="468.02" cy="223" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 确认可通  18.151 ms</title></circle>
+<circle cx="428.86" cy="230" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 尚未观测  11.819 ms</title></circle>
+<circle cx="326.38" cy="237" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 确认断坎  3.484 ms</title></circle>
+<circle cx="425.79" cy="244" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 补扫前  11.422 ms</title></circle>
+<circle cx="423.46" cy="216" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 无新增证据  11.128 ms</title></circle>
+<circle cx="427.25" cy="223" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 正常朝向  11.609 ms</title></circle>
+<circle cx="788.35" cy="230" r="4.4" fill="#b74419" fill-opacity=".78"><title>转向受阻 / 东北向低分  509.722 ms</title></circle>
+<circle cx="583.23" cy="237" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 出现绕路  61.381 ms</title></circle>
+<circle cx="190.24" cy="244" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 同向衔接  0.111 ms</title></circle>
+<circle cx="392.65" cy="216" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 反向衔接  7.844 ms</title></circle>
+<circle cx="197.73" cy="223" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 原退路可用  0.199 ms</title></circle>
+<circle cx="486.52" cy="230" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 新增孤障  22.148 ms</title></circle>
+<circle cx="197.79" cy="237" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 原退路可用  0.200 ms</title></circle>
+<circle cx="219.87" cy="244" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 退路封闭  0.505 ms</title></circle>
+<circle cx="209.82" cy="216" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 有候选  0.358 ms</title></circle>
+<circle cx="180.03" cy="223" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 清空候选  0.000 ms</title></circle>
+<circle cx="511.53" cy="230" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 正常预算  28.912 ms</title></circle>
+<circle cx="191.04" cy="237" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 限两次扩展  0.120 ms</title></circle>
+<circle cx="436.46" cy="244" r="4.4" fill="#087b74" fill-opacity=".78"><title>历史快照 / 混合转向停车  12.857 ms</title></circle>
+<text x="32" y="300" font-size="17" fill="#163047" text-anchor="start" font-weight="600">面积补扫</text>
+<path d="M180 294H854" stroke="#c9d6df"/>
+<text x="931" y="300" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">11.7</text>
+<text x="1034" y="300" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">526.8</text>
+<circle cx="461.65" cy="280" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 尚未观测  16.939 ms</title></circle>
+<circle cx="467.82" cy="287" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 确认可通  18.112 ms</title></circle>
+<circle cx="465.08" cy="294" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 尚未观测  17.582 ms</title></circle>
+<circle cx="326.72" cy="301" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 确认断坎  3.499 ms</title></circle>
+<circle cx="428.33" cy="308" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 补扫前  11.750 ms</title></circle>
+<circle cx="427.4" cy="280" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 无新增证据  11.628 ms</title></circle>
+<circle cx="464.83" cy="287" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 正常朝向  17.533 ms</title></circle>
+<circle cx="791.56" cy="294" r="4.4" fill="#b74419" fill-opacity=".78"><title>转向受阻 / 东北向低分  526.823 ms</title></circle>
+<circle cx="592.4" cy="301" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 出现绕路  67.526 ms</title></circle>
+<circle cx="193.17" cy="308" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 同向衔接  0.145 ms</title></circle>
+<circle cx="358.12" cy="280" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 反向衔接  5.207 ms</title></circle>
+<circle cx="198.8" cy="287" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 原退路可用  0.212 ms</title></circle>
+<circle cx="470.23" cy="294" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 新增孤障  18.589 ms</title></circle>
+<circle cx="198.83" cy="301" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 原退路可用  0.213 ms</title></circle>
+<circle cx="220.19" cy="308" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 退路封闭  0.510 ms</title></circle>
+<circle cx="200.51" cy="280" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 有候选  0.234 ms</title></circle>
+<circle cx="181.48" cy="287" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 清空候选  0.015 ms</title></circle>
+<circle cx="510.54" cy="294" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 正常预算  28.611 ms</title></circle>
+<circle cx="193.76" cy="301" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 限两次扩展  0.151 ms</title></circle>
+<circle cx="667.49" cy="308" r="4.4" fill="#087b74" fill-opacity=".78"><title>历史快照 / 混合转向停车  146.969 ms</title></circle>
+<text x="32" y="364" font-size="17" fill="#163047" text-anchor="start" font-weight="600">方向补扫</text>
+<path d="M180 358H854" stroke="#c9d6df"/>
+<text x="931" y="364" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">12.9</text>
+<text x="1034" y="364" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">523.9</text>
+<circle cx="534.25" cy="344" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 尚未观测  36.758 ms</title></circle>
+<circle cx="466.22" cy="351" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 确认可通  17.800 ms</title></circle>
+<circle cx="537.85" cy="358" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 尚未观测  38.177 ms</title></circle>
+<circle cx="330.35" cy="365" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 确认断坎  3.670 ms</title></circle>
+<circle cx="517.54" cy="372" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 补扫前  30.815 ms</title></circle>
+<circle cx="518.66" cy="344" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 无新增证据  31.183 ms</title></circle>
+<circle cx="532.19" cy="351" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 正常朝向  35.970 ms</title></circle>
+<circle cx="791.02" cy="358" r="4.4" fill="#b74419" fill-opacity=".78"><title>转向受阻 / 东北向低分  523.862 ms</title></circle>
+<circle cx="582.58" cy="365" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 出现绕路  60.965 ms</title></circle>
+<circle cx="190.82" cy="372" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 同向衔接  0.117 ms</title></circle>
+<circle cx="365.27" cy="344" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 反向衔接  5.680 ms</title></circle>
+<circle cx="197.57" cy="351" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 原退路可用  0.197 ms</title></circle>
+<circle cx="477.27" cy="358" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 新增孤障  20.054 ms</title></circle>
+<circle cx="198.24" cy="365" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 原退路可用  0.206 ms</title></circle>
+<circle cx="228.29" cy="372" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 退路封闭  0.640 ms</title></circle>
+<circle cx="197.93" cy="344" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 有候选  0.202 ms</title></circle>
+<circle cx="180.08" cy="351" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 清空候选  0.001 ms</title></circle>
+<circle cx="515.62" cy="358" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 正常预算  30.194 ms</title></circle>
+<circle cx="191.93" cy="365" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 限两次扩展  0.130 ms</title></circle>
+<circle cx="394.25" cy="372" r="4.4" fill="#087b74" fill-opacity=".78"><title>历史快照 / 混合转向停车  7.990 ms</title></circle>
+<text x="32" y="428" font-size="17" fill="#163047" text-anchor="start" font-weight="600">最大值消融</text>
+<path d="M180 422H854" stroke="#c9d6df"/>
+<text x="931" y="428" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">25.4</text>
+<text x="1034" y="428" font-size="17" fill="#163047" text-anchor="middle" font-weight="400">587.7</text>
+<circle cx="578.39" cy="408" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 尚未观测  58.360 ms</title></circle>
+<circle cx="554.8" cy="415" r="4.4" fill="#087b74" fill-opacity=".78"><title>弯后可通 / 确认可通  45.613 ms</title></circle>
+<circle cx="579.28" cy="422" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 尚未观测  58.904 ms</title></circle>
+<circle cx="424.74" cy="429" r="4.4" fill="#087b74" fill-opacity=".78"><title>断坎阻断 / 确认断坎  11.288 ms</title></circle>
+<circle cx="571.92" cy="436" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 补扫前  54.551 ms</title></circle>
+<circle cx="566.55" cy="408" r="4.4" fill="#087b74" fill-opacity=".78"><title>持续遮挡 / 无新增证据  51.580 ms</title></circle>
+<circle cx="575.44" cy="415" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 正常朝向  56.595 ms</title></circle>
+<circle cx="802.21" cy="422" r="4.4" fill="#b74419" fill-opacity=".78"><title>转向受阻 / 东北向低分  587.698 ms</title></circle>
+<circle cx="640.95" cy="429" r="4.4" fill="#087b74" fill-opacity=".78"><title>转向受阻 / 出现绕路  111.718 ms</title></circle>
+<circle cx="207.19" cy="436" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 同向衔接  0.321 ms</title></circle>
+<circle cx="390.48" cy="408" r="4.4" fill="#087b74" fill-opacity=".78"><title>原路倒车 / 反向衔接  7.649 ms</title></circle>
+<circle cx="213.12" cy="415" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 原退路可用  0.404 ms</title></circle>
+<circle cx="529.85" cy="422" r="4.4" fill="#087b74" fill-opacity=".78"><title>替代回路 / 新增孤障  35.091 ms</title></circle>
+<circle cx="212.92" cy="429" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 原退路可用  0.401 ms</title></circle>
+<circle cx="249.32" cy="436" r="4.4" fill="#087b74" fill-opacity=".78"><title>旧退路失效 / 退路封闭  1.035 ms</title></circle>
+<circle cx="214.33" cy="408" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 有候选  0.422 ms</title></circle>
+<circle cx="180.09" cy="415" r="4.4" fill="#087b74" fill-opacity=".78"><title>无候选 / 清空候选  0.001 ms</title></circle>
+<circle cx="622.56" cy="422" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 正常预算  92.354 ms</title></circle>
+<circle cx="202.83" cy="429" r="4.4" fill="#087b74" fill-opacity=".78"><title>搜索超时 / 限两次扩展  0.264 ms</title></circle>
+<circle cx="454.88" cy="436" r="4.4" fill="#087b74" fill-opacity=".78"><title>历史快照 / 混合转向停车  15.738 ms</title></circle>
+<text x="32" y="496" font-size="16" fill="#163047" text-anchor="start" font-weight="400">横轴按 log(1 + 毫秒) 缩放。每点为一帧决策，橙色表示超过 350 ms 的参考线。</text>
+</svg>

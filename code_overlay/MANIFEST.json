@@ -1,8 +1,14 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 29,
+  "file_count": 30,
   "files": [
+    {
+      "status": "M",
+      "path": "presentations/paired_probe.py",
+      "size_bytes": 4141,
+      "sha256": "8d97e4c774517b2ae15d4f11475fd77e3c230401abba7b789af3bd31f1b14a66"
+    },
     {
       "status": "M",
       "path": "presentations/run_scheduled_comparison.py",
@@ -156,8 +162,8 @@
     {
       "status": "??",
       "path": "tools/xytheta_experiments/simulation.py",
-      "size_bytes": 8163,
-      "sha256": "4beea19b51ee5aedb4382fd5686502e9401de489eef99d92983a00e9ffdaa96b"
+      "size_bytes": 13512,
+      "sha256": "016a3a995280b9e95b44cac81cbdf5d1e3d9d5400571ebc5d4f578c504c82d0c"
     },
     {
       "status": "??",
@@ -174,8 +180,8 @@
     {
       "status": "??",
       "path": "tools/xytheta_experiments/test_experiment.py",
-      "size_bytes": 14511,
-      "sha256": "7b49fa0028f81d4d202e27a5a022a46410cd899823b3bb19f8c0160858a125c5"
+      "size_bytes": 19196,
+      "sha256": "253457aa5a54dbfb360d9a38fb180f7d51636de63378000312827f4ddc68e974"
     }
   ]
 }

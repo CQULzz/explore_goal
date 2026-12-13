@@ -1,0 +1,3 @@
+PASS paired probe callback timings with middleware stubs
+PASS MCAP 1.7.0 ZSTD splits=2 messages= 16350
+PASS truncated, one-byte and corrupt split rejected

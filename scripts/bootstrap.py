@@ -43,6 +43,7 @@ SPARSE = """/.gitattributes
 /tools/ht_cupy_bridge/cupy_to_ht.py
 /tools/ht_cupy_bridge/gz_sim_direct.launch.py
 /presentations/run_scheduled_comparison.py
+/presentations/paired_probe.py
 """
 
 

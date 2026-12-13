@@ -138,27 +138,108 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(execute.call_args.kwargs["cmd"][-1], str(world))
         self.assertFalse(execute.call_args.kwargs["shell"])
 
-    def test_incomplete_run_and_pose_mismatch(self):
+    def test_single_message_and_one_byte_bag_rejected(self):
         current = self.root / "current"
         current.mkdir()
         (current / "shutdown.json").write_text('[{"remaining_live_descendants":[]}]')
+        (current / "tare.log").write_text("")
         bag = self.root / "evidence_bag"
         bag.mkdir()
         (bag / "metadata.yaml").touch()
-        (bag / "fake.mcap").write_bytes(b"fixture")
-        log = current / "tare.log"
-        log.write_text("XYTHETA_SELECTION strategy=AREA_SUPPLEMENT kind=NONE")
-        summary = dict(duration_s=600, sample_count=1200, odom_count=1000,
-                       registered_scans=100, ht_map_count=100, planner_runtime_count=80,
-                       start_pose_xyyaw=[0, 0, 0])
-        row = dict(arm="area")
-        simulation.check_result(self.root, row, summary, [0, 0, 0])
-        for bad, reference in ((dict(duration_s=599), [0, 0, 0]), ({}, [0.2, 0, 0]),
-                               (dict(ht_map_count=0), [0, 0, 0])):
-            with self.assertRaises(RuntimeError):
-                simulation.check_result(self.root, row, dict(summary, **bad), reference)
+        (bag / "fake.mcap").write_bytes(b"?")
+        summary = dict(duration_s=600, sample_count=1200, odom_count=1, registered_scans=1,
+                       ht_map_count=1, planner_runtime_count=1, start_pose_xyyaw=[0, 0, 0])
         with self.assertRaises(RuntimeError):
             simulation.check_result(self.root, dict(arm="native"), summary, [0, 0, 0])
+
+    @staticmethod
+    def shutdown():
+        return [dict(label=name, pid=i, returncode=0)
+                for i, name in enumerate(sorted(simulation.PROCESSES), 1)] + [
+                    dict(remaining_live_descendants=[])]
+
+    def test_exit_codes_and_missing_processes(self):
+        audit = self.shutdown()
+        proc = next(p for p in audit if p.get("label") == "health")
+        proc["returncode"] = -2
+        with self.assertRaises(RuntimeError):
+            simulation.check_shutdown(audit)
+        interrupt = dict(label="health", pid=proc["pid"], signal="SIGINT")
+        simulation.check_shutdown([interrupt] + audit)
+        for bad in (audit[1:], [dict(interrupt, signal="SIGTERM")] + audit,
+                    [interrupt] + audit[:-1] + [dict(remaining_live_descendants=[5])]):
+            with self.assertRaises(RuntimeError):
+                simulation.check_shutdown(bad)
+        for code in (None, 1, -9, 139):
+            proc["returncode"] = code
+            with self.assertRaises(RuntimeError):
+                simulation.check_shutdown([interrupt] + audit)
+
+    def test_incomplete_run_and_pose_mismatch(self):
+        current = self.root / "current"
+        current.mkdir()
+        (current / "shutdown.json").write_text(json.dumps(self.shutdown()))
+        (current / "measurement_started.json").write_text(json.dumps(
+            dict(wall_time=1000., start_pose_xyyaw=[0, 0, 0])))
+        (current / "timeseries.csv").write_text("t_s\n" + "".join(f"{i/2}\n" for i in range(1200)))
+        log = current / "tare.log"
+        log.write_text("XYTHETA_SELECTION strategy=AREA_SUPPLEMENT kind=NONE")
+        summary = dict(duration_s=600, sample_count=1200, elapsed_s=600.01,
+                       measurement_wall_start_s=1000., start_pose_xyyaw=[0, 0, 0],
+                       distance_m=0., input_windows={})
+        for name, (_, hz, _) in simulation.STREAMS.items():
+            summary[name] = int(hz * 600)
+            summary["input_windows"][name] = dict(first_s=0., last_s=600.-1/hz, max_gap_s=1/hz)
+        row = dict(arm="area")
+        with patch.object(simulation, "check_bag") as check_bag:
+            simulation.check_result(self.root, row, summary, [0, 0, 0])
+            check_bag.assert_called_once()
+            for bad, reference in ((dict(duration_s=599), [0, 0, 0]), ({}, [0.2, 0, 0]),
+                                   (dict(ht_map_count=0), [0, 0, 0]), (dict(elapsed_s=42), [0, 0, 0]),
+                                   (dict(elapsed_s=math.nan), [0, 0, 0])):
+                with self.assertRaises(RuntimeError):
+                    simulation.check_result(self.root, row, dict(summary, **bad), reference)
+            for name in simulation.STREAMS:
+                with self.assertRaises(RuntimeError):
+                    simulation.check_result(self.root, row, dict(summary, **{name: 1}), [0, 0, 0])
+                for field, value in (("first_s", 25.), ("last_s", 450.), ("max_gap_s", 90.)):
+                    with patch.dict(summary["input_windows"][name], {field: value}):
+                        with self.assertRaises(RuntimeError):
+                            simulation.check_result(self.root, row, summary, [0, 0, 0])
+            with self.assertRaises(RuntimeError):
+                simulation.check_result(self.root, dict(arm="native"), summary, [0, 0, 0])
+            (current / "timeseries.csv").write_text("t_s\n" + "0\n" * 1200)
+            with self.assertRaises(RuntimeError):
+                simulation.check_result(self.root, row, summary, [0, 0, 0])
+
+    def test_bag_topic_coverage_and_splits(self):
+        bag = self.root / "evidence_bag"
+        bag.mkdir()
+        path = bag / "split.mcap"
+        path.write_bytes(b"?")
+        topics, events = [], []
+        for name, (topic, rate, _) in simulation.STREAMS.items():
+            hz = 1 if name == "registered_scans" else rate
+            events.extend((topic, 1000. + i/hz) for i in range(int(hz*600)))
+            topics.append(dict(topic_metadata=dict(name=topic), message_count=int(hz*600)))
+        meta = dict(storage_identifier="mcap", message_count=len(events),
+                    topics_with_message_count=topics, relative_file_paths=[path.name])
+        with patch.object(simulation, "read_metadata", return_value=meta):
+            with self.assertRaisesRegex(RuntimeError, "Invalid MCAP"):
+                simulation.check_bag(bag, 1000., 600.)
+            with patch.object(simulation, "messages", return_value=events):
+                simulation.check_bag(bag, 1000., 600.)
+                with self.assertRaises(RuntimeError):
+                    simulation.check_bag(bag, 1300., 600.)
+                with patch.dict(meta, message_count=5):
+                    with self.assertRaises(RuntimeError):
+                        simulation.check_bag(bag, 1000., 600.)
+                events[-1] = (events[-1][0], 1700.)  # packet outside the measurement window
+                with self.assertRaises(RuntimeError):
+                    simulation.check_bag(bag, 1000., 600.)
+                path.unlink()
+                with self.assertRaises(RuntimeError):
+                    simulation.check_bag(bag, 1000., 600.)
 
     def test_recorder_cleanup_and_terrain_selection(self):
         harness = MagicMock()
