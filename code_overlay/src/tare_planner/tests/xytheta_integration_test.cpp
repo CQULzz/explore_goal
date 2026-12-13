@@ -258,6 +258,31 @@ void run() {
     check(cached.audits()[0].round_trip_feasible, "restored margin permits the edge again");
   }
 
+  {
+    SparseGraphConfig cfg;
+    cfg.planner.max_radius = 2.25;
+    const std::vector<Pose2> transit{{2., 0, 0}};
+    XYThetaSparseGraph cached, fresh;
+    cached.evaluateCandidatesFromAnchor(robot, {0.}, {candidates[1]}, initial.map.get(),
+                                       initial.gate, 1, cfg, {}, nullptr, 0., transit);
+    check(cached.audits()[0].resolvable_for_m4, "second hop deferred");
+    cached.revalidateOnMapUpdate(initial.map.get(), clear.map.get(), clear.gate, 2, cfg);
+    fresh.evaluateCandidatesFromAnchor(robot, {0.}, {candidates[1]}, clear.map.get(),
+                                      clear.gate, 2, cfg, {}, nullptr, 0., transit);
+    const auto& audit = cached.audits()[0];
+    check(fresh.audits()[0].round_trip_feasible && audit.round_trip_feasible &&
+          audit.summary_reason == fresh.audits()[0].summary_reason,
+          "recovered multi-hop must match fresh graph");
+    const auto& out = cached.edges()[audit.outbound_edge_id];
+    const auto& back = cached.edges()[audit.return_edge_id];
+    check(out.end_pose.x == back.start_pose.x && out.end_pose.y == back.start_pose.y &&
+          out.end_pose.yaw == back.start_pose.yaw &&
+          std::hypot(back.end_pose.x, back.end_pose.y) <= cfg.return_pos_radius,
+          "return from actual two-hop arrival");
+    cached.revalidateOnMapUpdate(clear.map.get(), blocked.map.get(), blocked.gate, 3, cfg);
+    check(!cached.audits()[0].round_trip_feasible, "closed first hop invalidates combined route");
+  }
+
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
     planner = XYThetaExploration{};

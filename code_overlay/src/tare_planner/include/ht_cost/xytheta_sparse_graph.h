@@ -737,6 +737,9 @@ class XYThetaSparseGraph {
     nodes_.clear();
     edges_.clear();
     audits_.clear();
+    transit_waypoints_.clear();
+    transit_targets_.clear();
+    transit_yaws_.clear();
     metrics_ = {};
   }
 
@@ -973,6 +976,19 @@ class XYThetaSparseGraph {
     const int anchor_id = addNode(anchor_p, NodeRole::ANCHOR_P, -1, anchor_compatible_yaws);
     const auto p_compat = nodes_[anchor_id].compatible_yaws;
 
+    if (!transit_waypoints.empty()) {
+      // A deferred edge can represent just the second leg. Retain the
+      // original request, not the transient edge's substituted start pose.
+      transit_waypoints_ = transit_waypoints;
+      transit_yaws_ = candidate_target_yaws;
+      for (const auto& c : candidates) {
+        CandidateInput request;
+        request.viewpoint_id = c.viewpoint_id;
+        request.position = c.position;
+        request.is_supplement_candidate = c.is_supplement_candidate;
+        transit_targets_.push_back(std::move(request));
+      }
+    }
     // Optional intermediate verified transit nodes for multi-hop sparse routing.
     std::vector<int> transit_ids;
     for (const auto& wp : transit_waypoints) {
@@ -1131,6 +1147,23 @@ class XYThetaSparseGraph {
                                          const ExecutionFailureMemory* failures = nullptr,
                                          double now_sec = 0.0) {
     std::vector<int> changed_edge_ids;
+    if (!transit_waypoints_.empty()) {
+      // A new first-leg arrival can change every subsequent pose, yaw and
+      // return leg. Rebuild only transit batches, retaining the direct fast
+      // path below. Edge IDs in a rebuilt batch are snapshot-local.
+      XYThetaSparseGraph next;
+      next.evaluateCandidatesFromAnchor(nodes_.front().pose, nodes_.front().compatible_yaws,
+          transit_targets_, new_map, new_gate_params, new_map_version, cfg, collision_fn,
+          failures, now_sec, transit_waypoints_, transit_yaws_);
+      for (const auto& edge : next.edges_) {
+        const size_t i = static_cast<size_t>(edge.id);
+        if (i >= edges_.size() || edges_[i].status != edge.status ||
+            edges_[i].from_node != edge.from_node || edges_[i].to_node != edge.to_node)
+          changed_edge_ids.push_back(edge.id);
+      }
+      *this = std::move(next);
+      return changed_edge_ids;
+    }
     const bool geometry_shifted =
         !detail::preparedMap(old_map) || !detail::preparedMap(new_map) ||
         old_map->heading_offset != new_map->heading_offset ||
@@ -1682,6 +1715,9 @@ class XYThetaSparseGraph {
     return out;
   }
 
+  std::vector<Pose2> transit_waypoints_;
+  std::vector<CandidateInput> transit_targets_;
+  std::unordered_map<int, std::vector<double>> transit_yaws_;
   std::vector<SparseNode> nodes_;
   std::vector<SparseEdge> edges_;
   std::vector<CandidateRouteAudit> audits_;
