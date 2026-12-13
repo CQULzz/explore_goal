@@ -33,7 +33,7 @@ struct Views {
   const auto& GetViewPointCoveredFrontierPointList(int id) const { return frontier.at(id); }
 };
 
-ExplorationSnapshot corridor(uint64_t version, bool gap, double wall = 100.) {
+ExplorationSnapshot corridor(uint64_t version, bool gap, double wall = 100., double gap_x = 2.6) {
   ExplorationSnapshot frame;
   frame.version = version;
   auto m = std::make_shared<Map>();
@@ -50,7 +50,7 @@ ExplorationSnapshot corridor(uint64_t version, bool gap, double wall = 100.) {
     double x = 0., y = 0.;
     cellCenterWorld(*m, i / m->cols, i % m->cols, x, y);
     occupied[i] = std::abs(y) > 0.7 || std::abs(x - wall) < 0.1;
-    if (gap && x > 2.4 && x < 2.8 && !occupied[i]) {
+    if (gap && std::abs(x - gap_x) < .2 && !occupied[i]) {
       m->physical_valid[i] = m->valid[i] = 0;
       for (auto& ch : m->probabilities) ch[i] = std::numeric_limits<float>::quiet_NaN();
     }
@@ -189,6 +189,29 @@ void run() {
   planner.cycle_seconds = 1e-12;
   check(!select(clear) && planner.reason() == "XYTHETA_CYCLE_TIMEOUT", "bounded search");
   std::cout << "prefix_blocked=held retreat_cut=held empty_pool=held timeout=held\n";
+
+  restart();
+  planner.observation.max_ring_samples_per_cluster = 2;
+  for (uint64_t i = 9; i <= 11; ++i) {
+    const auto near_gap = corridor(i, true, 100., 2.2);
+    check(select(near_gap) && verify(near_gap, 1.5) &&
+          d.selected_outbound_trajectory.size() > 1 &&
+          std::hypot(d.selected_arrival_pose.x, d.selected_arrival_pose.y) > 0.,
+          "gap at 2.2 m must not repeatedly select P");
+  }
+  M5CandidateInput stationary;
+  stationary.candidate_id = 1;
+  stationary.outbound_feasible = stationary.round_trip_feasible = true;
+  stationary.outbound_seconds = stationary.return_seconds = .4;
+  stationary.direct_gain_g = 10.;
+  stationary.require_trajectories = true;
+  stationary.verified_outbound_trajectory = stationary.verified_return_trajectory = {robot};
+  check(!selectNextStation({stationary}, {}).has_target, "singleton is not executable");
+  stationary.verified_outbound_trajectory.push_back(robot);
+  check(!selectNextStation({stationary}, {}).has_target, "repeated pose is not a motion");
+  stationary.verified_outbound_trajectory.back().yaw = .4;
+  stationary.verified_return_trajectory = {{0, 0, .4}, robot};
+  check(selectNextStation({stationary}, {}).has_target, "retain real in-place turns");
 
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {

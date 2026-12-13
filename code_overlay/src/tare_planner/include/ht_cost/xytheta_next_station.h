@@ -344,6 +344,19 @@ inline NextStationDecision selectNextStation(
       }
     }
 
+    // Reject no-ops before ranking so the next feasible view can win.
+    // Directional sensing can still require a real turn at fixed XY.
+    if (c.require_trajectories) {
+      const auto& path = c.verified_outbound_trajectory;
+      if (std::none_of(path.begin() + 1, path.end(), [&](Pose2 p) {
+            return std::hypot(p.x - path.front().x, p.y - path.front().y) > 1e-6 ||
+                   std::abs(wrapYaw(p.yaw - path.front().yaw)) > 1e-6;
+          })) {
+        reject("REJECTED_NO_OUTBOUND_MOTION");
+        continue;
+      }
+    }
+
     // 2. Unit & resolution consistency check (Decision D3)
     if (c.gain_resolution_m > 0.0 &&
         (!std::isfinite(c.gain_resolution_m) ||

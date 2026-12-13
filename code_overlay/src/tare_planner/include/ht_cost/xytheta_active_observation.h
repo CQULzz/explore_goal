@@ -1391,6 +1391,9 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
         const Point pos{cluster.centroid.x + rad * std::cos(theta),
                         cluster.centroid.y + rad * std::sin(theta), 0.0};
         const double dist_p = std::hypot(pos.x - anchor_p.x, pos.y - anchor_p.y);
+        // An omnidirectional observation inside the goal tolerance yields
+        // a one-pose route. Reserve the bounded slots for useful motion.
+        if (omni_fov && dist_p <= graph_cfg.planner.goal_radius) continue;
         double min_hop_dist = dist_p;
         for (const auto& wp : transit_waypoints) {
           min_hop_dist = std::min(min_hop_dist, std::hypot(pos.x - wp.x, pos.y - wp.y));
