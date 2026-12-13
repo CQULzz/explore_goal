@@ -1,0 +1,34 @@
+{
+  "vehicleSimulator": {
+    "upstream": "2ef539a2dbfd886df254e92a1053e33ea04eb777ca333bfadf000d25371e0eb9",
+    "shutdown_source": "a20d3bd0b5d8ddc3e528df723f67e0baa11b13a5856ed376a1e19f6ea2c8e910",
+    "flags": "46a3c7ddf7833fcb4bedefbf4ab53d3f00f8974bf51e0cb1378c5dbb7caf8e80",
+    "link": "772ce515cb576a164313c0ed6a1ec28f3bf2a0f70725196f0b43cb091ad7761d",
+    "original_binary": "ff106e241f3effcefc70c179960f7c709586d31b98f91f567766e9a1164c07db",
+    "binary": "7173aa576a56ee069d07da80b990be4349a54bb1ccf35909a085e5c53d8505b7"
+  },
+  "sensorScanGeneration": {
+    "upstream": "82bca5412670e9b4bed2b48b1655b230e7162be8443a0830495813d5e2d5c98b",
+    "shutdown_source": "41b2e8cd0d145013c90bc03e696699d2b693d5acb5b1785d63ab8e766bd4b4dd",
+    "flags": "03892accf54bf458f6052edf61ce852f7726c3223d8fbb260d77e41ac34dfc55",
+    "link": "ea534021501389bd212c0375b1bf5aa6afc0225e639e0c95df83592d3786b10a",
+    "original_binary": "6cf989eacc014047771b0a2b9d7d3930b6c24db82431404ec281b5fa4dc375ee",
+    "binary": "88d0f38c396efe7908da639666d064ca9742b7ece6a30b7124e5ac8cd4dc11bb"
+  },
+  "terrainAnalysis": {
+    "upstream": "60a79ecf9450355f0927d0137936258adc7fa57cc8f302ffa7b78165c8ce1d38",
+    "shutdown_source": "0ad99e96c0e6c0b3106d45a12e34537fb365feb73df34bc8244494d2f573c32c",
+    "flags": "03892accf54bf458f6052edf61ce852f7726c3223d8fbb260d77e41ac34dfc55",
+    "link": "f1eae01b108d43bcde25fab9962922c9ce3a85029dfd7fc3cc6dd8fadf6e4d26",
+    "original_binary": "4572bd0f382418e7eee8c97caad52baa538c50e5326b543301f7a5857a2f8179",
+    "binary": "46de0395054449f25f2a44708ff29ea6983d7f669b745d0ca9ab30712474b146"
+  },
+  "terrainAnalysisExt": {
+    "upstream": "240768c3016a7130a3c0406eeff9449f0b2bd9ee1c50a7b7736e7b8d9292e72c",
+    "shutdown_source": "f70d502500e032cc883ff70f5f74f502f69c0019c75e773bb6aadf24ec572126",
+    "flags": "03892accf54bf458f6052edf61ce852f7726c3223d8fbb260d77e41ac34dfc55",
+    "link": "2008c88fdd8a55a85dc308efc4bf671049ce82f5acc8ca36e123340e46e71080",
+    "original_binary": "864c6577ee014f25508489cd4220b5f1af9798e6916eca51d2f776756ee569b1",
+    "binary": "da4b8928ecc304d94faf495b51041b51b701f1d39db31708c4fbbed698c7a9a5"
+  }
+}

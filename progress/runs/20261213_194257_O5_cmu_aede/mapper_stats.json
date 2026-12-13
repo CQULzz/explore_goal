@@ -1,0 +1,40 @@
+{
+  "received_cloud_callbacks": 3449,
+  "processed_clouds": 3449,
+  "first_cloud_source_stamp_s": 1797162194.7297978,
+  "last_cloud_source_stamp_s": 1797162804.8764904,
+  "last_processed_cloud_source_stamp_s": 1797162804.8764904,
+  "first_cloud_receive_clock_s": 1797162194.7398949,
+  "last_cloud_receive_clock_s": 1797162804.8828034,
+  "processing_mean_s": 0.028362252223270976,
+  "processing_max_s": 4.92702959899907,
+  "queue_age_median_s": 0.006983280181884766,
+  "queue_age_p95_s": 0.01208071708679199,
+  "queue_age_max_s": 5.091175079345703,
+  "timer_profile": {
+    "pose": {
+      "count": 6119,
+      "total_s": 47.77086799095741,
+      "max_s": 1.1429320119987096,
+      "mean_s": 0.007806973033331821
+    },
+    "time": {
+      "count": 6118,
+      "total_s": 3.2590030610244867,
+      "max_s": 0.016976424998574657,
+      "mean_s": 0.0005326909220373466
+    },
+    "variance": {
+      "count": 3061,
+      "total_s": 10.173436924067573,
+      "max_s": 4.855945202001749,
+      "mean_s": 0.003323566456735568
+    },
+    "publish/elevation_map_raw": {
+      "count": 1234,
+      "total_s": 7.418582338945271,
+      "max_s": 1.1414039240007696,
+      "mean_s": 0.006011817130425665
+    }
+  }
+}

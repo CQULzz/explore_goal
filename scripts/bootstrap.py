@@ -21,7 +21,7 @@ SOURCE_URL = "https://github.com/CQULzz/HT_Explo.git"
 KEY = hashlib.sha256(str(HUB_ROOT).encode("utf-8")).hexdigest()[:10]
 HOME = Path.home() / ".codex" / "worktrees" / ("explore-goal-" + KEY)
 DEFAULT_WORKTREE = HOME / "HT_Explo"
-OPTIMIZATIONS = tuple(f"O{i}" for i in range(1, 5))
+OPTIMIZATIONS = tuple(f"O{i}" for i in range(1, 6))
 REPAIRS = tuple(f"S{i}" for i in range(1, 12))
 TASK_SUITES = {
     "T1": "xytheta_m3_diagnostics_test", "T2": "xytheta_m3_graph_test",
@@ -175,6 +175,13 @@ def finish(tree: Path, out: Path, task: str) -> None:
                               ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv")):
             raise RuntimeError(f"Incomplete {task} evidence or missing suites {sorted(missing)}. No export.")
     require_full_report(tree, report)
+    if task == "O5":
+        # The O5 startup tests need NumPy, PyYAML and psutil. The ordinary
+        # offline bootstrap stays usable on hosts without the simulator stack.
+        test = tree / "tools/ht_cupy_bridge/test_warmup_cupy_mapper.py"
+        with (out / "warmup_tests.log").open("x", encoding="utf-8") as log:
+            subprocess.run([sys.executable, "-B", "-X", "utf8", str(test), "-v"],
+                           cwd=tree, stdout=log, stderr=subprocess.STDOUT, check=True)
     export_from_worktree(tree)
     print("Export complete. Review the hub diff and update progress before committing.")
 

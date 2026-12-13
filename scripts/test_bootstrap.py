@@ -277,6 +277,21 @@ class HandoffTests(unittest.TestCase):
                 bootstrap.main()
             finish.assert_not_called()
 
+    def test_o5_startup_failure_stops_export(self):
+        suites = [{"suite": name, "passed": True} for name in runner.REQUIRED]
+        (self.tree / "test_report.json").write_text(json.dumps({"suites": suites}))
+        for name in ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv"):
+            (self.tree / name).touch()
+        with patch.object(bootstrap, "require_full_report"), \
+             patch.object(bootstrap.subprocess, "run", side_effect=RuntimeError("startup failed")) as test, \
+             patch.object(bootstrap, "export_from_worktree") as export, \
+             self.assertRaisesRegex(RuntimeError, "startup failed"):
+            bootstrap.finish(self.tree, self.tree, "O5")
+        self.assertIn(str(self.tree / "tools/ht_cupy_bridge/test_warmup_cupy_mapper.py"),
+                      test.call_args.args[0])
+        self.assertTrue(test.call_args.kwargs["check"])
+        export.assert_not_called()
+
     def test_no_overwrite_of_previous_run(self):
         with patch("sys.argv", ["bootstrap", "--finish", "T3", "--out-dir", str(self.tree)]), \
              self.assertRaisesRegex(RuntimeError, "new run directory"):

@@ -1,7 +1,7 @@
 {
   "source_branch": "codex/xytheta-exploration",
   "base_commit": "b97d0fad5d15c0c7c37cec0499312f74afe6dd1d",
-  "file_count": 31,
+  "file_count": 33,
   "files": [
     {
       "status": "M",
@@ -12,8 +12,8 @@
     {
       "status": "M",
       "path": "presentations/run_scheduled_comparison.py",
-      "size_bytes": 20622,
-      "sha256": "85aab82b06d9c428e8ba187c8abe4bb14c0ae81f7e4bd7c8ca4fe268538d3130"
+      "size_bytes": 21165,
+      "sha256": "15627bc6be763bf9bc144e0c81809dc346e486c622c688a3a99483361767e6bf"
     },
     {
       "status": "M",
@@ -161,6 +161,18 @@
     },
     {
       "status": "??",
+      "path": "tools/ht_cupy_bridge/test_warmup_cupy_mapper.py",
+      "size_bytes": 5238,
+      "sha256": "bd220cfa255a4862655e415c7f0c48159b03fa1b786b93ee4b2ecdb2088801c3"
+    },
+    {
+      "status": "??",
+      "path": "tools/ht_cupy_bridge/warmup_cupy_mapper.py",
+      "size_bytes": 2514,
+      "sha256": "99df84302425c4feff096dee5e09070d474bcfd06f5a3a3db51bec8369590e0e"
+    },
+    {
+      "status": "??",
       "path": "tools/xytheta_experiments/experiment.py",
       "size_bytes": 4334,
       "sha256": "80a8b1bb938bbe12662f9d770db3436782f4ba42fc0edf017dfea3b3f2068c99"
@@ -168,8 +180,8 @@
     {
       "status": "??",
       "path": "tools/xytheta_experiments/simulation.py",
-      "size_bytes": 13512,
-      "sha256": "016a3a995280b9e95b44cac81cbdf5d1e3d9d5400571ebc5d4f578c504c82d0c"
+      "size_bytes": 13560,
+      "sha256": "098cc8f37fe1d0beb8b29a2852252215310e3be1a796628344c399e92e13fa5b"
     },
     {
       "status": "??",
@@ -186,8 +198,8 @@
     {
       "status": "??",
       "path": "tools/xytheta_experiments/test_experiment.py",
-      "size_bytes": 19196,
-      "sha256": "253457aa5a54dbfb360d9a38fb180f7d51636de63378000312827f4ddc68e974"
+      "size_bytes": 19710,
+      "sha256": "ef51873eed53ea84a1dffc6905add8599c0ea4ca511374b58d67b74fd513a100"
     }
   ]
 }

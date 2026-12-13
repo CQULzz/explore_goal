@@ -180,4 +180,4 @@
 
 ## 弯道规划耗时优化
 
-[O1～O4 实施顺序、验收指标和复现命令](OPTIMIZATION_PLAN.md)。
+[O1～O4 离线计时和复现命令](OPTIMIZATION_PLAN.md) · [O5～O8 逐步优化与 CMU AEDE 专项验收](OPTIMIZATION_PLAN.md#cmu-aede)。

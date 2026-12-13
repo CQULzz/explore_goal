@@ -71,17 +71,34 @@ index d4ee71a..1329608 100644
          result['measurement_origin']='first TARE /runtime after odometry and registered scan'
          result['registered_scans_total_in_window']=rows[-1]['scan_count'] if rows else 0
 diff --git a/presentations/run_scheduled_comparison.py b/presentations/run_scheduled_comparison.py
-index d308ace..3bad44c 100644
+index d308ace..1361389 100644
 --- a/presentations/run_scheduled_comparison.py
 +++ b/presentations/run_scheduled_comparison.py
-@@ -154,14 +154,18 @@ def build_current(folder):
+@@ -154,14 +154,35 @@ def build_current(folder):
          completed=subprocess.run(['bash','-lc',command],stdout=log,stderr=subprocess.STDOUT,timeout=900)
      if completed.returncode:raise RuntimeError(f'current tare_planner build failed; see {folder/"build.log"}')
 
 -def run_trial(trial,variant,duration,scenario='garage'):
++def wait_for_mapper(trial, ready, report, pid, timeout=180.0):
++    deadline=time.monotonic()+timeout
++    while True:
++        trial.check()
++        if ready.is_file() and ready.read_text().strip() == 'ready':
++            if not report.is_file() or json.loads(report.read_text()).get('pid') != pid:
++                raise RuntimeError("CuPy node initialized without XY warmup")
++            return
++        if time.monotonic() >= deadline:
++            raise TimeoutError(f"CuPy initialization timed out. See {trial.folder/'elevation.log'}")
++        time.sleep(.1)
++
++
 +def run_trial(trial,variant,duration,scenario='garage',*,ht_config=None,sim_world=None):
      if scenario not in ('garage','campus','indoor','forest','tunnel'):
          raise ValueError('Unsupported installed simulation scenario: '+scenario)
++    ready=trial.folder/'cupy.ready'
++    report=trial.folder/'cupy_warmup.json'
++    if variant != 'original' and (ready.exists() or report.exists()):
++        raise FileExistsError("Refuse to reuse CuPy startup evidence")
      ros=Path('/opt/ros/jazzy/setup.bash')
      cmu=CMU/'install/setup.bash'
      sim=source(ros,cmu)+f' exec ros2 launch {q(BRIDGE/"cmu_xytheta.launch.py")} world_name:={scenario} use_terrain_analysis:={str(variant=="original").lower()}'
@@ -94,15 +111,34 @@ index d308ace..3bad44c 100644
      stage=source(ros,cmu)+f' python3 {q(HERE/"stage_garage_pose.py")} --scenario {scenario}'
      stage_output=trial.run('stage',stage,95)
      stage_data=json.loads(stage_output.strip().splitlines()[-1])
-@@ -170,6 +174,7 @@ def run_trial(trial,variant,duration,scenario='garage'):
+@@ -170,19 +191,17 @@ def run_trial(trial,variant,duration,scenario='garage'):
          local=source(ros,cmu)+ ' exec ros2 launch local_planner local_planner.launch autonomySpeed:=0.5'
          tare=source(ros,cmu,UP/'install/setup.bash')+f' exec ros2 launch tare_planner explore_{scenario}.launch rviz:=false'
      else:
 +        ht_config = ht_config or BRIDGE/'ht_trial.yaml'
          trial.env['HT_HISTORY_DUMP']=str(trial.folder/'historical_elevation.npz')
++        trial.env.update(CUPY_READY_FILE=str(ready.resolve()), CUPY_WARMUP_REPORT=str(report.resolve()))
++        if trial.env.get('HT_PROFILE_CUPY') == '1':
++            trial.env['CUPY_TIMING_TRACE']=str(trial.folder/'cupy_timing.jsonl')
          mapper=source(ros,CUPY/'install/setup.bash')+(
-             ' exec ros2 run elevation_mapping_cupy elevation_mapping_node --ros-args'
-@@ -193,11 +198,11 @@ def run_trial(trial,variant,duration,scenario='garage'):
+-            ' exec ros2 run elevation_mapping_cupy elevation_mapping_node --ros-args'
++            f' exec python3 {q(BRIDGE/"warmup_cupy_mapper.py")} --ros-args'
+             f' -p core_param_file:={q(CUPY/"config/trial_core.yaml")}'
+             f' -p setup_file:={q(CUPY/"config/trial_setup.yaml")}')
+-        if os.environ.get('HT_PROFILE_CUPY') == '1':
+-            # Observe the installed independent mapper; do not replace its source.
+-            trial.env['CUPY_TIMING_TRACE']=str(trial.folder/'cupy_timing.jsonl')
+-            mapper=source(ros,CUPY/'install/setup.bash')+(
+-                f' exec python3 {q(BRIDGE/"profile_cupy_runtime.py")} --ros-args'
+-                f' -p core_param_file:={q(CUPY/"config/trial_core.yaml")}'
+-                f' -p setup_file:={q(CUPY/"config/trial_setup.yaml")}')
+-        trial.start('elevation',mapper);time.sleep(3);trial.check()
++        process=trial.start('elevation',mapper)
++        wait_for_mapper(trial, ready, report, process.pid)
+         bridge=source(ros,cmu)+f' exec python3 {q(BRIDGE/"cupy_to_ht.py")}'
+         trial.start('ht_bridge',bridge);time.sleep(10);trial.check()
+         # Scenario YAML is scoped to tare_planner_node. Pass the shared physical
+@@ -193,11 +212,11 @@ def run_trial(trial,variant,duration,scenario='garage'):
              'kViewPointCollisionMarginZPlus','kViewPointCollisionMarginZMinus'))
          follow=source(ros,ROOT/'install_standalone/setup.bash')+(
              ' exec ros2 run tare_planner xytheta_follower --ros-args'

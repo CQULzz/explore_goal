@@ -2,6 +2,8 @@
 
 2026-12-13 · [T8 验收回执](runs/20261213_025355_T8_offline/SUMMARY.md) · [闭环准备与复核方法](../research/T8_SIMULATION.md)
 
+**[O5 首次平移专项](runs/20261213_194257_O5_cmu_aede/SUMMARY.md)** 已在独立 Humble / CMU AEDE Tunnel 中验证。首次平移 5.66 ms，完整记录 600 秒。第 469.23 秒后持续阻塞。T8 的 Jazzy 配对矩阵和同坡动力学仍未验证。
+
 **S1～S11 已逐项通过离线验收。** 参见[整改计划](../tasks/REPAIR_PLAN.md)、[逐项回执](STATUS.md)及[最终回归](runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，不新增 M7。最终验收包括 6 个上游函数、8 套 C++17 测试、100 次离线决策、20 项交接测试、15 项实验脚本测试和 ROS 离线夹具。
 
 **[O1～O4 弯道优化](runs/20261213_112748_O4_offline/SUMMARY.md)**。S11 方向组上次单帧 `turn/low_ne` 耗时 576.533 ms。新旧版同机各 100 轮完整判定，中位数从 548.036 ms 降至 135.660 ms，优化后 P95 为 164.820 ms，最大 194.751 ms。局部默认参数组保持 8,000 次上限，两个 Q 在困难帧仍因扩展次数受限而暂缓，旁路恢复后 100/100 选中并复核 Q。
@@ -39,7 +41,7 @@ python3 scripts/bootstrap.py
 | T8 配置、地形和独立验证器 | 已实现且验证 | [四组参数及 80 轮排程](runs/20261213_025355_T8_offline/t8_plan.json)、[三个弯道及四种标准坡面](../code_overlay/tools/xytheta_experiments/terrain.py)、[独立同坡轨迹判定](../code_overlay/tools/xytheta_experiments/slope_check.py)。[12 项进程内测试](runs/20261213_025355_T8_offline/t8_checks.log)覆盖配置、几何、拒止、配对、清理和故障留痕。 |
 | T8 实际闭环调用 | 已实现但未验证 | [运行入口](../code_overlay/tools/xytheta_experiments/experiment.py)、[录包和退出检查](../code_overlay/tools/xytheta_experiments/simulation.py)、[场景注入](../code_overlay/tools/ht_cupy_bridge/gz_sim_direct.launch.py)与[策略分发](../code_overlay/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp)仅经静态、构建或替身验证。未在 Jazzy 上验证启动、渲染、实际话题、数据完整性与策略表现。 |
 | 性能、额外地形和动力学输入 | 未完成 | T8 当时的困难帧未满足 350 ms 参考值，后续离线优化见页首。LRAE、hill 和 volcano 外部网格尚未引入。独立轮地动力学采集、真实闭环覆盖真值与事件标注尚缺。以上均无实测结论。 |
-| 执行实验 | 待授权 | 600 s 闭环对照、动力学同坡测试及回放分析须另获明确仿真授权。实车、硬件和数据发布均不在该授权内。 |
+| 执行实验 | 分项记录 | O5 起按用户要求逐步做隔离 CMU AEDE 专项验收。T8 矩阵另列，实车、硬件和原始数据对外发布不在本次范围。 |
 
 ## 三、输入如何改变选点
 

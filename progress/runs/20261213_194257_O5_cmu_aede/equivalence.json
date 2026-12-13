@@ -1,0 +1,839 @@
+{
+  "sha256": {
+    "monitor.mcap": "6e1f2244f5e63a169ccf1614e0a285aa81c2d242d2a95cc074cc6142c623c2bb",
+    "trial_core.yaml": "c02b29e75e2941804bb1bd50576e2cfe394fecfab6a40c5a01d65d48431b22ec",
+    "slow_setup.yaml": "da982a5f9b836eaa05e920a5dc6eef0087074418d9d87882696ca7290b02b6bc",
+    "equiv.py": "84717f149dd3c8449a42054fbae6d9bb8f972e6e158c46c5ea2c799bf0d87aa1",
+    "elevation_mapping_ros.py": "2094722f6b8dd2be4d319bf099220074dc12abe818e40506950b8b08c8b646d4",
+    "warmup_cupy_mapper.py": "99df84302425c4feff096dee5e09070d474bcfd06f5a3a3db51bec8369590e0e"
+  },
+  "recorded_pairs": 134,
+  "selected_pairs": 25,
+  "index_base": 0,
+  "inputs": [
+    "/registered_scan",
+    "/state_estimation_at_scan"
+  ],
+  "policy": "Exact numeric equality including NaN positions; one pose/variance/time update per pair",
+  "fusion": "deterministic",
+  "layer_shape": [
+    291,
+    291
+  ],
+  "baseline": {
+    "frames": [
+      {
+        "frame": 0,
+        "stamp_ns": 1797153579427679488,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 4708
+      },
+      {
+        "frame": 28,
+        "stamp_ns": 1797153588134755328,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6407
+      },
+      {
+        "frame": 29,
+        "stamp_ns": 1797153588470601216,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6868
+      },
+      {
+        "frame": 30,
+        "stamp_ns": 1797153588786763520,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 8488
+      },
+      {
+        "frame": 31,
+        "stamp_ns": 1797153589186138368,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 9886
+      },
+      {
+        "frame": 32,
+        "stamp_ns": 1797153589651136512,
+        "delta_xy": [
+          2,
+          0
+        ],
+        "valid": 10948
+      },
+      {
+        "frame": 33,
+        "stamp_ns": 1797153589943889664,
+        "delta_xy": [
+          1,
+          1
+        ],
+        "valid": 11773
+      },
+      {
+        "frame": 34,
+        "stamp_ns": 1797153590337801216,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 12597
+      },
+      {
+        "frame": 35,
+        "stamp_ns": 1797153590679271168,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 13304
+      },
+      {
+        "frame": 36,
+        "stamp_ns": 1797153591097341440,
+        "delta_xy": [
+          0,
+          1
+        ],
+        "valid": 13920
+      },
+      {
+        "frame": 37,
+        "stamp_ns": 1797153591438552320,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 14480
+      },
+      {
+        "frame": 38,
+        "stamp_ns": 1797153591685628928,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14730
+      },
+      {
+        "frame": 39,
+        "stamp_ns": 1797153591955424512,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14806
+      },
+      {
+        "frame": 88,
+        "stamp_ns": 1797153607353566464,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14843
+      },
+      {
+        "frame": 89,
+        "stamp_ns": 1797153607732555264,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14988
+      },
+      {
+        "frame": 90,
+        "stamp_ns": 1797153608070948864,
+        "delta_xy": [
+          -1,
+          -1
+        ],
+        "valid": 15192
+      },
+      {
+        "frame": 91,
+        "stamp_ns": 1797153608443771904,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 15361
+      },
+      {
+        "frame": 92,
+        "stamp_ns": 1797153608971097856,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15501
+      },
+      {
+        "frame": 93,
+        "stamp_ns": 1797153609180674816,
+        "delta_xy": [
+          0,
+          -1
+        ],
+        "valid": 15639
+      },
+      {
+        "frame": 94,
+        "stamp_ns": 1797153609582715904,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15801
+      },
+      {
+        "frame": 95,
+        "stamp_ns": 1797153609927637504,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16035
+      },
+      {
+        "frame": 96,
+        "stamp_ns": 1797153610395323392,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16138
+      },
+      {
+        "frame": 97,
+        "stamp_ns": 1797153610647708416,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16345
+      },
+      {
+        "frame": 98,
+        "stamp_ns": 1797153610989843456,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16422
+      },
+      {
+        "frame": 133,
+        "stamp_ns": 1797153619696359424,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16462
+      }
+    ],
+    "shifts": 15,
+    "diffs": {}
+  },
+  "repeat_baseline": {
+    "frames": [
+      {
+        "frame": 0,
+        "stamp_ns": 1797153579427679488,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 4708
+      },
+      {
+        "frame": 28,
+        "stamp_ns": 1797153588134755328,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6407
+      },
+      {
+        "frame": 29,
+        "stamp_ns": 1797153588470601216,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6868
+      },
+      {
+        "frame": 30,
+        "stamp_ns": 1797153588786763520,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 8488
+      },
+      {
+        "frame": 31,
+        "stamp_ns": 1797153589186138368,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 9886
+      },
+      {
+        "frame": 32,
+        "stamp_ns": 1797153589651136512,
+        "delta_xy": [
+          2,
+          0
+        ],
+        "valid": 10948
+      },
+      {
+        "frame": 33,
+        "stamp_ns": 1797153589943889664,
+        "delta_xy": [
+          1,
+          1
+        ],
+        "valid": 11773
+      },
+      {
+        "frame": 34,
+        "stamp_ns": 1797153590337801216,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 12597
+      },
+      {
+        "frame": 35,
+        "stamp_ns": 1797153590679271168,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 13304
+      },
+      {
+        "frame": 36,
+        "stamp_ns": 1797153591097341440,
+        "delta_xy": [
+          0,
+          1
+        ],
+        "valid": 13920
+      },
+      {
+        "frame": 37,
+        "stamp_ns": 1797153591438552320,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 14480
+      },
+      {
+        "frame": 38,
+        "stamp_ns": 1797153591685628928,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14730
+      },
+      {
+        "frame": 39,
+        "stamp_ns": 1797153591955424512,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14806
+      },
+      {
+        "frame": 88,
+        "stamp_ns": 1797153607353566464,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14843
+      },
+      {
+        "frame": 89,
+        "stamp_ns": 1797153607732555264,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14988
+      },
+      {
+        "frame": 90,
+        "stamp_ns": 1797153608070948864,
+        "delta_xy": [
+          -1,
+          -1
+        ],
+        "valid": 15192
+      },
+      {
+        "frame": 91,
+        "stamp_ns": 1797153608443771904,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 15361
+      },
+      {
+        "frame": 92,
+        "stamp_ns": 1797153608971097856,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15501
+      },
+      {
+        "frame": 93,
+        "stamp_ns": 1797153609180674816,
+        "delta_xy": [
+          0,
+          -1
+        ],
+        "valid": 15639
+      },
+      {
+        "frame": 94,
+        "stamp_ns": 1797153609582715904,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15801
+      },
+      {
+        "frame": 95,
+        "stamp_ns": 1797153609927637504,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16035
+      },
+      {
+        "frame": 96,
+        "stamp_ns": 1797153610395323392,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16138
+      },
+      {
+        "frame": 97,
+        "stamp_ns": 1797153610647708416,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16345
+      },
+      {
+        "frame": 98,
+        "stamp_ns": 1797153610989843456,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16422
+      },
+      {
+        "frame": 133,
+        "stamp_ns": 1797153619696359424,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16462
+      }
+    ],
+    "shifts": 15,
+    "diffs": {
+      "center": {
+        "elements": 78,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "base_rotation": {
+        "elements": 234,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "elevation_map": {
+        "elements": 15624518,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_stamps": {
+        "elements": 2232074,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_variances": {
+        "elements": 2232074,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "normal_map": {
+        "elements": 6696222,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "elevation": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "variance": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_age": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_variance": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      }
+    }
+  },
+  "preheated": {
+    "frames": [
+      {
+        "frame": 0,
+        "stamp_ns": 1797153579427679488,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 4708
+      },
+      {
+        "frame": 28,
+        "stamp_ns": 1797153588134755328,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6407
+      },
+      {
+        "frame": 29,
+        "stamp_ns": 1797153588470601216,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 6868
+      },
+      {
+        "frame": 30,
+        "stamp_ns": 1797153588786763520,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 8488
+      },
+      {
+        "frame": 31,
+        "stamp_ns": 1797153589186138368,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 9886
+      },
+      {
+        "frame": 32,
+        "stamp_ns": 1797153589651136512,
+        "delta_xy": [
+          2,
+          0
+        ],
+        "valid": 10948
+      },
+      {
+        "frame": 33,
+        "stamp_ns": 1797153589943889664,
+        "delta_xy": [
+          1,
+          1
+        ],
+        "valid": 11773
+      },
+      {
+        "frame": 34,
+        "stamp_ns": 1797153590337801216,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 12597
+      },
+      {
+        "frame": 35,
+        "stamp_ns": 1797153590679271168,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 13304
+      },
+      {
+        "frame": 36,
+        "stamp_ns": 1797153591097341440,
+        "delta_xy": [
+          0,
+          1
+        ],
+        "valid": 13920
+      },
+      {
+        "frame": 37,
+        "stamp_ns": 1797153591438552320,
+        "delta_xy": [
+          1,
+          0
+        ],
+        "valid": 14480
+      },
+      {
+        "frame": 38,
+        "stamp_ns": 1797153591685628928,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14730
+      },
+      {
+        "frame": 39,
+        "stamp_ns": 1797153591955424512,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14806
+      },
+      {
+        "frame": 88,
+        "stamp_ns": 1797153607353566464,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14843
+      },
+      {
+        "frame": 89,
+        "stamp_ns": 1797153607732555264,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 14988
+      },
+      {
+        "frame": 90,
+        "stamp_ns": 1797153608070948864,
+        "delta_xy": [
+          -1,
+          -1
+        ],
+        "valid": 15192
+      },
+      {
+        "frame": 91,
+        "stamp_ns": 1797153608443771904,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 15361
+      },
+      {
+        "frame": 92,
+        "stamp_ns": 1797153608971097856,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15501
+      },
+      {
+        "frame": 93,
+        "stamp_ns": 1797153609180674816,
+        "delta_xy": [
+          0,
+          -1
+        ],
+        "valid": 15639
+      },
+      {
+        "frame": 94,
+        "stamp_ns": 1797153609582715904,
+        "delta_xy": [
+          -2,
+          0
+        ],
+        "valid": 15801
+      },
+      {
+        "frame": 95,
+        "stamp_ns": 1797153609927637504,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16035
+      },
+      {
+        "frame": 96,
+        "stamp_ns": 1797153610395323392,
+        "delta_xy": [
+          -1,
+          0
+        ],
+        "valid": 16138
+      },
+      {
+        "frame": 97,
+        "stamp_ns": 1797153610647708416,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16345
+      },
+      {
+        "frame": 98,
+        "stamp_ns": 1797153610989843456,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16422
+      },
+      {
+        "frame": 133,
+        "stamp_ns": 1797153619696359424,
+        "delta_xy": [
+          0,
+          0
+        ],
+        "valid": 16462
+      }
+    ],
+    "shifts": 15,
+    "diffs": {
+      "center": {
+        "elements": 78,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "base_rotation": {
+        "elements": 234,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "elevation_map": {
+        "elements": 15624518,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_stamps": {
+        "elements": 2232074,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_variances": {
+        "elements": 2232074,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "normal_map": {
+        "elements": 6696222,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "elevation": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "variance": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_age": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      },
+      "observation_variance": {
+        "elements": 2117025,
+        "unequal": 0,
+        "nan_mask_mismatch": 0,
+        "max_abs": 0.0
+      }
+    }
+  },
+  "passed": true
+}

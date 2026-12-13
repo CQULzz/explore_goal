@@ -1,0 +1,62 @@
+{
+  "label": "cold",
+  "src": "scan_1797152620622.npy",
+  "initial_xyz": [
+    0.0,
+    0.0,
+    0.7016409039497375
+  ],
+  "first_shift": [
+    -0.030349574983119965,
+    -0.022492283955216408,
+    0.7016409039497375
+  ],
+  "stationary_ms": [
+    1.6597329995420296,
+    1.254279999557184,
+    1.168757997220382
+  ],
+  "shift_times_ms": [
+    8359.50621899974,
+    1.5420259987877216,
+    1.2682230008067563,
+    1.2878589986939915,
+    1.3725460012210533,
+    1.2186919993837364,
+    747.5894970011723,
+    3.5239829994679894,
+    27.01653400072246,
+    4.907744998490671
+  ],
+  "gap_s": 9.940447092056274,
+  "gap_kernels": [
+    "0d803c590ebb757e9d3dc0106924887dcede5f5b.cubin",
+    "3d641cccc520f5b6f098ab5139d69bb8118016d3.cubin",
+    "4e51ad27a15e73029948f4bfb3d366df4da37600.cubin",
+    "527f4b4fe541918433ca55c4b496af9b31dd98ae.cubin",
+    "7bea18b2b5fe32d09deb87b62c13e12e9bac02a8.cubin",
+    "7c97ea3389afdec85e16d540b67fc92e6e098249.cubin",
+    "8ae159f2c381547b3044eeac6a5aaf08c9ac8a42.cubin",
+    "bd44cf78b8b0569d8ff23ef46a09e9be6b7b0d4f.cubin",
+    "df4ba4ff8ec7cc2fef9a96512e0439ab71cb845a.cubin",
+    "e0e4e67590fe38448474c58987311f7131b2ec52.cubin",
+    "fc6802b6d22eac5c60f0f89513b88a5cfcb8e57b.cubin",
+    "ff3583de2ceeedd8727004de6aaa345227ce614c.cubin"
+  ],
+  "new_kernels": [
+    "0d803c590ebb757e9d3dc0106924887dcede5f5b.cubin",
+    "3d641cccc520f5b6f098ab5139d69bb8118016d3.cubin",
+    "4e51ad27a15e73029948f4bfb3d366df4da37600.cubin",
+    "527f4b4fe541918433ca55c4b496af9b31dd98ae.cubin",
+    "7bea18b2b5fe32d09deb87b62c13e12e9bac02a8.cubin",
+    "7c97ea3389afdec85e16d540b67fc92e6e098249.cubin",
+    "8ae159f2c381547b3044eeac6a5aaf08c9ac8a42.cubin",
+    "8f87aef2189044ea7f788018b76ede84a6e0cd8d.cubin",
+    "bd44cf78b8b0569d8ff23ef46a09e9be6b7b0d4f.cubin",
+    "df4ba4ff8ec7cc2fef9a96512e0439ab71cb845a.cubin",
+    "e0e4e67590fe38448474c58987311f7131b2ec52.cubin",
+    "fc6802b6d22eac5c60f0f89513b88a5cfcb8e57b.cubin",
+    "ff3583de2ceeedd8727004de6aaa345227ce614c.cubin"
+  ],
+  "same": 12
+}

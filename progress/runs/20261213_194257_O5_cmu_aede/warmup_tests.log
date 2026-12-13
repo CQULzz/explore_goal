@@ -1,0 +1,10 @@
+test_cuda_error_aborts_before_live_map_and_restores_factory (__main__.StartupTests) ... ok
+test_private_map_and_complete_warmup_before_ready (__main__.StartupTests) ... ok
+test_reject_invalid_geometry (__main__.StartupTests) ... ok
+test_run_trial_refuses_old_evidence (__main__.StartupTests) ... ok
+test_wait_requires_ready_report_and_live_process (__main__.StartupTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.021s
+
+OK

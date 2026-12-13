@@ -1,0 +1,56 @@
+{
+  "first_out_of_range": [
+    433.96029329299927,
+    41,
+    27,
+    5
+  ],
+  "out_of_range_count": 13603,
+  "first_position": [
+    433.99587535858154,
+    111.5208740234375,
+    45.13543701171875,
+    0.7022403478622437,
+    0.10398408770561218
+  ],
+  "x_indices": {
+    "41": 6138,
+    "42": 7465
+  },
+  "first_warning_s": 433.96140003204346,
+  "warning_count": 13603,
+  "last_xy_motion_s": 469.22705602645874,
+  "last_position": [
+    599.9816884994507,
+    117.27091979980469,
+    44.311798095703125,
+    0.7017453908920288,
+    -2.981501817703247
+  ],
+  "stationary_s": 130.78618049621582,
+  "stationary_picks": 130,
+  "reasons": {
+    "XYTHETA_SEARCH_TIMEOUT": 130
+  },
+  "outcomes": {
+    "5/1/4": 130
+  },
+  "motion_after_out_of_range_m": 12.758910937742995,
+  "follower": {
+    "PLANNER_HOLD": 2615
+  },
+  "mission": {
+    "BLOCKED": 130
+  },
+  "nonzero_commands_after_stop": 0,
+  "last_pick": [
+    599.0822706222534,
+    "XYTHETA_SEARCH_TIMEOUT",
+    "5",
+    "1",
+    "4",
+    210.767
+  ],
+  "last_state": "BLOCKED",
+  "last_follower": "PLANNER_HOLD"
+}

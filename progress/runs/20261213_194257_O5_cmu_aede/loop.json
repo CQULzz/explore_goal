@@ -1,0 +1,374 @@
+{
+  "start": 1797162204.4213605,
+  "end": 1797162804.434597,
+  "duration": 600.013,
+  "model": {
+    "n": 7741,
+    "start": [
+      0.0,
+      0.0,
+      0.7022786736488342,
+      0.0
+    ],
+    "end": [
+      117.27091979980469,
+      44.311798095703125,
+      0.7017453908920288,
+      -2.981501817703247
+    ],
+    "distance": 197.44559243524367,
+    "shift": 125.36348783105304,
+    "yaw_deg": 4914.046147943263
+  },
+  "lidar_dist": 197.44559172248967,
+  "odom": {
+    "n": 18282,
+    "start": [
+      0.0,
+      0.0,
+      0.7022786736488342,
+      0.0
+    ],
+    "end": [
+      117.27091979980469,
+      44.311798095703125,
+      0.7017453908920288,
+      -2.981501817703247
+    ],
+    "distance": 197.44831781014574,
+    "shift": 125.36348783105304,
+    "yaw_deg": 4920.1052582481725
+  },
+  "clock": 1087,
+  "rtf": 0.9041399117374173,
+  "vel": 11986,
+  "velocity_nonzero": [
+    8574,
+    9132
+  ],
+  "raw": 1200,
+  "grid": 1199,
+  "scan": 3391,
+  "pair": 3391,
+  "cycle": 597,
+  "representation": [
+    597,
+    141.0,
+    272.0,
+    385.0
+  ],
+  "viewpoint_sampling": [
+    597,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "local_planning": [
+    597,
+    210.0,
+    297.2,
+    299.0
+  ],
+  "global_planning": [
+    597,
+    1.0,
+    2.0,
+    8.0
+  ],
+  "trajectory_optimization": [
+    597,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "cycle_ms": [
+    597,
+    328.0,
+    501.2,
+    638.0
+  ],
+  "over350_cycle": 243,
+  "path": 597,
+  "issued": 459,
+  "ht_navigation_allowed": {
+    "false": 139,
+    "true": 459
+  },
+  "mission_state": {
+    "WAIT_START": 1,
+    "EXPLORING": 459,
+    "BLOCKED": 138
+  },
+  "ht_execution_status": {
+    "GEOMETRY_CURRENT_POSE_BLOCKED": 1,
+    "HT_ASSISTED": 459,
+    "XYTHETA_SEARCH_TIMEOUT": 136,
+    "XYTHETA_MAP_CHANGED_DURING_CHECK": 1,
+    "OLD_RETURN_INVALIDATED_NO_REPLACEMENT": 1
+  },
+  "ht_follower_status": {
+    "PATH_STALE": 51,
+    "TURNING": 581,
+    "ALIGNING": 36,
+    "DRIVING": 8555,
+    "PLANNER_HOLD": 2749,
+    "HT_COMMAND_BLOCKED": 5,
+    "GOAL_REACHED": 9
+  },
+  "/tare_planner_node": {
+    "accepted": 1197,
+    "rejected": 0,
+    "last_decode_s": [
+      599,
+      0.02,
+      0.035,
+      0.052
+    ],
+    "latest_source_age_s": [
+      599,
+      0.462,
+      0.544,
+      0.585
+    ],
+    "cycle_source_age_s": [
+      598,
+      0.966,
+      1.382,
+      1.556
+    ]
+  },
+  "/xytheta_follower": {
+    "accepted": 1197,
+    "rejected": 0,
+    "last_decode_s": [
+      599,
+      0.013,
+      0.021,
+      0.034
+    ],
+    "latest_source_age_s": [
+      599,
+      0.345,
+      0.429,
+      1.439
+    ],
+    "cycle_source_age_s": [
+      597,
+      0.375,
+      101.114,
+      130.914
+    ]
+  },
+  "planner": {
+    "reasons": {
+      "SELECTED_SUPPLEMENT_OBSERVATION": 12,
+      "SELECTED_ORDINARY_EXPLORATION": 378,
+      "SELECTED_BY_HYSTERESIS_COMMITMENT": 45,
+      "XYTHETA_SEARCH_TIMEOUT": 136,
+      "SELECTED_TARE_NAVIGATION": 26
+    },
+    "selection_ms": [
+      597,
+      210.942,
+      298.001,
+      299.773
+    ],
+    "candidate_selection_ms": [
+      577,
+      210.962,
+      298.018,
+      299.773
+    ],
+    "over350": 0,
+    "candidates": 4147,
+    "round_trips": 2109,
+    "filtered_by_return_check_count": 533,
+    "timeouts": 1874,
+    "verify_ms": [
+      461,
+      0.767,
+      1.518,
+      98.61
+    ],
+    "passed_on_issue": 459,
+    "heartbeat": 0,
+    "verify_failed": {
+      "XYTHETA_MAP_CHANGED_DURING_CHECK": 1,
+      "OLD_RETURN_INVALIDATED_NO_REPLACEMENT": 1
+    },
+    "global_ms": [
+      598,
+      50.378,
+      77.558,
+      119.534
+    ]
+  },
+  "ht_total": 1209,
+  "ht_runtime": {
+    "source_age_at_publish_s": [
+      1199,
+      234.945,
+      325.207,
+      464.755
+    ],
+    "source_age_at_callback_s": [
+      1199,
+      130.262,
+      215.976,
+      350.714
+    ],
+    "callback_service_s": [
+      1199,
+      101.735,
+      132.037,
+      164.485
+    ],
+    "fusion_and_quality_s": [
+      1199,
+      28.172,
+      49.211,
+      80.454
+    ],
+    "network_inference_s": [
+      1199,
+      61.038,
+      68.919,
+      78.016
+    ],
+    "ht_serialize_publish_s": [
+      1199,
+      5.925,
+      9.924,
+      18.506
+    ]
+  },
+  "ht_over350": 0,
+  "ht_too_old": 0,
+  "profile": {
+    "decode_s": [
+      1199,
+      0.58,
+      1.369,
+      9.12
+    ],
+    "source_quality_s": [
+      1199,
+      4.163,
+      8.198,
+      17.722
+    ],
+    "history_fusion_s": [
+      1199,
+      4.502,
+      8.881,
+      18.625
+    ],
+    "surface_align_s": [
+      1199,
+      6.183,
+      11.422,
+      20.506
+    ],
+    "history_window_s": [
+      1199,
+      4.87,
+      9.203,
+      19.287
+    ],
+    "final_quality_s": [
+      1199,
+      7.712,
+      13.873,
+      23.427
+    ],
+    "support_setup_s": [
+      1199,
+      0.326,
+      0.623,
+      3.026
+    ],
+    "small_holes_s": [
+      1199,
+      0.0,
+      0.002,
+      0.011
+    ],
+    "context_s": [
+      1199,
+      5.291,
+      9.856,
+      18.153
+    ],
+    "network_s": [
+      1199,
+      61.038,
+      68.919,
+      78.016
+    ],
+    "reason_s": [
+      1199,
+      0.0,
+      2.6,
+      8.655
+    ],
+    "serialize_publish_s": [
+      1199,
+      5.186,
+      8.238,
+      15.928
+    ]
+  },
+  "cpu_MHz": [
+    668,
+    3799.961,
+    3800.038,
+    3801.055
+  ],
+  "major_faults": 272,
+  "shadow": {
+    "status": {},
+    "count": [],
+    "select_ms": [],
+    "ctx_ms": [],
+    "infer_ms": [],
+    "ms": [],
+    "points": 0,
+    "supported": 0,
+    "n_match": 0
+  },
+  "mapper": {
+    "received_cloud_callbacks": 3449,
+    "processed_clouds": 3449,
+    "queue_age_median_s": 0.006983280181884766,
+    "queue_age_p95_s": 0.01208071708679199
+  },
+  "max_gap_output_ms": 1184.840440750122,
+  "max_gaps": {
+    "scan": 0.23925518989562988,
+    "pair": 0.2584056854248047,
+    "grid": 1.183243989944458,
+    "raw": 0.5396866798400879,
+    "model": 0.1594104766845703,
+    "vel": 0.10141730308532715,
+    "cycle": 1.283642292022705
+  },
+  "unique_source_matches": 0,
+  "extra_over350": 0,
+  "after_verify_ms": [],
+  "no_heartbeat": 459,
+  "actuated": 8568,
+  "release_states": {
+    "false": 139,
+    "true": 459
+  },
+  "all_exit": {
+    "mapper": 0,
+    "decimate": 0,
+    "monitor": 0,
+    "ht": 0,
+    "sim": 0,
+    "follower": 0,
+    "planner": 0
+  },
+  "sim_exits": []
+}

@@ -1,0 +1,105 @@
+{
+  "cold_before": {
+    "wall_s": 32.146799087524414,
+    "exits": {
+      "mapper": 0,
+      "decimate": 0,
+      "monitor": 0,
+      "sim": 0
+    },
+    "sim_clean": [
+      "gzserver"
+    ],
+    "sim_failed": [
+      [
+        "terrainAnalysisExt",
+        "-6"
+      ],
+      [
+        "terrainAnalysis",
+        "-6"
+      ],
+      [
+        "sensorScanGeneration",
+        "-6"
+      ],
+      [
+        "vehicleSimulator",
+        "-11"
+      ]
+    ],
+    "escalation": true,
+    "mapper_start_to_ready_s": 11.306577444076538,
+    "first_ms": 20202.82850700096,
+    "first_new": 12,
+    "first_offset": [
+      1,
+      0
+    ],
+    "recorded_shifts": 5,
+    "later_median_ms": 65.2083519998996,
+    "new_in_all_shifts": 12,
+    "raw_gap_at_first_s": 20.53574514389038,
+    "raw_max_gap_s": 20.53574514389038,
+    "pose_max_s": 20.253959917998145,
+    "raw_events": 25,
+    "model_travel_m": 0.7341846318276443,
+    "cache": [
+      51,
+      51,
+      51,
+      63
+    ]
+  },
+  "cold_after": {
+    "wall_s": 32.04396915435791,
+    "exits": {
+      "mapper": 0,
+      "decimate": 0,
+      "monitor": 0,
+      "sim": 0
+    },
+    "sim_clean": [
+      "gzserver",
+      "terrainAnalysisExt"
+    ],
+    "sim_failed": [
+      [
+        "vehicleSimulator",
+        "-6"
+      ],
+      [
+        "terrainAnalysis",
+        "-6"
+      ],
+      [
+        "sensorScanGeneration",
+        "-11"
+      ]
+    ],
+    "escalation": false,
+    "mapper_start_to_ready_s": 7.368122816085815,
+    "first_ms": 4.14892300068459,
+    "first_new": 0,
+    "first_offset": [
+      1,
+      0
+    ],
+    "recorded_shifts": 14,
+    "later_median_ms": 4.100490999917383,
+    "new_in_all_shifts": 0,
+    "raw_gap_at_first_s": 0.5101606845855713,
+    "raw_max_gap_s": 0.5111300945281982,
+    "pose_max_s": 0.011188692000359879,
+    "raw_events": 64,
+    "model_travel_m": 0.8999895693108407,
+    "cache": [
+      51,
+      65,
+      65,
+      65
+    ],
+    "warmup_s": 5.747345640999811,
+    "shift_s": 2.878133592999802
+  }
+}

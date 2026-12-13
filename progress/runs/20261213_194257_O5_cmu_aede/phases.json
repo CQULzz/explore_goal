@@ -1,0 +1,531 @@
+{
+  "excluded_trailing_profiles": [
+    [
+      599.8578233718872,
+      40.684,
+      6.843,
+      2.27,
+      14.772,
+      17.076
+    ]
+  ],
+  "duration_s": 600.0132365226746,
+  "windows": {
+    "odom": {
+      "n": 18282,
+      "hz": 30.469,
+      "max_gap_s": 0.1256,
+      "gap_start_s": 371.438
+    },
+    "scan": {
+      "n": 3391,
+      "hz": 5.652,
+      "max_gap_s": 0.2393,
+      "gap_start_s": 389.855
+    },
+    "model": {
+      "n": 7741,
+      "hz": 12.901,
+      "max_gap_s": 0.1594,
+      "gap_start_s": 288.258
+    },
+    "raw": {
+      "n": 1200,
+      "hz": 2.0,
+      "max_gap_s": 0.5397,
+      "gap_start_s": 404.298
+    },
+    "grid": {
+      "n": 1199,
+      "hz": 1.998,
+      "max_gap_s": 1.1832,
+      "gap_start_s": 555.406
+    },
+    "vel": {
+      "n": 11986,
+      "hz": 19.976,
+      "max_gap_s": 0.7117,
+      "gap_start_s": 0.0
+    },
+    "path": {
+      "n": 597,
+      "hz": 0.995,
+      "max_gap_s": 3.2633,
+      "gap_start_s": 0.0
+    },
+    "cycle": {
+      "n": 597,
+      "hz": 0.995,
+      "max_gap_s": 3.2695,
+      "gap_start_s": 0.0
+    }
+  },
+  "travel_m": 197.44559243524287,
+  "last_xy_change_s": 469.22705602645874,
+  "longest_stationary_gap_s": 130.7862,
+  "full": {
+    "start_s": 0,
+    "end_s": 600.0132365226746,
+    "representation_ms": {
+      "n": 597,
+      "p50": 141.0,
+      "p95": 272.0,
+      "maximum": 385,
+      "sum": 92160
+    },
+    "global_ms": {
+      "n": 597,
+      "p50": 50.393,
+      "p95": 77.563,
+      "maximum": 119.534,
+      "sum": 32184.813
+    },
+    "viewpoints_ms": {
+      "n": 597,
+      "p50": 8.011,
+      "p95": 12.626,
+      "maximum": 28.57,
+      "sum": 5213.346
+    },
+    "keypose_ms": {
+      "n": 597,
+      "p50": 1.44,
+      "p95": 3.844,
+      "maximum": 4.724,
+      "sum": 911.598
+    },
+    "coverage_ms": {
+      "n": 597,
+      "p50": 55.641,
+      "p95": 113.34,
+      "maximum": 175.041,
+      "sum": 34230.528
+    },
+    "covered_areas_ms": {
+      "n": 597,
+      "p50": 22.057,
+      "p95": 83.344,
+      "maximum": 148.986,
+      "sum": 19879.353
+    },
+    "global_route_ms": {
+      "n": 597,
+      "p50": 1.0,
+      "p95": 2.0,
+      "maximum": 8,
+      "sum": 374
+    },
+    "selection_active_ms": {
+      "n": 577,
+      "p50": 210.962,
+      "p95": 298.018,
+      "maximum": 299.773,
+      "sum": 107456.441
+    },
+    "total_ms": {
+      "n": 597,
+      "p50": 328.0,
+      "p95": 501.2,
+      "maximum": 638,
+      "sum": 202443
+    },
+    "total_gt350": 243,
+    "selection_gt350": 0,
+    "selected_reasons": {
+      "SELECTED_SUPPLEMENT_OBSERVATION": 12,
+      "SELECTED_ORDINARY_EXPLORATION": 378,
+      "SELECTED_BY_HYSTERESIS_COMMITMENT": 45,
+      "XYTHETA_SEARCH_TIMEOUT": 136,
+      "SELECTED_TARE_NAVIGATION": 26
+    },
+    "filtered": 533,
+    "query_timeouts": 1874
+  },
+  "groups": [
+    {
+      "start_s": 0,
+      "end_s": 120,
+      "representation_ms": {
+        "n": 117,
+        "p50": 114.0,
+        "p95": 178.4,
+        "maximum": 225,
+        "sum": 14228
+      },
+      "global_ms": {
+        "n": 118,
+        "p50": 44.637,
+        "p95": 64.294,
+        "maximum": 80.401,
+        "sum": 5662.812
+      },
+      "viewpoints_ms": {
+        "n": 118,
+        "p50": 6.902,
+        "p95": 10.874,
+        "maximum": 11.725,
+        "sum": 892.34
+      },
+      "keypose_ms": {
+        "n": 118,
+        "p50": 0.093,
+        "p95": 0.264,
+        "maximum": 1.013,
+        "sum": 14.851
+      },
+      "coverage_ms": {
+        "n": 118,
+        "p50": 49.386,
+        "p95": 83.525,
+        "maximum": 140.626,
+        "sum": 6015.395
+      },
+      "covered_areas_ms": {
+        "n": 118,
+        "p50": 12.895,
+        "p95": 30.104,
+        "maximum": 46.547,
+        "sum": 1836.812
+      },
+      "global_route_ms": {
+        "n": 117,
+        "p50": 0.0,
+        "p95": 0.2,
+        "maximum": 1,
+        "sum": 6
+      },
+      "selection_active_ms": {
+        "n": 110,
+        "p50": 210.763,
+        "p95": 294.614,
+        "maximum": 298.592,
+        "sum": 18079.165
+      },
+      "total_ms": {
+        "n": 117,
+        "p50": 308.0,
+        "p95": 439.0,
+        "maximum": 502,
+        "sum": 32850
+      },
+      "total_gt350": 22,
+      "selection_gt350": 0,
+      "selected_reasons": {
+        "SELECTED_SUPPLEMENT_OBSERVATION": 6,
+        "SELECTED_ORDINARY_EXPLORATION": 80,
+        "SELECTED_BY_HYSTERESIS_COMMITMENT": 15,
+        "XYTHETA_SEARCH_TIMEOUT": 3,
+        "SELECTED_TARE_NAVIGATION": 13
+      },
+      "filtered": 122,
+      "query_timeouts": 292
+    },
+    {
+      "start_s": 120,
+      "end_s": 240,
+      "representation_ms": {
+        "n": 120,
+        "p50": 138.0,
+        "p95": 199.2,
+        "maximum": 223,
+        "sum": 16919
+      },
+      "global_ms": {
+        "n": 120,
+        "p50": 49.206,
+        "p95": 68.955,
+        "maximum": 99.505,
+        "sum": 6272.328
+      },
+      "viewpoints_ms": {
+        "n": 120,
+        "p50": 7.323,
+        "p95": 11.245,
+        "maximum": 13.997,
+        "sum": 967.965
+      },
+      "keypose_ms": {
+        "n": 120,
+        "p50": 0.502,
+        "p95": 0.808,
+        "maximum": 3.537,
+        "sum": 65.124
+      },
+      "coverage_ms": {
+        "n": 120,
+        "p50": 56.273,
+        "p95": 94.897,
+        "maximum": 127.123,
+        "sum": 7122.092
+      },
+      "covered_areas_ms": {
+        "n": 120,
+        "p50": 16.398,
+        "p95": 55.148,
+        "maximum": 69.071,
+        "sum": 2600.482
+      },
+      "global_route_ms": {
+        "n": 120,
+        "p50": 0.0,
+        "p95": 1.0,
+        "maximum": 1,
+        "sum": 19
+      },
+      "selection_active_ms": {
+        "n": 120,
+        "p50": 210.962,
+        "p95": 297.847,
+        "maximum": 299.773,
+        "sum": 22228.316
+      },
+      "total_ms": {
+        "n": 120,
+        "p50": 337.0,
+        "p95": 441.35,
+        "maximum": 484,
+        "sum": 39622
+      },
+      "total_gt350": 53,
+      "selection_gt350": 0,
+      "selected_reasons": {
+        "SELECTED_ORDINARY_EXPLORATION": 102,
+        "SELECTED_BY_HYSTERESIS_COMMITMENT": 12,
+        "SELECTED_SUPPLEMENT_OBSERVATION": 4,
+        "XYTHETA_SEARCH_TIMEOUT": 2
+      },
+      "filtered": 146,
+      "query_timeouts": 337
+    },
+    {
+      "start_s": 240,
+      "end_s": 360,
+      "representation_ms": {
+        "n": 120,
+        "p50": 241.5,
+        "p95": 345.35,
+        "maximum": 385,
+        "sum": 29126
+      },
+      "global_ms": {
+        "n": 120,
+        "p50": 63.925,
+        "p95": 91.459,
+        "maximum": 119.534,
+        "sum": 7891.835
+      },
+      "viewpoints_ms": {
+        "n": 120,
+        "p50": 11.401,
+        "p95": 15.385,
+        "maximum": 28.57,
+        "sum": 1332.545
+      },
+      "keypose_ms": {
+        "n": 120,
+        "p50": 1.431,
+        "p95": 2.412,
+        "maximum": 2.777,
+        "sum": 178.278
+      },
+      "coverage_ms": {
+        "n": 120,
+        "p50": 94.011,
+        "p95": 130.399,
+        "maximum": 175.041,
+        "sum": 11239.174
+      },
+      "covered_areas_ms": {
+        "n": 120,
+        "p50": 70.139,
+        "p95": 114.236,
+        "maximum": 148.986,
+        "sum": 8535.253
+      },
+      "global_route_ms": {
+        "n": 120,
+        "p50": 1.0,
+        "p95": 1.05,
+        "maximum": 4,
+        "sum": 72
+      },
+      "selection_active_ms": {
+        "n": 120,
+        "p50": 211.411,
+        "p95": 298.468,
+        "maximum": 299.407,
+        "sum": 23696.476
+      },
+      "total_ms": {
+        "n": 120,
+        "p50": 457.5,
+        "p95": 574.35,
+        "maximum": 638,
+        "sum": 53545
+      },
+      "total_gt350": 102,
+      "selection_gt350": 0,
+      "selected_reasons": {
+        "SELECTED_ORDINARY_EXPLORATION": 112,
+        "SELECTED_BY_HYSTERESIS_COMMITMENT": 7,
+        "SELECTED_SUPPLEMENT_OBSERVATION": 1
+      },
+      "filtered": 170,
+      "query_timeouts": 437
+    },
+    {
+      "start_s": 360,
+      "end_s": 480,
+      "representation_ms": {
+        "n": 120,
+        "p50": 172.5,
+        "p95": 238.3,
+        "maximum": 307,
+        "sum": 20717
+      },
+      "global_ms": {
+        "n": 120,
+        "p50": 53.209,
+        "p95": 73.528,
+        "maximum": 96.368,
+        "sum": 6832.168
+      },
+      "viewpoints_ms": {
+        "n": 120,
+        "p50": 8.425,
+        "p95": 12.234,
+        "maximum": 14.416,
+        "sum": 1088.717
+      },
+      "keypose_ms": {
+        "n": 120,
+        "p50": 2.548,
+        "p95": 4.318,
+        "maximum": 4.724,
+        "sum": 320.01
+      },
+      "coverage_ms": {
+        "n": 120,
+        "p50": 63.389,
+        "p95": 98.791,
+        "maximum": 130.15,
+        "sum": 7689.623
+      },
+      "covered_areas_ms": {
+        "n": 120,
+        "p50": 31.335,
+        "p95": 80.038,
+        "maximum": 95.597,
+        "sum": 4730.142
+      },
+      "global_route_ms": {
+        "n": 120,
+        "p50": 1.0,
+        "p95": 2.0,
+        "maximum": 8,
+        "sum": 122
+      },
+      "selection_active_ms": {
+        "n": 107,
+        "p50": 211.055,
+        "p95": 292.299,
+        "maximum": 298.524,
+        "sum": 18144.122
+      },
+      "total_ms": {
+        "n": 120,
+        "p50": 357.0,
+        "p95": 460.1,
+        "maximum": 510,
+        "sum": 39695
+      },
+      "total_gt350": 63,
+      "selection_gt350": 0,
+      "selected_reasons": {
+        "SELECTED_ORDINARY_EXPLORATION": 84,
+        "SELECTED_SUPPLEMENT_OBSERVATION": 1,
+        "SELECTED_BY_HYSTERESIS_COMMITMENT": 11,
+        "SELECTED_TARE_NAVIGATION": 13,
+        "XYTHETA_SEARCH_TIMEOUT": 11
+      },
+      "filtered": 95,
+      "query_timeouts": 328
+    },
+    {
+      "start_s": 480,
+      "end_s": 600,
+      "representation_ms": {
+        "n": 120,
+        "p50": 87.0,
+        "p95": 126.05,
+        "maximum": 154,
+        "sum": 11170
+      },
+      "global_ms": {
+        "n": 119,
+        "p50": 43.064,
+        "p95": 64.438,
+        "maximum": 86.675,
+        "sum": 5525.67
+      },
+      "viewpoints_ms": {
+        "n": 119,
+        "p50": 7.056,
+        "p95": 10.801,
+        "maximum": 12.307,
+        "sum": 931.779
+      },
+      "keypose_ms": {
+        "n": 119,
+        "p50": 2.488,
+        "p95": 4.086,
+        "maximum": 4.452,
+        "sum": 333.335
+      },
+      "coverage_ms": {
+        "n": 119,
+        "p50": 16.28,
+        "p95": 24.201,
+        "maximum": 29.133,
+        "sum": 2164.244
+      },
+      "covered_areas_ms": {
+        "n": 119,
+        "p50": 16.859,
+        "p95": 25.6,
+        "maximum": 26.796,
+        "sum": 2176.664
+      },
+      "global_route_ms": {
+        "n": 120,
+        "p50": 1.0,
+        "p95": 2.0,
+        "maximum": 2,
+        "sum": 155
+      },
+      "selection_active_ms": {
+        "n": 120,
+        "p50": 210.878,
+        "p95": 211.421,
+        "maximum": 211.655,
+        "sum": 25308.362
+      },
+      "total_ms": {
+        "n": 120,
+        "p50": 299.5,
+        "p95": 341.0,
+        "maximum": 367,
+        "sum": 36731
+      },
+      "total_gt350": 3,
+      "selection_gt350": 0,
+      "selected_reasons": {
+        "XYTHETA_SEARCH_TIMEOUT": 120
+      },
+      "filtered": 0,
+      "query_timeouts": 480
+    }
+  ],
+  "max_abs_phase_residual_ms": 1.0130000000000052,
+  "consistent_order": true
+}

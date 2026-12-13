@@ -107,6 +107,16 @@ class PackageTests(unittest.TestCase):
         trial = MagicMock(folder=self.root, env={})
         trial.run.return_value = "{}"
         trial.start.return_value.returncode = 0
+        trial.start.return_value.pid = 1234
+
+        def start(label, command):
+            if label == "elevation":
+                self.assertIn("warmup_cupy_mapper.py", command)
+                Path(trial.env["CUPY_WARMUP_REPORT"]).write_text('{"pid":1234}')
+                Path(trial.env["CUPY_READY_FILE"]).write_text("ready\n")
+            return trial.start.return_value
+
+        trial.start.side_effect = start
         world = self.root / "drop.world"
         (self.root / "sim.log").write_text(f"XYTHETA_SIM_WORLD={world}\n", encoding="utf-8")
         (self.root / "summary.json").write_text("{}", encoding="utf-8")
@@ -114,6 +124,7 @@ class PackageTests(unittest.TestCase):
             run_trial(trial, "current", 600, "forest", ht_config=self.root / "return.yaml",
                       sim_world=world)
         commands = dict(c.args for c in trial.start.call_args_list)
+        self.assertLess(list(commands).index("elevation"), list(commands).index("ht_bridge"))
         self.assertIn("drop.world", commands["sim"])
         self.assertIn("use_terrain_analysis:=false", commands["sim"])
         self.assertIn("--duration 600", commands["probe"])

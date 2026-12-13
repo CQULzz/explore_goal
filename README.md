@@ -29,7 +29,9 @@
 
 ## 二、当前干了什么？（实时进度速览）
 
-**T0～T8 离线交付已完成，新策略默认关闭，未启动仿真。** [总交付报告](progress/DELIVERY_REPORT.md) · [当前状态](progress/STATUS.md) · [待授权实验指南](research/T8_SIMULATION.md)
+**T0～T8 离线交付已完成，新策略默认关闭。** [总交付报告](progress/DELIVERY_REPORT.md) · [当前状态](progress/STATUS.md) · [T8 实验指南](research/T8_SIMULATION.md)
+
+**[O5 首次平移专项通过](progress/runs/20261213_194257_O5_cmu_aede/SUMMARY.md)。** CMU AEDE 相邻对照从 1,976.11 ms 降到 4.17 ms，代价是建图就绪增加约 3 秒。600 秒自主闭环首次平移 5.66 ms，第 469 秒后仍停车。下一项见 [O6～O8](tasks/OPTIMIZATION_PLAN.md#cmu-aede)。
 
 **[整改 S1～S11](tasks/REPAIR_PLAN.md) 已逐项通过离线验收。** [逐项回执](progress/STATUS.md) · [最终回归](progress/runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，局部探索优先，暂不增加 M7。
 
@@ -95,9 +97,9 @@ explore_goal/
 
 ## 四、新电脑初始化与交接
 
-当前模块均已完成。要复核交付，可发送以下提示。
+接力时先核对进度和完整离线回归。
 
-> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 S1～S11 与 O1～O4 的完整离线回归、弯道耗时和剩余风险，不启动仿真或实车。
+> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 O5 回执，继续第一个未完成的优化项。按已确认范围逐步完成 CMU AEDE 仿真验收，每步通过后同步到协作仓，禁止连接实车。
 
 前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
 

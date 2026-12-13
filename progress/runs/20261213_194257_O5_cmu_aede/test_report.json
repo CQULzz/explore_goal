@@ -1,0 +1,288 @@
+{
+  "compiler": {
+    "argv": [
+      "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+      "--version"
+    ],
+    "return_code": 0,
+    "seconds": 0.0103,
+    "stdout": "g++ (Ubuntu 11.4.0-1ubuntu1~22.04.4) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "stderr": ""
+  },
+  "compile_cwd": "src/tare_planner",
+  "run_cwd": "--out-dir",
+  "scope": "full",
+  "source_digest": "b1bb0ec06f297a2eec66bd6ca4e6b7b5a90771fb8bda758a23b78577268d0830",
+  "full_passed": true,
+  "all_passed": true,
+  "suite_count": 8,
+  "suites": [
+    {
+      "suite": "ht_core_test",
+      "source": "tests/ht_core_test.cpp",
+      "sha256": "1018e58e60d9b7ffc8b373b3b92501d00a8d86ffb4ce74908f07d4901d1a3826",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/ht_core_test.cpp",
+          "-o",
+          "<build>/ht_core_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.1316,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/ht_core_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0044,
+        "stdout": "PASS: 15241 HT core checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_diagnostics_test",
+      "source": "tests/xytheta_m3_diagnostics_test.cpp",
+      "sha256": "ec1205f4f6f502769123e1a33597f4bbb0e0179fa15a0a1c97e502d233f3c531",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_diagnostics_test.cpp",
+          "-o",
+          "<build>/xytheta_m3_diagnostics_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0656,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_m3_diagnostics_test",
+          "--dump-json",
+          "m3_footprints.json"
+        ],
+        "return_code": 0,
+        "seconds": 0.2745,
+        "stdout": "footprint_cells=117342 mismatches=0\nseed=20261212 motion_cases=4096 mismatches=0\nPASS: 12397 M3a diagnostics checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m3_graph_test",
+      "source": "tests/xytheta_m3_graph_test.cpp",
+      "sha256": "8d1470cbbef3e92281eb86c639b9813d0b89d247125fbd26822d0cc3074eafbd",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m3_graph_test.cpp",
+          "-o",
+          "<build>/xytheta_m3_graph_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0727,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_m3_graph_test",
+          "--dump-json",
+          "m3_gully_case.json"
+        ],
+        "return_code": 0,
+        "seconds": 0.254,
+        "stdout": "view=101 ROUND_TRIP_VERIFIED missing=0\nview=102 ROUND_TRIP_VERIFIED missing=0\nview=103 DEFERRED_OUTBOUND_TRUE_OCCLUSION missing=30\nview=104 REJECTED_OUTBOUND_KNOWN_OBSTACLE missing=0\nstatic_filtered_by_return_check_count=0\nlimited_search=DEFERRED_OUTBOUND_SEARCH_TIMEOUT\nopen_bypass=ROUND_TRIP_VERIFIED\nincompatible_filtered_by_return_check_count=1\nreturn_modes=REVERSE_RETRACE,TURN_AND_RETURN,DETOUR_RETURN\nisland_replacement=DETOUR_RETURN\nclosed_wall=OLD_RETURN_INVALIDATED_NO_REPLACEMENT SEARCH_TIMEOUT\nenclosed=OLD_RETURN_INVALIDATED_NO_REPLACEMENT KNOWN_BLOCKED\nPASS: 127 M3b sparse graph & round-trip checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m4_unlock_test",
+      "source": "tests/xytheta_m4_unlock_test.cpp",
+      "sha256": "1164da65e3a0491cfc4680119c01b81ce193b9c68b8c412e68275c948801d30f",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m4_unlock_test.cpp",
+          "-o",
+          "<build>/xytheta_m4_unlock_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0748,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_m4_unlock_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.8377,
+        "stdout": "gully_nominal_unlock N=166 net_for_B=160 unlocked_views=2\nblk_m3 Q1=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED Q2=REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED\nsingle_heading_block N_normal=0 N_maxdir_ablation=166 N_alt_apron=166\nmulti_cluster clusters=4 top2_truncated=2\ninside_k_vetoed=260 inside_k_valid=140\ncontext_51x51_recovered_cells=546 d5_e2e_W0_N=0 d5_e2e_W25_N=80\nPASS: 65 M4a counterfactual unlock checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m4_visibility_test",
+      "source": "tests/xytheta_m4_visibility_test.cpp",
+      "sha256": "e11f3f21a00ee9de4487e0fded1f58a4933cc83f8797a864e6ebfdbf56df28d9",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m4_visibility_test.cpp",
+          "-o",
+          "<build>/xytheta_m4_visibility_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0681,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_m4_visibility_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.5185,
+        "stdout": "mound_visibility r_front=0 r_side=1 tier1=1 tier2_auto_cands=3\nzero_gt_leakage mutated_unobs=36 identical_candidates=3\nrepeat_suppression suppressed_poses=2 reason=SUPPRESSED_REPEAT_NO_NEW_EVIDENCE\nfov_rotated_wall_supercover ok\naudit_m4_fixes token_g=18 pockets=2 transit_tier2=1\nPASS: 93 M4b visibility, B sampling & suppression checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_m5_decision_test",
+      "source": "tests/xytheta_m5_decision_test.cpp",
+      "sha256": "aa99e2578f5c22836a854f89e2bb33a6d82fad4cfc31a181f5cdddc868d8c311",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_m5_decision_test.cpp",
+          "-o",
+          "<build>/xytheta_m5_decision_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0767,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_m5_decision_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.9067,
+        "stdout": "mandatory_test1 A=6 B_N140=7.6 B_N0=2\nmandatory_test2 nom=SUPPLEMENT_VIEWPOINT(8.29428) blk=ORDINARY_VIEWPOINT(3.27687) ab=SUPPLEMENT_VIEWPOINT area=SUPPLEMENT_VIEWPOINT alt_apron=SUPPLEMENT_VIEWPOINT bypass_y=2.3\nvalidation_and_hysteresis rejected=6 hold_ok switch_ok\nanchor_promotion_d6_d7 promoted_B_to_Q_ok\naudit_m5_fixes tier2_symmetry_ok dual_pockets=2 commit_radius_timer_ok\nPASS: 63 M5 unified decision & strategy checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_integration_test",
+      "source": "tests/xytheta_integration_test.cpp",
+      "sha256": "829bb2c2950deaebb2ff3bcf695aacbc6e07fe4744118a57bc0caf531d03bbaf",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_integration_test.cpp",
+          "-o",
+          "<build>/xytheta_integration_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0782,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "run": {
+        "argv": [
+          "<build>/xytheta_integration_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.252,
+        "stdout": "B_x=1.6 G=4 N=100 filtered_by_return_check_count=0\nprefix_blocked=held retreat_cut=held empty_pool=held timeout=held\ntare_route two_rooms corridor gully delegated sealed A_B_priority timeout ok\narm=ROUND_TRIP_ONLY N=0 obstacle=held\narm=AREA_SUPPLEMENT N=224 obstacle=held\narm=DIRECTIONAL_XYTHETA N=100 obstacle=held\nPASS: 113 XYtheta integration checks",
+        "stderr": ""
+      }
+    },
+    {
+      "suite": "xytheta_offline_regression_test",
+      "source": "tests/xytheta_offline_regression_test.cpp",
+      "sha256": "94e54fe230b0a930c775328e2cf9fc3d9b2f196664f06e659a278bda71126ddd",
+      "compile": {
+        "argv": [
+          "<home>/.codex/worktrees/explore-goal-4978ff115e/HT_Explo/build/repair-utils/cxx",
+          "-std=c++17",
+          "-O2",
+          "-Wall",
+          "-Wextra",
+          "-Iinclude",
+          "tests/xytheta_offline_regression_test.cpp",
+          "-o",
+          "<build>/xytheta_offline_regression_test"
+        ],
+        "return_code": 0,
+        "seconds": 0.0719,
+        "stdout": "",
+        "stderr": ""
+      },
+      "passed": true,
+      "fixture": {
+        "path": "docs/fixes/fixtures/mixed_turn_stop.txt",
+        "sha256": "353b2dc5de952073fa29d97be7fb7e1106075f4263c16dab95f23e477adf251e"
+      },
+      "run": {
+        "argv": [
+          "<build>/xytheta_offline_regression_test",
+          "--dump-json",
+          "offline_regression_results.json",
+          "--fixture-stdin"
+        ],
+        "return_code": 0,
+        "seconds": 2.2359,
+        "stdout": "bend/hidden A A ring+ ring+ ring+\nbend/open Q Q Q Q Q\ncliff/hidden A A ring+ ring+ ring+\ncliff/cliff A A A A A\npersistent/hidden A A B+ B+ B+\npersistent/still_hidden A A A A A\nturn/hidden A A ring+ ring+ ring+\nturn/low_ne A A ring+ A ring+\nturn/bypass Q Q ring+ Q Q\nreverse/initial V V V V V\nreverse/opposite_yaw V none none none none\ndetour/initial V V V V V\ndetour/island V V V V V\ncut/initial V V V V V\ncut/sealed none none none none none\nempty/initial V V V V V\nempty/empty none none none none none\nbudget/initial V V V V V\nbudget/two_expansions none none none none none\narchive/mixed_turn_stop exit exit exit+ exit exit\nPASS: frames=20 decisions=100 failures=0",
+        "stderr": ""
+      }
+    }
+  ]
+}

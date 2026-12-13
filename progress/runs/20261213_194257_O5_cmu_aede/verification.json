@@ -1,0 +1,239 @@
+{
+  "primary": {
+    "label": "预热后 · 600 秒",
+    "run": "long",
+    "wall_start": 1797162204.4213605,
+    "wall_end": 1797162804.434597,
+    "duration_s": 600.0132365226746,
+    "gazebo_model_pose_count": 7741,
+    "first_model_translation_2cm_s": 9.320497035980225,
+    "model_distance_m": 197.44559243524287,
+    "model_xy_displacement_m": 125.36348783105304,
+    "model_gap_max_s": 0.1594104766845703,
+    "raw_receptions": {
+      "messages": 1200,
+      "max_gap_s": 0.5396866798400879,
+      "from_s": 404.2976562976837,
+      "to_s": 404.8373429775238,
+      "max_gap_overlapping_first_motion_window_s": 0.5180668830871582
+    },
+    "ht_receptions": {
+      "messages": 1199,
+      "max_gap_s": 1.183243989944458,
+      "from_s": 555.4056842327118,
+      "to_s": 556.5889282226562,
+      "max_gap_overlapping_first_motion_window_s": 0.5556693077087402
+    },
+    "task_state_last": "BLOCKED",
+    "execution_last": "XYTHETA_SEARCH_TIMEOUT",
+    "follower_last": "PLANNER_HOLD",
+    "finish_last": false,
+    "snapshots": 97,
+    "sampled_scans": 74,
+    "skipped_scans": 0,
+    "sampled_free_volume_estimate_m3": 1720.6829999999998
+  },
+  "baseline": {
+    "label": "历史对照 · 140 秒",
+    "run": "control",
+    "wall_start": 1797152829.6642756,
+    "wall_end": 1797152969.7832308,
+    "duration_s": 140.11895513534546,
+    "gazebo_model_pose_count": 657,
+    "first_model_translation_2cm_s": 66.56298327445984,
+    "model_distance_m": 1.3774824217946342,
+    "model_xy_displacement_m": 1.3426821018769626,
+    "model_gap_max_s": 1.1068305969238281,
+    "raw_receptions": {
+      "messages": 281,
+      "max_gap_s": 0.7428677082061768,
+      "from_s": 66.03892588615417,
+      "to_s": 66.78179359436035,
+      "max_gap_overlapping_first_motion_window_s": 0.7428677082061768
+    },
+    "ht_receptions": {
+      "messages": 167,
+      "max_gap_s": 1.690631628036499,
+      "from_s": 120.68489193916321,
+      "to_s": 122.3755235671997,
+      "max_gap_overlapping_first_motion_window_s": 1.6004900932312012
+    },
+    "task_state_last": "BLOCKED",
+    "execution_last": "HT_MAP_STALE",
+    "follower_last": "PATH_STALE",
+    "finish_last": false,
+    "snapshots": 23,
+    "sampled_scans": 17,
+    "skipped_scans": 0,
+    "sampled_free_volume_estimate_m3": 152.90099999999998
+  },
+  "methods": {
+    "translation": "sum XY increments in observed Gazebo robot states, at callback time",
+    "free_volume_estimate": "ever crossed by sampled rays, same-scan hit voxels excluded. Not planner free volume or a traversal label.",
+    "scan_selection": "monitor scan_*.npy snapshots received in window, approximately one every 8 seconds",
+    "origin": "nearest matched sensor pose or odometry by stamp, no extra laser offset (registered_scan conventions)",
+    "voxel_m": 0.3,
+    "ray_step_m": 0.15,
+    "distance_limit_m": 7.5,
+    "pose_tolerance_s": 0.1,
+    "first_motion_s": "model XY displacement >= 2 cm relative to first model sample in window",
+    "map_age_on_video": "wall time since latest raw elevation callback",
+    "snapshot_source_times": "source timestamps rounded to milliseconds, displayed no earlier than receipt",
+    "comparison": "historical control may differ in workload, initial motion and duration"
+  },
+  "mcap": {
+    "bytes": 1612176334,
+    "sha256": "14ee1e4ae26a7638995bab45fef0a57b7c6a7925f02d987a7a9f37f6311cda26",
+    "profile": "ros2",
+    "messages": 50214,
+    "channels": 18,
+    "min_receipt_ns": 1797162192111775912,
+    "max_receipt_ns": 1797162804636283420,
+    "seconds": 612.524507508,
+    "chunk_crcs": "passed",
+    "count_match": true,
+    "samples_decoded": "first and last per channel",
+    "per_topic": {
+      "/model_states": {
+        "messages": 2641,
+        "schema": "gazebo_msgs/msg/ModelStates",
+        "first_receipt_ns": 1797162192111775912,
+        "last_receipt_ns": 1797162804626476580,
+        "observed_callbacks": 7917
+      },
+      "/clock": {
+        "messages": 5542,
+        "schema": "rosgraph_msgs/msg/Clock",
+        "first_receipt_ns": 1797162192141683352,
+        "last_receipt_ns": 1797162804636283420,
+        "observed_callbacks": 5542
+      },
+      "/aede_o4/odom_sample": {
+        "messages": 5064,
+        "schema": "nav_msgs/msg/Odometry",
+        "first_receipt_ns": 1797162193065751808,
+        "last_receipt_ns": 1797162804567013750,
+        "observed_callbacks": 18638
+      },
+      "/registered_scan": {
+        "messages": 3448,
+        "schema": "sensor_msgs/msg/PointCloud2",
+        "first_receipt_ns": 1797162194738740004,
+        "last_receipt_ns": 1797162804532675838,
+        "observed_callbacks": 3448
+      },
+      "/state_estimation_at_scan": {
+        "messages": 3448,
+        "schema": "nav_msgs/msg/Odometry",
+        "first_receipt_ns": 1797162194741401450,
+        "last_receipt_ns": 1797162804535375505,
+        "observed_callbacks": 3448
+      },
+      "/elevation_mapping/elevation_map_raw": {
+        "messages": 59,
+        "schema": "grid_map_msgs/msg/GridMap",
+        "first_receipt_ns": 1797162200869820344,
+        "last_receipt_ns": 1797162798217061991,
+        "observed_callbacks": 1209
+      },
+      "/ht_traversability/global_local": {
+        "messages": 59,
+        "schema": "grid_map_msgs/msg/GridMap",
+        "first_receipt_ns": 1797162201060471283,
+        "last_receipt_ns": 1797162798836547564,
+        "observed_callbacks": 1208
+      },
+      "/aede_o4/sim_velocity": {
+        "messages": 11987,
+        "schema": "geometry_msgs/msg/TwistStamped",
+        "first_receipt_ns": 1797162205133214894,
+        "last_receipt_ns": 1797162804434694718,
+        "observed_callbacks": 11987
+      },
+      "/ht_follower_status": {
+        "messages": 11987,
+        "schema": "std_msgs/msg/String",
+        "first_receipt_ns": 1797162205134181154,
+        "last_receipt_ns": 1797162804435027967,
+        "observed_callbacks": 11987
+      },
+      "/ht_map_diagnostics": {
+        "messages": 1198,
+        "schema": "std_msgs/msg/String",
+        "first_receipt_ns": 1797162205939248110,
+        "last_receipt_ns": 1797162804057495281,
+        "observed_callbacks": 1198
+      },
+      "/way_point": {
+        "messages": 598,
+        "schema": "geometry_msgs/msg/PointStamped",
+        "first_receipt_ns": 1797162206198371477,
+        "last_receipt_ns": 1797162803506561357,
+        "observed_callbacks": 598
+      },
+      "/ht_execution_status": {
+        "messages": 598,
+        "schema": "std_msgs/msg/String",
+        "first_receipt_ns": 1797162206199769858,
+        "last_receipt_ns": 1797162803507044511,
+        "observed_callbacks": 598
+      },
+      "/mission_state": {
+        "messages": 598,
+        "schema": "std_msgs/msg/String",
+        "first_receipt_ns": 1797162206199956338,
+        "last_receipt_ns": 1797162803505026937,
+        "observed_callbacks": 598
+      },
+      "/ht_navigation_allowed": {
+        "messages": 598,
+        "schema": "std_msgs/msg/Bool",
+        "first_receipt_ns": 1797162206200129357,
+        "last_receipt_ns": 1797162803505364031,
+        "observed_callbacks": 598
+      },
+      "/exploration_finish": {
+        "messages": 598,
+        "schema": "std_msgs/msg/Bool",
+        "first_receipt_ns": 1797162206201470870,
+        "last_receipt_ns": 1797162803505499593,
+        "observed_callbacks": 598
+      },
+      "/ht_xytheta_path": {
+        "messages": 597,
+        "schema": "nav_msgs/msg/Path",
+        "first_receipt_ns": 1797162207685726210,
+        "last_receipt_ns": 1797162803506306342,
+        "observed_callbacks": 597
+      },
+      "/runtime": {
+        "messages": 597,
+        "schema": "std_msgs/msg/Float32",
+        "first_receipt_ns": 1797162207689717433,
+        "last_receipt_ns": 1797162803507209342,
+        "observed_callbacks": 597
+      },
+      "/runtime_breakdown": {
+        "messages": 597,
+        "schema": "std_msgs/msg/Int32MultiArray",
+        "first_receipt_ns": 1797162207690862352,
+        "last_receipt_ns": 1797162803507383929,
+        "observed_callbacks": 597
+      }
+    }
+  },
+  "video": {
+    "codec": "H.264",
+    "size": [
+      1120,
+      630
+    ],
+    "fps": 12.0,
+    "frames": 602,
+    "decoded_all": true,
+    "playback_s": 50.166666666666664,
+    "wall_s": 600.0132365226746,
+    "source": "derived from recorded /model_states, status events, and saved sparse HT snapshots"
+  },
+  "postprocessing_seconds": 17.47857192599986
+}

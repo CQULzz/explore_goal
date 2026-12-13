@@ -1,0 +1,177 @@
+{
+  "paired_before": {
+    "sim_inputs": {
+      "vehicle_simulator.launch": "ed6525a4356809efba70ff905c4ba72b397cc48de8a9636f288f4d4b7ee8fcb9",
+      "tunnel.world": "a05e0684fa7ba0126b1db18811219f90d312654359913316311a271980784a8f",
+      "lidar.urdf": "d182a86d9f6999d9162dc12716a5e64591f9ae18ccb00761700a56f795880a36",
+      "robot.sdf": "e2126a60f3f10c99a8a92d3f2a9858d062dd7841971a48a24189f346b1ad47cb",
+      "camera.urdf": "6409a0e3d43702b05cdfda4d26549937c9caacd9a76b787d2fe13cab8b7fdbf3",
+      "vehicleSimulator": "7173aa576a56ee069d07da80b990be4349a54bb1ccf35909a085e5c53d8505b7",
+      "sensors.world": "22a1ad05c393064b2ca2bbde17333904f3c7dac3efe680b0272f6312126a8d25"
+    },
+    "profile": "64 vertical, -90 to +15 deg, 192 horizontal, original CMU plugin. Visual camera disabled. No self-collision.",
+    "domain": 93,
+    "localhost_only": true,
+    "velocity": "/aede_o4/sim_velocity",
+    "mapper_ready_s": -10.071250915527344,
+    "cache_digest": [
+      "3873626c59aceea0dfbc9cbc63525db914c3e4ebb4a6951fe604612265129602",
+      "3873626c59aceea0dfbc9cbc63525db914c3e4ebb4a6951fe604612265129602",
+      "3873626c59aceea0dfbc9cbc63525db914c3e4ebb4a6951fe604612265129602",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7"
+    ],
+    "warmup": null
+  },
+  "paired_after": {
+    "sim_inputs": {
+      "vehicle_simulator.launch": "ed6525a4356809efba70ff905c4ba72b397cc48de8a9636f288f4d4b7ee8fcb9",
+      "tunnel.world": "a05e0684fa7ba0126b1db18811219f90d312654359913316311a271980784a8f",
+      "lidar.urdf": "d182a86d9f6999d9162dc12716a5e64591f9ae18ccb00761700a56f795880a36",
+      "robot.sdf": "e2126a60f3f10c99a8a92d3f2a9858d062dd7841971a48a24189f346b1ad47cb",
+      "camera.urdf": "6409a0e3d43702b05cdfda4d26549937c9caacd9a76b787d2fe13cab8b7fdbf3",
+      "vehicleSimulator": "7173aa576a56ee069d07da80b990be4349a54bb1ccf35909a085e5c53d8505b7",
+      "sensors.world": "22a1ad05c393064b2ca2bbde17333904f3c7dac3efe680b0272f6312126a8d25"
+    },
+    "profile": "64 vertical, -90 to +15 deg, 192 horizontal, original CMU plugin. Visual camera disabled. No self-collision.",
+    "domain": 93,
+    "localhost_only": true,
+    "velocity": "/aede_o4/sim_velocity",
+    "mapper_ready_s": -10.39840030670166,
+    "cache_digest": [
+      "3873626c59aceea0dfbc9cbc63525db914c3e4ebb4a6951fe604612265129602",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7"
+    ],
+    "warmup": {
+      "cell_n": 293,
+      "resolution": 0.04093567251461988,
+      "offsets_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "shift_s": 2.2099374949993944,
+      "warmup_s": 3.6971799439997994,
+      "pid": 59222,
+      "completed_wall_s": 1797162127.5026941
+    }
+  },
+  "long": {
+    "sim_inputs": {
+      "vehicle_simulator.launch": "ed6525a4356809efba70ff905c4ba72b397cc48de8a9636f288f4d4b7ee8fcb9",
+      "tunnel.world": "a05e0684fa7ba0126b1db18811219f90d312654359913316311a271980784a8f",
+      "lidar.urdf": "d182a86d9f6999d9162dc12716a5e64591f9ae18ccb00761700a56f795880a36",
+      "robot.sdf": "e2126a60f3f10c99a8a92d3f2a9858d062dd7841971a48a24189f346b1ad47cb",
+      "camera.urdf": "6409a0e3d43702b05cdfda4d26549937c9caacd9a76b787d2fe13cab8b7fdbf3",
+      "vehicleSimulator": "7173aa576a56ee069d07da80b990be4349a54bb1ccf35909a085e5c53d8505b7",
+      "sensors.world": "22a1ad05c393064b2ca2bbde17333904f3c7dac3efe680b0272f6312126a8d25"
+    },
+    "profile": "64 vertical, -90 to +15 deg, 192 horizontal, original CMU plugin. Visual camera disabled. No self-collision.",
+    "domain": 93,
+    "localhost_only": true,
+    "velocity": "/aede_o4/sim_velocity",
+    "mapper_ready_s": -17.16060161590576,
+    "cache_digest": [
+      "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "be9ed87ea0895ea0dfbcda34d2c6a74743d8f85963808f214f5f4952fea5b909",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7",
+      "526834b57f5789222b4e0fae73d82e6c8b6257c1ab9a253275c8feaa7cfd50a7"
+    ],
+    "warmup": {
+      "cell_n": 293,
+      "resolution": 0.04093567251461988,
+      "offsets_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          -3,
+          2
+        ]
+      ],
+      "shift_s": 6.093031828999301,
+      "warmup_s": 8.527942213999268,
+      "pid": 59786,
+      "completed_wall_s": 1797162187.2057972
+    }
+  }
+}

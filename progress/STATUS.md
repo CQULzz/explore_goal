@@ -3,8 +3,8 @@
 - **协作总仓**：`https://github.com/CQULzz/explore_goal`（分支 `main`）
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
-- **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **T0～T8 已完成离线交付。** [总交付报告](DELIVERY_REPORT.md)列出已验证、尚未验证、未完成和待授权项目。S1～S11 已逐项通过离线验收，见下列回执。闭环仿真尚未授权。
+- **当前授权范围**：用户已明确要求从 O5 开始逐步优化，每步在隔离的 CMU AEDE 仿真中验收，通过后向 `CQULzz/explore_goal` 同步代码增量与轻量回执。只用本机仿真域和私有仿真速度话题。禁止连接实车、硬件或修改受保护分支。
+- **T0～T8 已完成离线交付。** [总交付报告](DELIVERY_REPORT.md)列出已验证、尚未验证、未完成和待授权项目。S1～S11 已逐项通过离线验收，见下列回执。O5 起的专项仿真与 T8 计划矩阵分别记录。
 
 ---
 
@@ -43,6 +43,13 @@
 - [x] **O3** 在单次选点内复用探测计算。[验收回执](runs/20261213_112007_O3_offline/SUMMARY.md)
 - [x] **O4** 优先验证可执行往返并复用剩余预算。[验收回执](runs/20261213_112748_O4_offline/SUMMARY.md)
 
+### [CMU AEDE 闭环优化](../tasks/OPTIMIZATION_PLAN.md#cmu-aede)
+
+- [x] **O5** CuPy 首次平移预热与地图等价性。相邻对照 1,976.11 → 4.17 ms，600 秒空缓存闭环首移 5.66 ms。后段仍停车。[专项验收](runs/20261213_194257_O5_cmu_aede/SUMMARY.md)
+- [ ] **O6** 先复现轻量网格边界与末段停车，区分候选淘汰和查询超时，再分解并降低 TARE 环境表示更新开销。
+- [ ] **O7** 优化 HT 历史融合和质量计算。
+- [ ] **O8** 仅旁路评估关键轨迹位置旋转补算，不接入控制。
+
 ## 二、用户已确认决策与待最终确认项
 
 ### 已拍板确认（写入 `DECISIONS.md`，后续 Agent 直接执行）
@@ -65,8 +72,9 @@
 python3 scripts/bootstrap.py
 ```
 
-打印 `Next task: none` 表示现有模块全部勾选。脚本按清单校验增量文件，报告位于 `build/handoff/`。已有未导出的修改时用 `python3 scripts/bootstrap.py --verify`。默认不会启动仿真或硬件。
+按脚本打印的首个未勾选项目继续。脚本按清单校验增量文件，报告位于 `build/handoff/`。已有未导出的修改时用 `python3 scripts/bootstrap.py --verify`。默认不会启动仿真或硬件。
 
-- [整改计划](../tasks/REPAIR_PLAN.md)已完成。[规划耗时优化](../tasks/OPTIMIZATION_PLAN.md)最近通过 [O4](runs/20261213_112748_O4_offline/SUMMARY.md)。完整 T7 弯道困难帧 100 轮中位数 135.66 ms，P95 164.82 ms，最大 194.751 ms，超过 350 ms 共 0 轮。O1～O4 已完成离线验收。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
-- 用户另行明确授权仿真后，按[实验指南](../research/T8_SIMULATION.md)检查独立 Jazzy/CMU/CuPy 环境、可用容量、隔离域和授权的场景、轮次范围。T8 的 80 轮和 32 对同坡试验均为计划。CMU 运动学轨迹不能直接给出物理倒车通过率。
+- [整改计划](../tasks/REPAIR_PLAN.md)已完成。[规划耗时优化](../tasks/OPTIMIZATION_PLAN.md)的离线阶段止于 [O4](runs/20261213_112748_O4_offline/SUMMARY.md)。完整 T7 弯道困难帧 100 轮中位数 135.66 ms，P95 164.82 ms，最大 194.751 ms，超过 350 ms 共 0 轮。O1～O4 已完成离线验收。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
+- [O5 专项](runs/20261213_194257_O5_cmu_aede/SUMMARY.md)已通过。可运行 `python3 -B progress/runs/20261213_194257_O5_cmu_aede/validate_receipt.py` 复核。600 秒内累计 197.45 m，第 469.23 秒后 130 轮均为 5 候选、1 往返可行、4 次查询超时。首次越界出现在第 433.96 秒。O6 保留这一反例，优先对照地图范围和筛选原因。全局表示与两项覆盖更新分别占表示耗时 34.9% 和 58.7%。每步仿真验收后独立提交。原始场景与录制条件见回执。
+- 单独执行 T8 全矩阵前按[实验指南](../research/T8_SIMULATION.md)检查独立 Jazzy/CMU/CuPy 环境、可用容量、隔离域和授权的场景、轮次范围。T8 的 80 轮和 32 对同坡试验均为计划。CMU 运动学轨迹不能直接给出物理倒车通过率。
 - T6 的 [Humble 测试回执](runs/20261213_003336_T6_offline/SUMMARY.md)含所选 9 个 CTest 目标和跳过的 4 个可选历史快照。T8 重新联编，未运行 ROS 节点或会发布运动指令的跟踪器测试。

@@ -1,0 +1,6 @@
+Rejected kernel_cache.csv ValueError: rolling kernel not prepared
+Rejected acceptance.json ValueError: process exit
+Rejected equivalence.json ValueError: different values or NaNs in center
+Rejected acceptance.json ValueError: timing mismatch
+Rejected first_shifts.csv ValueError: incomplete shift log
+Rejected acceptance.json ValueError: closed loop incomplete

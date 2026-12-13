@@ -1,0 +1,143 @@
+{
+  "before": {
+    "wall_s": 32.043115854263306,
+    "exits": {
+      "mapper": 0,
+      "decimate": 0,
+      "monitor": 0,
+      "sim": 0
+    },
+    "sim_clean": [
+      "gzserver",
+      "sensorScanGeneration",
+      "terrainAnalysis",
+      "terrainAnalysisExt",
+      "vehicleSimulator"
+    ],
+    "sim_failed": [],
+    "escalation": false,
+    "mapper_start_to_ready_s": 1.9552199840545654,
+    "first_ms": 1976.111239999227,
+    "first_new": 12,
+    "first_offset": [
+      1,
+      0
+    ],
+    "recorded_shifts": 14,
+    "later_median_ms": 4.186082998785423,
+    "new_in_all_shifts": 14,
+    "raw_gap_at_first_s": 2.284656286239624,
+    "raw_max_gap_s": 2.284656286239624,
+    "pose_max_s": 1.9775104540003667,
+    "raw_events": 62,
+    "model_travel_m": 0.8999896157034224,
+    "cache": [
+      51,
+      51,
+      51,
+      65
+    ]
+  },
+  "after": {
+    "wall_s": 32.045095682144165,
+    "exits": {
+      "mapper": 0,
+      "decimate": 0,
+      "monitor": 0,
+      "sim": 0
+    },
+    "sim_clean": [
+      "gzserver",
+      "sensorScanGeneration",
+      "terrainAnalysis",
+      "terrainAnalysisExt",
+      "vehicleSimulator"
+    ],
+    "sim_failed": [],
+    "escalation": false,
+    "mapper_start_to_ready_s": 4.959395170211792,
+    "first_ms": 4.1729139993549325,
+    "first_new": 0,
+    "first_offset": [
+      1,
+      0
+    ],
+    "recorded_shifts": 14,
+    "later_median_ms": 4.04434100164508,
+    "new_in_all_shifts": 0,
+    "raw_gap_at_first_s": 0.4994680881500244,
+    "raw_max_gap_s": 0.5294089317321777,
+    "pose_max_s": 0.013561137000579038,
+    "raw_events": 64,
+    "model_travel_m": 0.8999896619863315,
+    "cache": [
+      51,
+      65,
+      65,
+      65
+    ],
+    "warmup_s": 3.6971799439997994,
+    "shift_s": 2.2099374949993944
+  },
+  "matched_initial_cache": true,
+  "cold_kernels": [
+    "0d803c590ebb757e9d3dc0106924887dcede5f5b.cubin",
+    "3d641cccc520f5b6f098ab5139d69bb8118016d3.cubin",
+    "4e51ad27a15e73029948f4bfb3d366df4da37600.cubin",
+    "527f4b4fe541918433ca55c4b496af9b31dd98ae.cubin",
+    "7bea18b2b5fe32d09deb87b62c13e12e9bac02a8.cubin",
+    "7c97ea3389afdec85e16d540b67fc92e6e098249.cubin",
+    "8ae159f2c381547b3044eeac6a5aaf08c9ac8a42.cubin",
+    "8f87aef2189044ea7f788018b76ede84a6e0cd8d.cubin",
+    "bd44cf78b8b0569d8ff23ef46a09e9be6b7b0d4f.cubin",
+    "df4ba4ff8ec7cc2fef9a96512e0439ab71cb845a.cubin",
+    "e0e4e67590fe38448474c58987311f7131b2ec52.cubin",
+    "ff3583de2ceeedd8727004de6aaa345227ce614c.cubin"
+  ],
+  "full": {
+    "wall_s": 600.0132365226746,
+    "exits": {
+      "mapper": 0,
+      "decimate": 0,
+      "monitor": 0,
+      "ht": 0,
+      "sim": 0,
+      "follower": 0,
+      "planner": 0
+    },
+    "sim_clean": [
+      "gzserver",
+      "sensorScanGeneration",
+      "terrainAnalysis",
+      "terrainAnalysisExt",
+      "vehicleSimulator"
+    ],
+    "sim_failed": [],
+    "escalation": false,
+    "mapper_start_to_ready_s": 9.76730728149414,
+    "first_ms": 5.6580689997645095,
+    "first_new": 0,
+    "first_offset": [
+      -1,
+      0
+    ],
+    "recorded_shifts": 14,
+    "later_median_ms": 4.880511000010301,
+    "new_in_all_shifts": 0,
+    "raw_gap_at_first_s": 0.5108695030212402,
+    "raw_max_gap_s": 0.5396866798400879,
+    "pose_max_s": 1.1429320119987096,
+    "raw_events": 1200,
+    "model_travel_m": 197.44559243524287,
+    "cache": [
+      0,
+      34,
+      65,
+      65
+    ],
+    "warmup_s": 8.527942213999268,
+    "shift_s": 6.093031828999301,
+    "ht_gap_at_first_s": 0.4904210567474365
+  },
+  "ready_cold_digest_matches": 12
+}

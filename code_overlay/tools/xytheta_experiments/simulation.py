@@ -52,6 +52,7 @@ def frozen_inputs(folder, rows):
               cupy / "install/elevation_mapping_cupy/lib/elevation_mapping_cupy/elevation_mapping_node",
               cupy / "config/trial_core.yaml", cupy / "config/trial_setup.yaml", cupy / "config/trial_plugins.yaml",
               model, bridge / "assets/lidar_downward.sdf", bridge / "cupy_to_ht.py",
+              bridge / "warmup_cupy_mapper.py",
               bridge / "cmu_xytheta.launch.py", bridge / "cmu_vehicle_downward.launch.py",
               bridge / "gz_sim_direct.launch.py", folder / "plan.json"]
     inputs.extend(ROOT / "presentations" / f"{name}.py" for name in
