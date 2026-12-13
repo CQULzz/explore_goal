@@ -132,6 +132,18 @@ class HandoffTests(unittest.TestCase):
         (progress / "STATUS.md").write_text("- [x] **T2**\n- [ ] **T3**\n- [ ] **T4**\n")
         self.assertEqual(bootstrap.next_task(), "T3")
 
+    def test_repair_queue_and_full_acceptance(self):
+        progress = bootstrap.HUB_ROOT / "progress"
+        progress.mkdir()
+        (progress / "STATUS.md").write_text("- [x] **T8**\n- [x] **S9**\n- [ ] **S10**\n")
+        self.assertEqual(bootstrap.next_task(), "S10")
+        (self.tree / "test_report.json").write_text('{"suites":[]}')
+        with patch.object(bootstrap, "export_from_worktree") as export:
+            for repair in bootstrap.REPAIRS:
+                with self.assertRaisesRegex(RuntimeError, f"Incomplete {repair} evidence"):
+                    bootstrap.finish(self.tree, self.tree, repair)
+            export.assert_not_called()
+
     def test_managed_sparse_worktree_keeps_only_store_bare(self):
         # Reproduce the Git 2.34 sparse-checkout transition without a network.
         root = self.tree.parent

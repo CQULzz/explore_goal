@@ -31,6 +31,8 @@
 
 **T0～T8 离线交付已完成，新策略默认关闭，未启动仿真。** [总交付报告](progress/DELIVERY_REPORT.md) · [当前状态](progress/STATUS.md) · [待授权实验指南](research/T8_SIMULATION.md)
 
+**后续工作**　[整改计划 S1～S11](tasks/REPAIR_PLAN.md) · [逐项验收状态](progress/STATUS.md)。S9 恢复 TARE 全局引导与局部规划的衔接，暂不增加 M7。
+
 | 任务编号 | 模块名称 | 当前状态 | 核心交付物 / 验收摘要 |
 |---|---|---|---|
 | **T0** | 现场基线核查、独立工作树建立、6 项源码盲区补齐与模块化拆分 | **已完成** | 核对 `HT_Explo@b97d0fa` 调用链；校验 `tare_original.cpp` 6 函数 SHA-256（见 [`upstream_tare_contract.json`](progress/runs/20261212_T0_baseline_audit/upstream_tare_contract.json)）；补齐 6 项工程盲区；预置 M3 两个纯 C++17 核心头文件初稿 |
@@ -93,7 +95,7 @@ explore_goal/
 
 当前模块均已完成。要复核交付，可发送以下提示。
 
-> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 T8 离线交付，不启动仿真或实车。
+> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，按 tasks/REPAIR_PLAN.md 接续首个未完成步骤，逐项验收并同步，不启动仿真或实车。
 
 前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
 
