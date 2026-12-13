@@ -358,14 +358,14 @@ inline NextStationDecision selectNextStation(
     }
 
     // 2. Unit & resolution consistency check (Decision D3)
-    if (c.gain_resolution_m > 0.0 &&
-        (!std::isfinite(c.gain_resolution_m) ||
+    if (!std::isfinite(c.gain_resolution_m) ||
+        (c.gain_resolution_m > 0.0 &&
          std::abs(c.gain_resolution_m - cfg.gain_cell_resolution_m) > 1e-6)) {
       reject("REJECTED_GAIN_RESOLUTION_MISMATCH");
       continue;
     }
-    if (c.unlocked_gain_resolution_m > 0.0 &&
-        (!std::isfinite(c.unlocked_gain_resolution_m) ||
+    if (!std::isfinite(c.unlocked_gain_resolution_m) ||
+        (c.unlocked_gain_resolution_m > 0.0 &&
          std::abs(c.unlocked_gain_resolution_m - cfg.gain_cell_resolution_m) > 1e-6)) {
       reject("REJECTED_UNLOCKED_RESOLUTION_MISMATCH");
       continue;
@@ -395,6 +395,10 @@ inline NextStationDecision selectNextStation(
             : c.return_seconds;
     if (!std::isfinite(eff_return) || eff_return < 0.0) {
       reject("REJECTED_INVALID_RETURN_TIME");
+      continue;
+    }
+    if (!std::isfinite(c.observation_seconds_override)) {
+      reject("REJECTED_INVALID_OBSERVATION_TIME");
       continue;
     }
     const double eff_obs = (c.observation_seconds_override >= 0.0)

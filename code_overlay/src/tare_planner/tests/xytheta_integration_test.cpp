@@ -283,6 +283,25 @@ void run() {
     check(!cached.audits()[0].round_trip_feasible, "closed first hop invalidates combined route");
   }
 
+  for (double nonfinite : {std::numeric_limits<double>::quiet_NaN(),
+                           std::numeric_limits<double>::infinity(),
+                           -std::numeric_limits<double>::infinity()}) {
+    for (auto member : {&M5CandidateInput::gain_resolution_m,
+                        &M5CandidateInput::unlocked_gain_resolution_m,
+                        &M5CandidateInput::observation_seconds_override}) {
+      auto malformed = stationary;
+      malformed.*member = nonfinite;
+      const auto rejected = selectNextStation({malformed}, {});
+      check(!rejected.has_target && rejected.rejected_count == 1,
+            "nonfinite metadata cannot inherit defaults");
+    }
+  }
+  auto inherited = stationary;
+  inherited.gain_resolution_m = -1.;
+  inherited.unlocked_gain_resolution_m = 0.;
+  inherited.observation_seconds_override = -1.;
+  check(selectNextStation({inherited}, {}).has_target, "finite inheritance sentinel");
+
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
     planner = XYThetaExploration{};
