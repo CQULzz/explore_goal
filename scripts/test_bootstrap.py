@@ -139,9 +139,11 @@ class HandoffTests(unittest.TestCase):
         progress.mkdir()
         (progress / "STATUS.md").write_text("- [x] **T8**\n- [x] **S9**\n- [ ] **S10**\n")
         self.assertEqual(bootstrap.next_task(), "S10")
+        (progress / "STATUS.md").write_text("- [x] **S11**\n- [x] **O1**\n- [ ] **O2**\n")
+        self.assertEqual(bootstrap.next_task(), "O2")
         (self.tree / "test_report.json").write_text('{"suites":[]}')
         with patch.object(bootstrap, "export_from_worktree") as export:
-            for repair in bootstrap.REPAIRS:
+            for repair in bootstrap.REPAIRS + bootstrap.OPTIMIZATIONS:
                 with self.assertRaisesRegex(RuntimeError, f"Incomplete {repair} evidence"):
                     bootstrap.finish(self.tree, self.tree, repair)
             export.assert_not_called()

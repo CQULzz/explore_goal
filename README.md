@@ -33,6 +33,8 @@
 
 **[整改 S1～S11](tasks/REPAIR_PLAN.md) 已逐项通过离线验收。** [逐项回执](progress/STATUS.md) · [最终回归](progress/runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，局部探索优先，暂不增加 M7。
 
+[弯道规划耗时优化 O1～O4](tasks/OPTIMIZATION_PLAN.md) 的逐步验收记录见[进度表](progress/STATUS.md)。
+
 | 任务编号 | 模块名称 | 当前状态 | 核心交付物 / 验收摘要 |
 |---|---|---|---|
 | **T0** | 现场基线核查、独立工作树建立、6 项源码盲区补齐与模块化拆分 | **已完成** | 核对 `HT_Explo@b97d0fa` 调用链；校验 `tare_original.cpp` 6 函数 SHA-256（见 [`upstream_tare_contract.json`](progress/runs/20261212_T0_baseline_audit/upstream_tare_contract.json)）；补齐 6 项工程盲区；预置 M3 两个纯 C++17 核心头文件初稿 |

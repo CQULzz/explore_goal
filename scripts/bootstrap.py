@@ -21,6 +21,7 @@ SOURCE_URL = "https://github.com/CQULzz/HT_Explo.git"
 KEY = hashlib.sha256(str(HUB_ROOT).encode("utf-8")).hexdigest()[:10]
 HOME = Path.home() / ".codex" / "worktrees" / ("explore-goal-" + KEY)
 DEFAULT_WORKTREE = HOME / "HT_Explo"
+OPTIMIZATIONS = tuple(f"O{i}" for i in range(1, 5))
 REPAIRS = tuple(f"S{i}" for i in range(1, 12))
 TASK_SUITES = {
     "T1": "xytheta_m3_diagnostics_test", "T2": "xytheta_m3_graph_test",
@@ -94,7 +95,7 @@ def prepare_sources(target: Path, managed: bool) -> None:
 
 def next_task() -> str:
     text = (HUB_ROOT / "progress/STATUS.md").read_text(encoding="utf-8")
-    tasks = re.findall(r"^- \[([ xX])\] \*\*([TS]\d+)\*\*", text, flags=re.MULTILINE)
+    tasks = re.findall(r"^- \[([ xX])\] \*\*([TSO]\d+)\*\*", text, flags=re.MULTILINE)
     if not tasks:
         raise ValueError("Cannot read the checklist in progress/STATUS.md")
     return next((task for mark, task in tasks if mark == " "), "none")
@@ -168,7 +169,7 @@ def finish(tree: Path, out: Path, task: str) -> None:
     passed = {s["suite"] for s in report["suites"] if s["passed"]}
     if task in TASK_SUITES and TASK_SUITES[task] not in passed:
         raise RuntimeError(f"Missing required {task} suite: {TASK_SUITES[task]}. No export.")
-    if task == "T8" or task in REPAIRS:
+    if task == "T8" or task in REPAIRS or task in OPTIMIZATIONS:
         missing = {"ht_core_test", *TASK_SUITES.values()} - passed
         if missing or not all((out / name).is_file() for name in
                               ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv")):
@@ -186,7 +187,7 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true", help="Set up sources only, no tests")
     mode.add_argument("--verify", action="store_true", help="Test local work without importing files")
-    mode.add_argument("--finish", choices=[*TASK_SUITES, "T8", *REPAIRS], metavar="TASK",
+    mode.add_argument("--finish", choices=[*TASK_SUITES, "T8", *REPAIRS, *OPTIMIZATIONS], metavar="TASK",
                       help="Test local work and export only on success, e.g. --finish T3")
     args = parser.parse_args()
     tree = (args.worktree or DEFAULT_WORKTREE).resolve()

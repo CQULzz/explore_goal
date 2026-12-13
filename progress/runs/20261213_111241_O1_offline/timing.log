@@ -1,0 +1,12 @@
+S11 replay matches except decision_ms. T7 hard frame expansions and checks 59491 517928
+variant event n median_ms p95_ms max_ms over350 actions timeouts verified collect_ms verify_ms nav_ms
+T7 hidden 12 35.27 47.897 47.897 0 {'ring+': 12} 0 - 0.0043 0.0 0.0
+T7 low_ne 12 532.684 646.169 646.169 12 {'A': 12} 0 - 0.0043 0.0 0.0
+T7 bypass 12 59.519 81.857 81.857 0 {'Q': 12} 0 - 0.004 0.0 0.0
+budget_only hidden 12 37.128 42.832 42.832 0 {'ring+': 12} 0 12 0.0043 0.9698 0.9447
+budget_only low_ne 12 109.176 111.98 111.98 0 {'A': 12} 24 12 0.0044 0.2644 0.9826
+budget_only bypass 12 61.686 69.66 69.66 0 {'Q': 12} 0 12 0.0039 0.1257 0.9857
+runtime_params hidden 12 73.129 109.503 109.503 0 {'ring+': 12} 0 12 0.0046 1.516 8.7306
+runtime_params low_ne 12 117.942 121.019 121.019 0 {'A': 12} 24 12 0.0043 0.1982 8.7327
+runtime_params bypass 12 139.676 145.824 145.824 0 {'Q': 12} 0 12 0.004 0.1528 8.6976
+Outside final targets T7 low_ne timing

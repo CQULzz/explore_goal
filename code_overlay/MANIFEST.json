@@ -48,14 +48,14 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_next_station.h",
-      "size_bytes": 31987,
-      "sha256": "fd46e65b4c1e9190c006de67f2db8d196c467865c1321c2bbbd031658877948d"
+      "size_bytes": 32381,
+      "sha256": "1f79b8b0698e3dc0a3b34674d7afb688e401dd88b3eb63ec23885c7c547b4b7c"
     },
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_sparse_graph.h",
-      "size_bytes": 74338,
-      "sha256": "824ae248993b4d982067187cfbb9691f98a560438a90b04f85cc144138eb5929"
+      "size_bytes": 75199,
+      "sha256": "9a1d4059609585d6507ac1581d4311e6ca2176cf486e49641045e32adb35251b"
     },
     {
       "status": "M",
@@ -132,8 +132,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_offline_regression_test.cpp",
-      "size_bytes": 27843,
-      "sha256": "362c2fbb9e43e1d88fd146d75f199be9b5f28da9101f478c297c3338d1efe1c1"
+      "size_bytes": 33900,
+      "sha256": "96ec85975e7a2fc4f7ac85289040794ac3923f6c3cf47f8b48af780d6f971509"
     },
     {
       "status": "??",

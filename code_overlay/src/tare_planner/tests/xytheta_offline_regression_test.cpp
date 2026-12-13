@@ -2,6 +2,7 @@
 #include "ht_cost/xytheta_integration.h"
 
 #include <array>
+#include <ctime>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -557,10 +558,134 @@ struct Replay {
     }
   }
 };
+// Use the same three fixtures and validation as T7. The measured iterations
+// have no query trace. A separate warm-up records the detailed search costs.
+struct TurnViews {
+  const std::vector<CandidateInput>& views;
+  std::array<int, 4> GetViewPointCandidateIndices() const { return {101, 102, 103, 104}; }
+  bool InRange(int i) const { return i >= 101 && i <= 104; }
+  bool ViewPointVisited(int) const { return false; }
+  bool ViewPointInExploringCell(int) const { return true; }
+  Point GetViewPointPosition(int i) const { return views.at(i - 101).position; }
+  const auto& GetViewPointCoveredPointList(int i) const { return views.at(i - 101).covered_ground_cells; }
+  const auto& GetViewPointCoveredFrontierPointList(int i) const { return views.at(i - 101).covered_frontier_cells; }
+};
+
+int benchmarkTurn(int rounds) {
+  using Clock = std::chrono::steady_clock;
+  if (rounds < 1 || rounds > 10000) throw std::invalid_argument("rounds out of range");
+  Sequence cases{bend("turn", "hidden", hidden, Terrain::HIDDEN),
+                 bend("turn", "low_ne", low_ne, Terrain::LOW_NE),
+                 bend("turn", "bypass", {"Q", "Q", "ring+", "Q", "Q"}, Terrain::BYPASS)};
+  for (size_t i = 0; i < cases.size(); ++i) cases[i].map.stamp = 500. + 3 * i;
+  std::cout << "iter,variant,event,ms,cpu,action,id,eligible,roundtrips,blocked,timeouts,"
+               "return_filter,status,verified,verify_ms,collect_ms,navigation_ms,navigated,m3_ms,m4_ms,m5_ms\n";
+  std::cerr << "variant,event,from,to,pass,termination,expanded,checks,ms\n";
+  auto elapsed = [](auto start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+  };
+  for (int i = 0; i <= rounds; ++i) for (int v = 0; v < 3; ++v) {
+    const int k = (v + i) % 3;
+    const auto label = k == 0 ? "T7" : (k == 1 ? "budget_only" : "runtime_params");
+    History h;
+    XYThetaExploration planner;
+    ExecutionFailureMemory failures;
+    for (auto& f : cases) {
+      StepTrace trace;
+      auto graph = f.graph;
+      if (!i) graph.trace = &trace;
+      if (k == 2) {
+        auto& p = graph.planner;
+        p.headings = 32;
+        p.turn_angles = {kPi / 16., kPi / 8.};
+        p.cell = .3;
+        p.max_radius = 7.;
+        p.max_expansions = 8000;
+        p.max_search_seconds = .15;
+        p.try_direct_connection = true;
+        p.goal_radius = .35;
+        graph.return_yaw_tolerance = .15;
+      }
+      auto score = f.score;
+      score.strategy = Mode::DIRECTIONAL_XYTHETA;
+      ExplorationSnapshot snap;
+      snap.version = uint64_t(f.map.stamp);
+      snap.map = std::make_shared<Map>(f.map);
+      snap.visibility = f.vis;
+      snap.gate = f.gate;
+      planner.scoring = score;
+      planner.graph = graph;
+      planner.observation = f.obs;
+      TurnViews views{f.candidates};
+      auto t = Clock::now();
+      auto candidates = tareExplorationCandidates(views, f.anchor, f.map, graph.planner, 305, 55, true);
+      const double collect = elapsed(t);
+      if (candidates.size() != f.candidates.size()) throw std::runtime_error("candidate collection");
+      double ms, cpu, verification = 0, nav_ms = 0;
+      int verified = -1, navigated = -1;
+      GraphAuditMetrics metrics;
+      NextStationDecision d;
+      std::string reason;
+      t = Clock::now();
+      const auto t0 = std::clock();
+      if (k == 0) {
+        auto step = decideNextStationEndToEnd(f.anchor, f.yaws, candidates, f.map, f.occupied,
+            f.vis, f.gate, snap.version, graph, f.obs, score, &h.scans, &h.commitment, f.map.stamp);
+        cpu = (std::clock() - t0) * 1e3 / CLOCKS_PER_SEC;
+        ms = 1000 * step.total_elapsed_seconds;
+        const auto a = validate(f, policies[3], f.expected[3], step, h);
+        if (!a.errors.empty()) throw std::runtime_error(f.event + ": " + a.errors.front());
+        metrics = step.m3_graph.metrics();
+        d = step.m5_decision;
+        h.previous = d;
+        reason = d.decision_reason;
+      } else {
+        const bool selected = planner.plan(&snap, f.anchor, candidates, f.map.stamp, {}, failures);
+        ms = elapsed(t);
+        cpu = (std::clock() - t0) * 1e3 / CLOCKS_PER_SEC;
+        metrics = planner.metrics();
+        d = planner.decision();
+        reason = planner.reason();
+        if (selected) {
+          t = Clock::now();
+          verified = planner.verify(&snap, f.anchor, 1.5, f.map.stamp, {}, failures,
+              [&](Pose2 p, Pose2 q) { return evaluateMotionSupport(&f.map, f.gate, p, q) == Support::KNOWN; });
+          verification = elapsed(t);
+        } else verified = 0;
+      }
+      if (!i) for (const auto& s : trace.searches)
+        std::cerr << label << ',' << f.event << ',' << s.from << ',' << s.to << ',' << s.pass
+                  << ',' << terminationName(s.termination) << ',' << s.expanded << ',' << s.checks
+                  << ',' << s.ms << '\n';
+      if (k != 0) {
+        // A separate fresh planner. No change to selection history or M3 timings.
+        XYThetaExploration nav;
+        nav.graph = graph;
+        nav.graph.trace = nullptr;
+        const auto p = candidates.front().position;
+        t = Clock::now();
+        navigated = nav.plan(&snap, f.anchor, {}, f.map.stamp, {}, failures,
+            [&] { return TareNavigation{true, {{p}}}; });
+        nav_ms = elapsed(t);
+      }
+      std::cout << i << ',' << label << ',' << f.event << ',' << ms << ',' << cpu << ','
+                << target(d) << ',' << d.selected_candidate_id << ',' << d.eligible_count << ','
+                << metrics.round_trip_feasible_count << ',' << metrics.known_blocked_count << ','
+                << metrics.search_timeout_count << ',' << metrics.filtered_by_return_check_count
+                << ',' << reason << ',' << verified << ',' << verification << ',' << collect
+                << ',' << nav_ms << ',' << navigated << ',' << trace.m3_ms << ',' << trace.m4_ms
+                << ',' << trace.m5_ms << '\n';
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) try {
   std::ios::sync_with_stdio(false);
+  if (argc == 3 && std::string(argv[1]) == "--turn-benchmark")
+    return benchmarkTurn(std::stoi(argv[2]));
   std::string dump;
   bool piped = false;
   for (int i = 1; i < argc; ++i) {

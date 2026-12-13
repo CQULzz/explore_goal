@@ -36,6 +36,13 @@
 - [x] **S10** 实验采集验收。[验收回执](runs/20261213_104100_S10_offline/SUMMARY.md)
 - [x] **S11** 回归完整性。[验收回执](runs/20261213_104305_S11_offline/SUMMARY.md)
 
+### [弯道规划耗时优化](../tasks/OPTIMIZATION_PLAN.md)
+
+- [x] **O1** 固定弯道计时和结果对照。[验收回执](runs/20261213_111241_O1_offline/SUMMARY.md)
+- [ ] **O2** 减少去程和回程的采样开销。
+- [ ] **O3** 在单次选点内复用探测计算。
+- [ ] **O4** 优先验证可执行往返并复用剩余预算。
+
 ## 二、用户已确认决策与待最终确认项
 
 ### 已拍板确认（写入 `DECISIONS.md`，后续 Agent 直接执行）
@@ -60,6 +67,6 @@ python3 scripts/bootstrap.py
 
 打印 `Next task: none` 表示现有模块全部勾选。脚本按清单校验增量文件，报告位于 `build/handoff/`。已有未导出的修改时用 `python3 scripts/bootstrap.py --verify`。默认不会启动仿真或硬件。
 
-- [整改计划](../tasks/REPAIR_PLAN.md)已完成，当前停在离线交付状态。最终全量回归的 8 套 C++17 测试、20 项交接测试、15 项实验脚本检查和 ROS 离线夹具通过。方向组 20 次决策中 1 次超过 350 ms，详见[最新分析](runs/20261213_104305_S11_offline/analysis.md)。若用户要求继续优化，可先分析 `turn/low_ne` 困难帧。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
+- [整改计划](../tasks/REPAIR_PLAN.md)已完成。[规划耗时优化](../tasks/OPTIMIZATION_PLAN.md)最近通过 [O1](runs/20261213_111241_O1_offline/SUMMARY.md)。完整 T7 弯道困难帧 12 轮中位数 532.684 ms，P95 646.169 ms，最大 646.169 ms，超过 350 ms 共 12 轮。下一步 O2 减少去程和回程的采样开销。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
 - 用户另行明确授权仿真后，按[实验指南](../research/T8_SIMULATION.md)检查独立 Jazzy/CMU/CuPy 环境、可用容量、隔离域和授权的场景、轮次范围。T8 的 80 轮和 32 对同坡试验均为计划。CMU 运动学轨迹不能直接给出物理倒车通过率。
 - T6 的 [Humble 测试回执](runs/20261213_003336_T6_offline/SUMMARY.md)含所选 9 个 CTest 目标和跳过的 4 个可选历史快照。T8 重新联编，未运行 ROS 节点或会发布运动指令的跟踪器测试。

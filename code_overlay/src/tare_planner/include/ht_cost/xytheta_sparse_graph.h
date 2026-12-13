@@ -172,7 +172,23 @@ struct PreExecutionCheckResult {
   std::string reason;
 };
 
+// Optional, caller-owned one-step trace. No logging in the sampling loop.
+struct SearchMeasurement {
+  int from, to;
+  const char* pass;
+  XYThetaTermination termination;
+  int expanded;
+  size_t checks;
+  double ms;
+};
+
+struct StepTrace {
+  std::vector<SearchMeasurement> searches;
+  double m3_ms = 0, m4_ms = 0, m5_ms = 0;
+};
+
 struct SparseGraphConfig {
+  StepTrace* trace = nullptr;
   XYThetaConfig planner{};
   double return_pos_radius = 0.35;
   double return_yaw_tolerance = 0.15;
@@ -815,6 +831,27 @@ class XYThetaSparseGraph {
       return sparse_detail::hasHeadingReserve(start_pose, prev, next, map, gate_params, cfg);
     };
 
+    auto query = [&](const char* pass, auto valid) {
+      using Clock = std::chrono::steady_clock;
+      const auto started = cfg.trace ? Clock::now() : Clock::time_point{};
+      size_t checks = 0;
+      auto plan = sparse_detail::planXYThetaToPose(
+          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
+          cfg.return_yaw_tolerance, cfg.planner, [&](Pose2 p, Pose2 q, double v) {
+            if (cfg.trace) ++checks;
+            return valid(p, q, v);
+          });
+      if (cfg.trace) {
+        auto viewpoint = [&](int i) {
+          return i >= 0 && size_t(i) < nodes_.size() ? nodes_[i].viewpoint_id : -1;
+        };
+        cfg.trace->searches.push_back({viewpoint(from_node), viewpoint(to_node), pass,
+            plan.termination, plan.expanded, checks,
+            std::chrono::duration<double, std::milli>(Clock::now() - started).count()});
+      }
+      return plan;
+    };
+
     // Pass 1: Search strictly over already-verified terrain (automatically finds
     // any verified alternative detour before declaring blockage or occlusion).
     // The configuration-mode inflated obstacle mask is common to all eight
@@ -839,9 +876,7 @@ class XYThetaSparseGraph {
       }
       strict_plan.termination = XYThetaTermination::EXHAUSTED;
     } else {
-      strict_plan = sparse_detail::planXYThetaToPose(
-          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-          cfg.return_yaw_tolerance, cfg.planner, strictValid);
+      strict_plan = query("strict", strictValid);
     }
 
     if (strict_plan.reached && !strict_plan.poses.empty()) {
@@ -902,9 +937,7 @@ class XYThetaSparseGraph {
              d.raw_support == Support::UNKNOWN;
     };
 
-    XYThetaPlan probe_plan = sparse_detail::planXYThetaToPose(
-        start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-        cfg.return_yaw_tolerance, cfg.planner, inWindowProbeValid);
+    XYThetaPlan probe_plan = query("window", inWindowProbeValid);
 
     if (!probe_plan.reached &&
         probe_plan.termination != XYThetaTermination::TIME_LIMIT &&
@@ -915,9 +948,7 @@ class XYThetaSparseGraph {
         const Support s = evaluateMotionSupport(map, gate_params, prev, next);
         return s == Support::KNOWN || s == Support::STARTUP_PRIOR || s == Support::UNKNOWN;
       };
-      probe_plan = sparse_detail::planXYThetaToPose(
-          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-          cfg.return_yaw_tolerance, cfg.planner, anyUnknownProbeValid);
+      probe_plan = query("relaxed", anyUnknownProbeValid);
     }
 
     if (probe_plan.reached && !probe_plan.poses.empty()) {

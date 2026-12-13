@@ -591,11 +591,18 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
     return res;
   }
 
+  const auto elapsed_ms = [&] {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+  };
+  auto* trace = graph_cfg.trace;
+  if (trace) *trace = {};
+
   // Stage 1 (M3): Build formal sparse road network & verify outbound + return heading continuity.
   res.m3_graph.evaluateCandidatesFromAnchor(
       anchor_p, anchor_compatible_yaws, raw_candidates, &base_map, formal_gate,
       map_version, graph_cfg, collision_fn, failures, now_sec, transit_waypoints);
 
+  if (trace) trace->m3_ms = elapsed_ms();
   // Stage 2 (M4): Run active supplement evaluation when strategy uses supplement observations.
   std::unordered_map<int, SupplementCandidate> best_tier1_supp_by_vid;
   std::vector<SupplementCandidate> tier2_supps;
@@ -700,6 +707,7 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
     }
   }
 
+  if (trace) trace->m4_ms = elapsed_ms() - trace->m3_ms;
   // Assemble unified M5 candidate pool without duplicating Tier-1 upgraded candidates.
   std::vector<M5CandidateInput> m5_inputs;
   m5_inputs.reserve(raw_candidates.size() + tier2_supps.size());
@@ -777,6 +785,7 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
   res.m5_decision = selectNextStation(m5_inputs, m5_cfg, commitment, now_sec);
   res.total_elapsed_seconds =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+  if (trace) trace->m5_ms = 1000 * res.total_elapsed_seconds - trace->m3_ms - trace->m4_ms;
   return res;
 }
 
