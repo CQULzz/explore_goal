@@ -37,10 +37,12 @@ inline const char* explorationStrategyModeName(ExplorationStrategyMode mode) {
 
 enum class DecisionCandidateKind {
   ORDINARY_VIEWPOINT,
-  SUPPLEMENT_VIEWPOINT
+  SUPPLEMENT_VIEWPOINT,
+  TARE_NAVIGATION  // Assigned only after a separate zero-gain M3 check.
 };
 
 inline const char* decisionCandidateKindName(DecisionCandidateKind kind) {
+  if (kind == DecisionCandidateKind::TARE_NAVIGATION) return "TARE_NAVIGATION";
   return kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT
              ? "SUPPLEMENT_VIEWPOINT"
              : "ORDINARY_VIEWPOINT";
@@ -313,6 +315,10 @@ inline NextStationDecision selectNextStation(
       out.candidate_records.push_back(std::move(rec));
     };
 
+    if (c.kind == DecisionCandidateKind::TARE_NAVIGATION) {
+      reject("NAVIGATION_HAS_NO_EXPLORATION_SCORE");
+      continue;
+    }
     // 1. Strategy-level feasibility gates
     if (cfg.strategy == ExplorationStrategyMode::BASELINE_OUTBOUND_ONLY) {
       if (c.kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT) {

@@ -1850,6 +1850,11 @@ void SensorCoveragePlanner3D::execute() {
         grid_world_->IsReturningHome(),local_coverage_planner_->IsLocalCoverageComplete(),
         global_cell_tsp_order.size(),local_path.nodes_.size(),uncovered_point_num,uncovered_frontier_point_num);
 
+    // The native tour may contain only HOME while disconnected or
+    // locally delegated EXPLORING cells are still outstanding.
+    const bool pending_xytheta = ht->xythetaExploration(exploration_finished_) &&
+        grid_world_->IsReturningHome() &&
+        grid_world_->GetCellStatusCount(grid_world_ns::CellStatus::EXPLORING) > 0;
     const bool unresolved_ht_coverage=ht->enabled() && !ht->tareCoverage() && grid_world_->PendingHTCoverageCells()>0;
     if (unresolved_ht_coverage && grid_world_->IsReturningHome() &&
         local_coverage_planner_->IsLocalCoverageComplete())
@@ -1857,7 +1862,7 @@ void SensorCoveragePlanner3D::execute() {
         "HT_COVERAGE_DEFERRED pending=%zu: no current tour/local target is not completed coverage",
         grid_world_->PendingHTCoverageCells());
     if (grid_world_->IsReturningHome() &&
-        local_coverage_planner_->IsLocalCoverageComplete() && !unresolved_ht_coverage &&
+        local_coverage_planner_->IsLocalCoverageComplete() && !unresolved_ht_coverage && !pending_xytheta &&
         (current_time - start_time_) > 5) {
       if (!exploration_finished_) {
         PrintExplorationStatus("Exploration completed, returning home", false);

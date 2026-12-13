@@ -36,14 +36,14 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_integration.h",
-      "size_bytes": 15524,
-      "sha256": "58979ae7da057496654d411e3ef678a22d238d7d4e5ff4e7627da176743f0010"
+      "size_bytes": 21983,
+      "sha256": "ab1869335784df5577c326f6acf3fd5fe88cd7c7099963000c8962866b709df0"
     },
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_next_station.h",
-      "size_bytes": 31698,
-      "sha256": "c3931a869407789c557194933d38fbe1574d227cdd0fa0e00b4c5f2269ee6a93"
+      "size_bytes": 31987,
+      "sha256": "fd46e65b4c1e9190c006de67f2db8d196c467865c1321c2bbbd031658877948d"
     },
     {
       "status": "??",
@@ -54,8 +54,8 @@
     {
       "status": "M",
       "path": "src/tare_planner/include/local_coverage_planner/local_coverage_planner.h",
-      "size_bytes": 8123,
-      "sha256": "0aaf5882a3fbb9aab0b22a494ea8a141aa19dba721c2d8e5943c0a86b4c1105b"
+      "size_bytes": 8187,
+      "sha256": "09f3ef453b11d9bbcd2bc41e12cbd049a8d94d39ee006cd4d1ed7446a315f4ed"
     },
     {
       "status": "M",
@@ -72,14 +72,14 @@
     {
       "status": "M",
       "path": "src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp",
-      "size_bytes": 51374,
-      "sha256": "5824803932d8a8b130d9d3757c5ead9781aff1727475f26bf670ecc7bb00ed08"
+      "size_bytes": 53844,
+      "sha256": "9e2960cabcacc3a8ede65a5ecc8969e5b193358acae40ce051ad9121cc620b2a"
     },
     {
       "status": "M",
       "path": "src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp",
-      "size_bytes": 87224,
-      "sha256": "924de893e9591baa1319dc71bba4faa9acb8636c6b7527f9efb4d66ddb162f0c"
+      "size_bytes": 87582,
+      "sha256": "4e7423986df1d43bc57c85a737f8b4d556fbcab7f1fbea29a5ae5c2f7de98e6c"
     },
     {
       "status": "M",
@@ -90,8 +90,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_integration_test.cpp",
-      "size_bytes": 17991,
-      "sha256": "7cdbfb1bb32202532e2eb3614f3a330eae24176b8852be52d714a7b20dd32b95"
+      "size_bytes": 21998,
+      "sha256": "a65b218ab53608cc8660611a7430b7c4f70d764f00862fb9cf93ab26062948a8"
     },
     {
       "status": "??",
@@ -132,8 +132,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_tare_ros_test.cpp",
-      "size_bytes": 8210,
-      "sha256": "b9c70ccb4cf273e9c742f180e1cdda3af6334cb1be134c876b1ae159d9a32887"
+      "size_bytes": 9842,
+      "sha256": "364ee29269857c73dfcd308a65f6e8b7f2a194deec17b81c567a0d0d4c43a565"
     },
     {
       "status": "M",

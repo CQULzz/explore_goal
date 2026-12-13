@@ -102,7 +102,7 @@ index 0013272..6da0881 100755
    double last_callback_source_age_s_=0, last_decode_s_=0;
    double latest_committed_at_s_=-1, cycle_selected_at_s_=-1;
 diff --git a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h b/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
-index b028699..887dd03 100644
+index b028699..634dcc2 100644
 --- a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
 +++ b/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
 @@ -25,6 +25,8 @@
@@ -126,12 +126,13 @@ index b028699..887dd03 100644
    exploration_path_ns::ExplorationPath
    SolveTareCoverageProblem(const exploration_path_ns::ExplorationPath& global_path, int uncovered_point_num,
                              int uncovered_frontier_point_num = 0);
-@@ -107,6 +112,9 @@ public:
+@@ -107,6 +112,10 @@ public:
    void GetSelectedViewPointVisCloud(pcl::PointCloud<pcl::PointXYZI>::Ptr& cloud);
 
  private:
 +  std::shared_ptr<ht_cost_ns::XYThetaExploration> xytheta_exploration_;
-+  exploration_path_ns::ExplorationPath SolveXYThetaExploration(int surfaces, int frontiers);
++  exploration_path_ns::ExplorationPath SolveXYThetaExploration(
++      const exploration_path_ns::ExplorationPath& global_path, int surfaces, int frontiers);
 +  bool XYThetaCollision(ht_cost_ns::Pose2 pose, double speed) const;
    int GetBoundaryViewpointIndex(const exploration_path_ns::ExplorationPath& global_path);
    void GetBoundaryViewpointIndices(exploration_path_ns::ExplorationPath global_path);
@@ -319,7 +320,7 @@ index d369659..9262c32 100755
    std::lock_guard<std::mutex> lock(prior_mutex_);
    if (enabled_ && startup_sync_fault_) return false;
 diff --git a/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp b/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
-index 168cf8c..33d7ad5 100644
+index 168cf8c..724b9ce 100644
 --- a/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
 +++ b/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp
 @@ -10,6 +10,7 @@
@@ -348,11 +349,11 @@ index 168cf8c..33d7ad5 100644
 -    int uncovered_point_num, int uncovered_frontier_point_num) {
 +    int uncovered_point_num, int uncovered_frontier_point_num, bool exploration_finished) {
 +  if (viewpoint_manager_->HT()->xythetaExploration(exploration_finished))
-+    return SolveXYThetaExploration(uncovered_point_num, uncovered_frontier_point_num);
++    return SolveXYThetaExploration(global_path, uncovered_point_num, uncovered_frontier_point_num);
    if (viewpoint_manager_->HT()->tareCoverage()) {
      ht_output_path_.poses.clear();
      const auto before=tare_tsp_calls_;
-@@ -964,6 +971,132 @@ LocalCoveragePlanner::SolveLocalCoverageProblem(
+@@ -964,6 +971,186 @@ LocalCoveragePlanner::SolveLocalCoverageProblem(
    return local_path;
  }
 
@@ -363,7 +364,7 @@ index 168cf8c..33d7ad5 100644
 +}
 +
 +exploration_path_ns::ExplorationPath LocalCoveragePlanner::SolveXYThetaExploration(
-+    int surfaces, int frontiers) {
++    const exploration_path_ns::ExplorationPath& global_path, int surfaces, int frontiers) {
 +  using namespace exploration_path_ns;
 +  const auto started = std::chrono::steady_clock::now();
 +  const auto ht = viewpoint_manager_->HT();
@@ -395,13 +396,67 @@ index 168cf8c..33d7ad5 100644
 +  const ht_cost_ns::Pose2 robot{robot_position_.x(), robot_position_.y(), robot_yaw_};
 +  const auto frame = ht->explorationSnapshot();
 +  std::vector<ht_cost_ns::CandidateInput> candidates;
++  std::vector<int> delegated;
 +  const bool coverage_empty = surfaces == 0 && (!use_frontier_ || frontiers == 0);
 +  if (frame && !coverage_empty)
 +    candidates = ht_cost_ns::tareExplorationCandidates(
-+        *viewpoint_manager_, robot, *frame->map, xytheta_config_, surfaces, frontiers, use_frontier_);
++        *viewpoint_manager_, robot, *frame->map, xytheta_config_, surfaces, frontiers, use_frontier_, &delegated);
++  auto navigation = [&]() {
++    ht_cost_ns::TareNavigation nav;
++    auto& views = *viewpoint_manager_;
++    robot_viewpoint_ind_ = views.GetNearestCandidateViewPointInd(robot_position_);
++    auto connected = [&](int id) {
++      if (id == robot_viewpoint_ind_ || !views.InRange(id) || !views.IsViewPointCandidate(id) ||
++          !views.InRange(robot_viewpoint_ind_) || !views.IsViewPointCandidate(robot_viewpoint_ind_))
++        return;
++      const auto path = views.GetViewPointShortestPath(robot_viewpoint_ind_, id);
++      if (path.poses.size() < 2) return;
++      std::vector<ht_cost_ns::Point> route;
++      for (const auto& pose : path.poses) {
++        const auto& p = pose.pose.position;
++        route.push_back({p.x, p.y, p.z});
++      }
++      nav.routes.push_back(std::move(route));
++    };
++    // GridWorld can delegate an exploring cell to the viewpoint graph
++    // before its destination fits the smaller HT window.
++    nav.pending = !delegated.empty();
++    for (int id : delegated) {
++      connected(id);
++      if (!nav.routes.empty()) break;
++    }
++    const auto& nodes = global_path.nodes_;
++    if (nodes.empty()) return nav;
++    // HOME belongs exclusively to TARE's return path, including its mirror.
++    for (const auto& n : nodes) {
++      if (n.type_ == NodeType::HOME) return nav;
++      if (!n.position_.allFinite()) { nav.pending = true; return nav; }
++    }
++    GetBoundaryViewpointIndices(global_path);
++    auto direction = [&](bool reverse, int boundary) {
++      std::vector<ht_cost_ns::Point> route;
++      for (size_t i = 0; i < nodes.size(); ++i) {
++        const auto& n = nodes[reverse ? nodes.size() - 1 - i : i];
++        const auto& p = n.position_;
++        route.push_back({p.x(), p.y(), p.z()});
++        if (n.type_ != NodeType::GLOBAL_VIEWPOINT ||
++            (p - robot_position_).head<2>().norm() <= xytheta_config_.goal_radius) continue;
++        nav.pending = true;
++        // Preserve the graph route to a valid boundary when available.
++        // A sparse global edge may also cross the whole local window.
++        connected(boundary);
++        nav.routes.push_back(std::move(route));
++        return;
++      }
++    };
++    direction(false, start_viewpoint_ind_);
++    if (nodes.size() > 2 && (nodes.front().position_ - nodes.back().position_).norm() < .01)
++      direction(true, end_viewpoint_ind_);
++    return nav;
++  };
 +  auto& planner = *xytheta_exploration_;
 +  const bool selected = planner.plan(frame.get(), robot, candidates, node_->now().seconds(),
-+      [this](auto p, double v) { return XYThetaCollision(p, v); }, ht_execution_failures_);
++      [this](auto p, double v) { return XYThetaCollision(p, v); }, ht_execution_failures_, navigation);
 +  find_path_runtime_ = static_cast<int>(std::chrono::duration_cast<std::chrono::microseconds>(
 +      std::chrono::steady_clock::now() - started).count());
 +  // A failed search or a missing retreat must not trigger return-home.
@@ -486,7 +541,7 @@ index 168cf8c..33d7ad5 100644
    if (!viewpoint_manager_->HT()->enabled()) return;
    ht_output_path_.header.frame_id="map";
 diff --git a/src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp b/src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp
-index 5fef017..11673d3 100644
+index 5fef017..b6dc811 100644
 --- a/src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp
 +++ b/src/tare_planner/src/sensor_coverage_planner/sensor_coverage_planner_ground.cpp
 @@ -1032,7 +1032,7 @@ void SensorCoveragePlanner3D::LocalPlanning(
@@ -571,7 +626,28 @@ index 5fef017..11673d3 100644
      else if (status.data=="NO_EXECUTABLE_ROUTE") status.data="PATH_NO_EXECUTABLE_ROUTE";
    }
    mission_state_pub_->publish(state);execution_status_pub_->publish(status);
-@@ -1836,7 +1867,7 @@ void SensorCoveragePlanner3D::execute() {
+@@ -1819,6 +1850,11 @@ void SensorCoveragePlanner3D::execute() {
+         grid_world_->IsReturningHome(),local_coverage_planner_->IsLocalCoverageComplete(),
+         global_cell_tsp_order.size(),local_path.nodes_.size(),uncovered_point_num,uncovered_frontier_point_num);
+
++    // The native tour may contain only HOME while disconnected or
++    // locally delegated EXPLORING cells are still outstanding.
++    const bool pending_xytheta = ht->xythetaExploration(exploration_finished_) &&
++        grid_world_->IsReturningHome() &&
++        grid_world_->GetCellStatusCount(grid_world_ns::CellStatus::EXPLORING) > 0;
+     const bool unresolved_ht_coverage=ht->enabled() && !ht->tareCoverage() && grid_world_->PendingHTCoverageCells()>0;
+     if (unresolved_ht_coverage && grid_world_->IsReturningHome() &&
+         local_coverage_planner_->IsLocalCoverageComplete())
+@@ -1826,7 +1862,7 @@ void SensorCoveragePlanner3D::execute() {
+         "HT_COVERAGE_DEFERRED pending=%zu: no current tour/local target is not completed coverage",
+         grid_world_->PendingHTCoverageCells());
+     if (grid_world_->IsReturningHome() &&
+-        local_coverage_planner_->IsLocalCoverageComplete() && !unresolved_ht_coverage &&
++        local_coverage_planner_->IsLocalCoverageComplete() && !unresolved_ht_coverage && !pending_xytheta &&
+         (current_time - start_time_) > 5) {
+       if (!exploration_finished_) {
+         PrintExplorationStatus("Exploration completed, returning home", false);
+@@ -1836,7 +1872,7 @@ void SensorCoveragePlanner3D::execute() {
 
      exploration_path_ = ConcatenateGlobalLocalPath(global_path, local_path);
 
@@ -580,7 +656,7 @@ index 5fef017..11673d3 100644
 
      // Keep each search on its immutable snapshot, then check execution against
      // the newest received map after potentially long candidate evaluation.
-@@ -1847,7 +1878,8 @@ void SensorCoveragePlanner3D::execute() {
+@@ -1847,7 +1883,8 @@ void SensorCoveragePlanner3D::execute() {
        // Native tour and native lookahead remain untouched. Only execution
        // success gates permission; it cannot choose another coverage target.
        const bool native_valid=lookahead_point_update_;

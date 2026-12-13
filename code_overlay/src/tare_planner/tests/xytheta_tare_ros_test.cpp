@@ -125,10 +125,17 @@ struct InputCallbackTestAccess {
     for (int i = 0; i < 100; ++i) views.AddUncoveredPoint(b, i);
     for (int i = 0; i < 50; ++i) views.AddUncoveredFrontierPoint(q, i);
 
+    using exploration_path_ns::NodeType;
+    ExplorationPath global;
+    auto append = [&](double x, NodeType type) {
+      exploration_path_ns::Node node(Eigen::Vector3d(x, 0, .75));
+      node.type_ = type;
+      global.Append(node);
+    };
     auto route = [&](int ground, int frontier) {
       ExplorationPath path;
-      n.LocalPlanning(ground, frontier, {}, path);
-      n.exploration_path_ = n.ConcatenateGlobalLocalPath({}, path);
+      n.LocalPlanning(ground, frontier, global, path);
+      n.exploration_path_ = n.ConcatenateGlobalLocalPath(global, path);
       n.lookahead_point_update_ =
           n.GetLookAheadPoint(n.exploration_path_, {}, n.lookahead_point_);
       n.lookahead_point_update_ = n.RouteTareWaypoint(n.exploration_path_);
@@ -169,14 +176,47 @@ struct InputCallbackTestAccess {
     ht->beginCycle();
     ASSERT_TRUE(ht->explorationSnapshot());
     EXPECT_GT(ht->explorationSnapshot()->version, veto->version);
+    append(0., NodeType::ROBOT);
+    append(1.6, NodeType::GLOBAL_VIA_POINT);
+    append(12., NodeType::GLOBAL_VIEWPOINT);
     route(100, 50);
     EXPECT_TRUE(n.PrepareWaypoint(waypoint));
+    EXPECT_EQ(local.XYThetaReason(), "SELECTED_SUPPLEMENT_OBSERVATION");
+    EXPECT_DOUBLE_EQ(waypoint.point.x, 1.6);
+    global.Reset();
     views.SetViewPointVisited(b, true);
     views.SetViewPointVisited(q, true);
     route(100, 50);
     EXPECT_FALSE(n.PrepareWaypoint(waypoint));
     EXPECT_FALSE(local.IsLocalCoverageComplete());
     EXPECT_TRUE(local.GetHTPath().poses.empty());
+    // No local gain. Another room still needs a visit beyond the HT window.
+    grid.get("ht_valid").setOnes();
+    grid.get("ht_observation_valid").setOnes();
+    grid.get("ht_elevation").setConstant(.1f);
+    send();
+    ht->beginCycle();
+    append(0., NodeType::ROBOT);
+    append(1.6, NodeType::GLOBAL_VIA_POINT);
+    append(12., NodeType::GLOBAL_VIEWPOINT);
+    route(0, 0);
+    EXPECT_EQ(local.XYThetaReason(), "SELECTED_TARE_NAVIGATION");
+    EXPECT_FALSE(local.IsLocalCoverageComplete());
+    ASSERT_TRUE(n.PrepareWaypoint(waypoint)) << local.XYThetaReason();
+    EXPECT_GT(waypoint.point.x, 0.);
+    EXPECT_LT(waypoint.point.x, 6.);
+    ASSERT_GT(local.GetHTPath().poses.size(), 1u);
+    grid.atPosition("ht_obstacle", grid_map::Position(.9, 0.)) = 1.f;
+    send();
+    EXPECT_FALSE(n.PrepareWaypoint(waypoint));
+    EXPECT_TRUE(local.GetHTPath().poses.empty());
+    global.Reset();
+    append(0., NodeType::ROBOT);
+    append(-1., NodeType::GLOBAL_VIA_POINT);
+    append(-12., NodeType::HOME);
+    route(0, 0);
+    EXPECT_TRUE(local.IsLocalCoverageComplete());
+    EXPECT_FALSE(n.PrepareWaypoint(waypoint));
     n.local_coverage_planner_.reset();
   }
 };

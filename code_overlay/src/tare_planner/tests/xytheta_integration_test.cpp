@@ -302,6 +302,80 @@ void run() {
   inherited.observation_seconds_override = -1.;
   check(selectNextStation({inherited}, {}).has_target, "finite inheritance sentinel");
 
+  // S9. Exercise the shared planner without invoking the ROS publishers.
+  {
+    restart();
+    std::vector<int> delegated;
+    auto remote = views;
+    remote.ids = {4};
+    remote.frontier[4] = {-1, 4, 1};
+    const auto nearby = tareExplorationCandidates(remote, robot, *clear.map,
+        planner.graph.planner, 0, 4, true, &delegated);
+    check(nearby.empty() && delegated == std::vector<int>{4},
+          "local TARE delegation survives HT window clipping");
+    remote.frontier[4] = {4};
+    tareExplorationCandidates(remote, robot, *clear.map, planner.graph.planner, 0, 4, true, &delegated);
+    check(delegated.empty(), "stale coverage indices cannot create a remote task");
+
+    int requests = 0;
+    auto ahead = [&] {
+      ++requests;
+      return TareNavigation{true, {{{0, 0, .75}, {20, 0, .75}}}};
+    };
+    check(planner.plan(&initial, robot, candidates, 1., {}, failures, ahead) &&
+          d.selected_kind == DecisionCandidateKind::SUPPLEMENT_VIEWPOINT && requests == 0,
+          "near B before navigation");
+    check(planner.plan(&clear, robot, candidates, 2., {}, failures, ahead) &&
+          d.selected_kind == DecisionCandidateKind::ORDINARY_VIEWPOINT && requests == 0,
+          "direct A before navigation");
+    check(planner.plan(&clear, robot, {}, 2., {}, failures, ahead) &&
+          d.selected_kind == DecisionCandidateKind::TARE_NAVIGATION &&
+          d.selected_target_position.x > 2. && d.selected_target_position.x < 6. &&
+          d.selected_score == 0. && !d.selected_return_trajectory.empty() &&
+          planner.prefix().empty() && verify(clear, 1.5), "long corridor, zero-gain verified prefix");
+    check(!verify(blocked, 1.5) && !d.has_target, "sealed corridor revokes navigation");
+    restart();
+    CandidateInput spent;
+    spent.viewpoint_id = 45;
+    spent.position = {1.5, 0., 0.};
+    check(planner.plan(&clear, robot, {spent}, 2., {}, failures, ahead) &&
+          d.selected_kind == DecisionCandidateKind::TARE_NAVIGATION,
+          "zero remaining local gain permits navigation");
+    auto rooms = corridor(3, false);
+    auto map = std::make_shared<Map>(*rooms.map);
+    auto walls = rooms.visibility.known_obstacle;
+    for (int i = 0; i < map->rows * map->cols; ++i) {
+      double x = 0., y = 0.;
+      cellCenterWorld(*map, i / map->cols, i % map->cols, x, y);
+      walls[i] = std::abs(x - 1.5) < .1 && std::abs(y) > .55;
+    }
+    prepareMapFootprints(*map, walls, rooms.gate.footprint_radius);
+    rooms.visibility = KnownVisibilityMap::fromHtMap(*map, walls);
+    rooms.map = map;
+    check(planner.plan(&rooms, robot, {}, 3., {}, failures, ahead) &&
+          verify(rooms, 2.) && planner.prefix().back().x > 1.6,
+          "two rooms joined by a known doorway");
+    auto gully = corridor(4, false, 1.);
+    auto backtrack = [] { return TareNavigation{true, {{{-2., 0., 0.}, {-14., 0., 0.}}}}; };
+    check(planner.plan(&gully, robot, {}, 4., {}, failures, backtrack) &&
+          d.selected_target_position.x < 0. && verify(gully, 1.5) &&
+          planner.prefix().back().x < 0., "dead-end gully follows route back out");
+    check(!planner.plan(&gully, robot, {}, 4., {}, failures, ahead) &&
+          !d.has_target && planner.prefix().empty(), "cannot authorize sealed route");
+    check(!planner.plan(&gully, robot, {}, 4., {}, failures,
+                        [] { return TareNavigation{true, {}}; }) &&
+          planner.reason() == "XYTHETA_TARE_ROUTE_UNAVAILABLE", "disconnected is pending");
+    const int prior = requests;
+    auto stale = gully;
+    stale.gate.ready = false;
+    check(!planner.plan(&stale, robot, {}, 4., {}, failures, ahead) && requests == prior,
+          "map fault cannot trigger fallback");
+    planner.cycle_seconds = 1e-12;
+    check(!planner.plan(&gully, robot, {}, 4., {}, failures, ahead) &&
+          planner.reason() == "XYTHETA_CYCLE_TIMEOUT", "same deadline applies to navigation");
+    std::cout << "tare_route two_rooms corridor gully delegated sealed A_B_priority timeout ok\n";
+  }
+
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
     planner = XYThetaExploration{};

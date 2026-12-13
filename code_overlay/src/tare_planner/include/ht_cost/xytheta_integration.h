@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ht_cost/xytheta_next_station.h"
+#include <functional>
 #include <memory>
 #include <stdexcept>
 
@@ -56,7 +57,9 @@ struct ExplorationSnapshot {
 template <class ViewPoints>
 std::vector<CandidateInput> tareExplorationCandidates(
     ViewPoints& views, Pose2 robot, const Map& map, const XYThetaConfig& cfg,
-    int surfaces, int frontiers, bool use_frontier) {
+    int surfaces, int frontiers, bool use_frontier, std::vector<int>* delegated = nullptr) {
+  if (delegated) delegated->clear();
+  std::vector<std::pair<double, int>> distant;
   struct Entry { int id; Point position; size_t gain; double distance; };
   std::vector<Entry> pool;
   for (int id : views.GetViewPointCandidateIndices()) {
@@ -66,11 +69,25 @@ std::vector<CandidateInput> tareExplorationCandidates(
     const double d = std::hypot(p.x - robot.x, p.y - robot.y);
     size_t cell;
     int channel;
-    if (!std::isfinite(p.z) || d <= cfg.goal_radius || d > cfg.max_radius ||
-        !map.cellAndChannel(p.x, p.y, robot.yaw, cell, channel)) continue;
+    if (!std::isfinite(p.z) || !std::isfinite(d) || d <= cfg.goal_radius) continue;
+    if (d > cfg.max_radius || !map.cellAndChannel(p.x, p.y, robot.yaw, cell, channel)) {
+      auto valid_gain = [](const auto& ids, int count) {
+        return std::any_of(ids.begin(), ids.end(), [count](int i) { return i >= 0 && i < count; });
+      };
+      if (delegated && (valid_gain(views.GetViewPointCoveredPointList(id), surfaces) ||
+          (use_frontier && valid_gain(views.GetViewPointCoveredFrontierPointList(id), frontiers))))
+        distant.emplace_back(d, id);
+      continue;
+    }
     const size_t gain = views.GetViewPointCoveredPointList(id).size() +
         (use_frontier ? views.GetViewPointCoveredFrontierPointList(id).size() : 0);
     pool.push_back({id, {p.x, p.y, p.z}, gain, d});
+  }
+
+  if (delegated) {
+    const size_t count = std::min<size_t>(distant.size(), 4);
+    std::partial_sort(distant.begin(), distant.begin() + count, distant.end());
+    for (size_t i = 0; i < count; ++i) delegated->push_back(distant[i].second);
   }
 
   // Bound XYtheta searches, reserving space for nearby side views, including
@@ -104,6 +121,52 @@ std::vector<CandidateInput> tareExplorationCandidates(
   return result;
 }
 
+// Navigation never contributes exploration gain. Routes are ordered TARE
+// polylines (including delegated tasks on the local viewpoint graph).
+struct TareNavigation {
+  bool pending = false;
+  std::vector<std::vector<Point>> routes;
+};
+using TareNavigationSource = std::function<TareNavigation()>;
+
+// Clip by arc length and the current map, not by a straight line to a
+// remote destination. Only the local goal is proposed. M3 owns both legs.
+inline std::vector<Point> tareRouteTargets(Pose2 robot, const std::vector<Point>& route,
+                                            const Map& map, const XYThetaConfig& cfg) {
+  if (!detail::preparedMap(&map) || !std::isfinite(cfg.max_radius) || cfg.max_radius <= 0.)
+    return {};
+  std::vector<Point> samples;
+  Point a{robot.x, robot.y, 0.};
+  double length = 0.;
+  for (Point b : route) {
+    const double d = std::hypot(b.x - a.x, b.y - a.y);
+    if (!std::isfinite(d) || !std::isfinite(b.z)) return {};
+    if (d <= 1e-6) { a = b; continue; }
+    const double span = std::min(d, cfg.max_radius - length);
+    bool outside = false;
+    for (double s = .2; ; s += .2) {
+      const double t = std::min(span, s) / d;
+      Point p{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
+      size_t i;
+      int channel;
+      if (!map.cellAndChannel(p.x, p.y, robot.yaw, i, channel)) { outside = true; break; }
+      if (std::hypot(p.x - robot.x, p.y - robot.y) > cfg.goal_radius &&
+          map.valid[i] && !map.unknown_footprint[i]) samples.push_back(p);
+      if (s >= span) break;
+    }
+    length += span;
+    if (outside || length >= cfg.max_radius) break;
+    a = b;
+  }
+  if (samples.empty()) return {};
+  // Keep at most two spatially distinct choices per route.
+  std::vector<Point> targets{samples.back()};
+  const auto mid = samples[samples.size() / 2];
+  if (std::hypot(mid.x - targets[0].x, mid.y - targets[0].y) > cfg.goal_radius)
+    targets.push_back(mid);
+  return targets;
+}
+
 // Shared by the ROS adapter and the standalone integration test. A selected
 // goal is not publication permission. Only the rechecked prefix goes to M6.
 class XYThetaExploration {
@@ -129,7 +192,8 @@ class XYThetaExploration {
 
   bool plan(const ExplorationSnapshot* frame, Pose2 robot,
             const std::vector<CandidateInput>& candidates, double now,
-            const CollisionPredicate& collision, const ExecutionFailureMemory& failures) {
+            const CollisionPredicate& collision, const ExecutionFailureMemory& failures,
+            const TareNavigationSource& navigation = {}) {
     metrics_ = {};
     cursor_ = issued_end_ = 0;
     prefix_.clear();
@@ -149,17 +213,23 @@ class XYThetaExploration {
     }
     pending_scan_ = {};
     plan_stamp_ = frame->map->stamp;
-    if (candidates.empty()) return hold("XYTHETA_NO_LOCAL_CANDIDATES");
     const bool round_trip_only = scoring.strategy == ExplorationStrategyMode::ROUND_TRIP_ONLY;
     if ((!round_trip_only && scoring.strategy != ExplorationStrategyMode::AREA_SUPPLEMENT &&
          scoring.strategy != ExplorationStrategyMode::DIRECTIONAL_XYTHETA) ||
-        graph.allow_active_startup_prior || observation.unlock.max_direction_score_ablation)
+        !m5_detail::decisionConfigValid(scoring) || !std::isfinite(cycle_seconds) ||
+        cycle_seconds <= 0. || graph.allow_active_startup_prior ||
+        observation.unlock.max_direction_score_ablation)
       return hold("XYTHETA_INVALID_EXECUTION_POLICY");
 
     // Per-edge limits alone multiply with the candidate count. Give M4 a
     // share, and fail closed if the aggregate wall-clock budget is exhausted.
     using Clock = std::chrono::steady_clock;
     const auto deadline = Clock::now() + std::chrono::duration<double>(cycle_seconds);
+    auto blocked = [&](Pose2 p, double v) {
+      return Clock::now() >= deadline || (collision && collision(p, v));
+    };
+    if (candidates.empty())
+      return navigate(navigation, *frame, now, blocked, failures, deadline, "XYTHETA_NO_LOCAL_CANDIDATES");
     auto bounded = graph;
     bounded.planner.max_search_seconds = std::min(
         graph.planner.max_search_seconds, cycle_seconds * 0.6 / candidates.size());
@@ -167,9 +237,6 @@ class XYThetaExploration {
     m4.unlock.max_clusters_to_evaluate = 1;
     m4.max_ring_samples_per_cluster = std::min(2, m4.max_ring_samples_per_cluster);
     m4.max_sampling_seconds = std::min(m4.max_sampling_seconds, cycle_seconds * 0.25);
-    auto blocked = [&](Pose2 p, double v) {
-      return Clock::now() >= deadline || (collision && collision(p, v));
-    };
     auto result = decideNextStationEndToEnd(
         anchor_, {anchor_.yaw}, candidates, *frame->map, frame->visibility.known_obstacle,
         frame->visibility, frame->gate, frame->version, bounded, m4, scoring, &scans_,
@@ -181,7 +248,9 @@ class XYThetaExploration {
     decision_ = std::move(result.m5_decision);
     if (!decision_.has_target) {
       if (metrics_.search_timeout_count) return hold("XYTHETA_SEARCH_TIMEOUT");
-      return hold(decision_.decision_reason);
+      if (metrics_.map_invalid_count || metrics_.filtered_by_return_check_count ||
+          !decision_.valid_config) return hold(decision_.decision_reason);
+      return navigate(navigation, *frame, now, blocked, failures, deadline, decision_.decision_reason);
     }
     if (decision_.selected_outbound_trajectory.size() < 2 ||
         decision_.selected_return_trajectory.empty()) return hold("XYTHETA_EMPTY_ROUTE");
@@ -285,6 +354,62 @@ class XYThetaExploration {
   }
 
  private:
+  // Called lazily. The ordinary and supplement selection has priority and
+  // shares its original wall-clock deadline with any navigation search.
+  bool navigate(const TareNavigationSource& source, const ExplorationSnapshot& frame,
+                double now, const CollisionPredicate& collision,
+                const ExecutionFailureMemory& failures,
+                std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>> deadline,
+                const std::string& empty_reason) {
+    using Clock = std::chrono::steady_clock;
+    if (!source) return hold(empty_reason);
+    if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
+    const auto nav = source();
+    if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
+    if (nav.routes.empty())
+      return hold(nav.pending ? "XYTHETA_TARE_ROUTE_UNAVAILABLE" : empty_reason);
+    commitment_.clear();
+    for (const auto& route : nav.routes) {
+      for (const auto& point : tareRouteTargets(anchor_, route, *frame.map, graph.planner)) {
+        const double remaining = (deadline - Clock::now()).count();
+        if (remaining <= 0.) return hold("XYTHETA_CYCLE_TIMEOUT");
+        CandidateInput target;
+        target.viewpoint_id = -2;  // No TARE coverage credit or rolling viewpoint ID.
+        target.position = point;
+        auto cfg = graph;
+        cfg.planner.max_search_seconds = std::min(remaining / 2., cfg.planner.max_search_seconds);
+        XYThetaSparseGraph verified;
+        verified.evaluateCandidatesFromAnchor(anchor_, {anchor_.yaw}, {target}, frame.map.get(),
+            frame.gate, frame.version, cfg, collision, &failures, now);
+        metrics_ = verified.metrics();
+        if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
+        if (metrics_.map_invalid_count) return hold("XYTHETA_MAP_UNAVAILABLE");
+        if (metrics_.search_timeout_count) return hold("XYTHETA_SEARCH_TIMEOUT");
+        if (metrics_.filtered_by_return_check_count) return hold("XYTHETA_TARE_RETURN_UNAVAILABLE");
+        const auto& audit = verified.audits().front();
+        if (!audit.round_trip_feasible) continue;
+        const auto& out = verified.edges()[audit.outbound_edge_id];
+        const auto& back = verified.edges()[audit.return_edge_id];
+        if (out.trajectory.size() < 2 || back.trajectory.empty()) continue;
+        decision_ = {};
+        decision_.valid_config = decision_.has_target = true;
+        decision_.strategy = scoring.strategy;
+        decision_.selected_candidate_id = target.viewpoint_id;
+        decision_.selected_kind = DecisionCandidateKind::TARE_NAVIGATION;
+        decision_.selected_target_position = point;
+        decision_.selected_arrival_pose = audit.arrival_pose;
+        decision_.selected_return_terminal_pose = audit.return_terminal_pose;
+        decision_.selected_return_mode = audit.return_mode;
+        decision_.selected_score = 0.;
+        decision_.selected_outbound_trajectory = out.trajectory;
+        decision_.selected_return_trajectory = back.trajectory;
+        reason_ = decision_.decision_reason = "SELECTED_TARE_NAVIGATION";
+        return true;
+      }
+    }
+    return hold("XYTHETA_NO_VERIFIED_TARE_PREFIX");
+  }
+
   static bool usable(const ExplorationSnapshot* frame) {
     return frame && frame->map && frame->gate.enabled && frame->gate.ready &&
            !frame->gate.max_direction_score_ablation && detail::preparedMap(frame->map.get());

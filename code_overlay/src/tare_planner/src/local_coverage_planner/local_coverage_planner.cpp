@@ -674,7 +674,7 @@ LocalCoveragePlanner::SolveLocalCoverageProblem(
     const exploration_path_ns::ExplorationPath &global_path,
     int uncovered_point_num, int uncovered_frontier_point_num, bool exploration_finished) {
   if (viewpoint_manager_->HT()->xythetaExploration(exploration_finished))
-    return SolveXYThetaExploration(uncovered_point_num, uncovered_frontier_point_num);
+    return SolveXYThetaExploration(global_path, uncovered_point_num, uncovered_frontier_point_num);
   if (viewpoint_manager_->HT()->tareCoverage()) {
     ht_output_path_.poses.clear();
     const auto before=tare_tsp_calls_;
@@ -978,7 +978,7 @@ bool LocalCoveragePlanner::XYThetaCollision(ht_cost_ns::Pose2 pose, double speed
 }
 
 exploration_path_ns::ExplorationPath LocalCoveragePlanner::SolveXYThetaExploration(
-    int surfaces, int frontiers) {
+    const exploration_path_ns::ExplorationPath& global_path, int surfaces, int frontiers) {
   using namespace exploration_path_ns;
   const auto started = std::chrono::steady_clock::now();
   const auto ht = viewpoint_manager_->HT();
@@ -1010,13 +1010,67 @@ exploration_path_ns::ExplorationPath LocalCoveragePlanner::SolveXYThetaExplorati
   const ht_cost_ns::Pose2 robot{robot_position_.x(), robot_position_.y(), robot_yaw_};
   const auto frame = ht->explorationSnapshot();
   std::vector<ht_cost_ns::CandidateInput> candidates;
+  std::vector<int> delegated;
   const bool coverage_empty = surfaces == 0 && (!use_frontier_ || frontiers == 0);
   if (frame && !coverage_empty)
     candidates = ht_cost_ns::tareExplorationCandidates(
-        *viewpoint_manager_, robot, *frame->map, xytheta_config_, surfaces, frontiers, use_frontier_);
+        *viewpoint_manager_, robot, *frame->map, xytheta_config_, surfaces, frontiers, use_frontier_, &delegated);
+  auto navigation = [&]() {
+    ht_cost_ns::TareNavigation nav;
+    auto& views = *viewpoint_manager_;
+    robot_viewpoint_ind_ = views.GetNearestCandidateViewPointInd(robot_position_);
+    auto connected = [&](int id) {
+      if (id == robot_viewpoint_ind_ || !views.InRange(id) || !views.IsViewPointCandidate(id) ||
+          !views.InRange(robot_viewpoint_ind_) || !views.IsViewPointCandidate(robot_viewpoint_ind_))
+        return;
+      const auto path = views.GetViewPointShortestPath(robot_viewpoint_ind_, id);
+      if (path.poses.size() < 2) return;
+      std::vector<ht_cost_ns::Point> route;
+      for (const auto& pose : path.poses) {
+        const auto& p = pose.pose.position;
+        route.push_back({p.x, p.y, p.z});
+      }
+      nav.routes.push_back(std::move(route));
+    };
+    // GridWorld can delegate an exploring cell to the viewpoint graph
+    // before its destination fits the smaller HT window.
+    nav.pending = !delegated.empty();
+    for (int id : delegated) {
+      connected(id);
+      if (!nav.routes.empty()) break;
+    }
+    const auto& nodes = global_path.nodes_;
+    if (nodes.empty()) return nav;
+    // HOME belongs exclusively to TARE's return path, including its mirror.
+    for (const auto& n : nodes) {
+      if (n.type_ == NodeType::HOME) return nav;
+      if (!n.position_.allFinite()) { nav.pending = true; return nav; }
+    }
+    GetBoundaryViewpointIndices(global_path);
+    auto direction = [&](bool reverse, int boundary) {
+      std::vector<ht_cost_ns::Point> route;
+      for (size_t i = 0; i < nodes.size(); ++i) {
+        const auto& n = nodes[reverse ? nodes.size() - 1 - i : i];
+        const auto& p = n.position_;
+        route.push_back({p.x(), p.y(), p.z()});
+        if (n.type_ != NodeType::GLOBAL_VIEWPOINT ||
+            (p - robot_position_).head<2>().norm() <= xytheta_config_.goal_radius) continue;
+        nav.pending = true;
+        // Preserve the graph route to a valid boundary when available.
+        // A sparse global edge may also cross the whole local window.
+        connected(boundary);
+        nav.routes.push_back(std::move(route));
+        return;
+      }
+    };
+    direction(false, start_viewpoint_ind_);
+    if (nodes.size() > 2 && (nodes.front().position_ - nodes.back().position_).norm() < .01)
+      direction(true, end_viewpoint_ind_);
+    return nav;
+  };
   auto& planner = *xytheta_exploration_;
   const bool selected = planner.plan(frame.get(), robot, candidates, node_->now().seconds(),
-      [this](auto p, double v) { return XYThetaCollision(p, v); }, ht_execution_failures_);
+      [this](auto p, double v) { return XYThetaCollision(p, v); }, ht_execution_failures_, navigation);
   find_path_runtime_ = static_cast<int>(std::chrono::duration_cast<std::chrono::microseconds>(
       std::chrono::steady_clock::now() - started).count());
   // A failed search or a missing retreat must not trigger return-home.

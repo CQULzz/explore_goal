@@ -113,7 +113,8 @@ public:
 
 private:
   std::shared_ptr<ht_cost_ns::XYThetaExploration> xytheta_exploration_;
-  exploration_path_ns::ExplorationPath SolveXYThetaExploration(int surfaces, int frontiers);
+  exploration_path_ns::ExplorationPath SolveXYThetaExploration(
+      const exploration_path_ns::ExplorationPath& global_path, int surfaces, int frontiers);
   bool XYThetaCollision(ht_cost_ns::Pose2 pose, double speed) const;
   int GetBoundaryViewpointIndex(const exploration_path_ns::ExplorationPath& global_path);
   void GetBoundaryViewpointIndices(exploration_path_ns::ExplorationPath global_path);

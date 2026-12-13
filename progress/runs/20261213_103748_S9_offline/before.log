@@ -1,0 +1,15 @@
+<tree>/src/tare_planner/tests/xytheta_tare_ros_test.cpp:203: Failure
+Expected equality of these values:
+  local.XYThetaReason()
+    Which is: "XYTHETA_NO_LOCAL_CANDIDATES"
+  "SELECTED_TARE_NAVIGATION"
+<tree>/src/tare_planner/tests/xytheta_tare_ros_test.cpp:204: Failure
+Value of: local.IsLocalCoverageComplete()
+  Actual: true
+Expected: false
+<tree>/src/tare_planner/tests/xytheta_tare_ros_test.cpp:205: Failure
+Value of: n.PrepareWaypoint(waypoint)
+  Actual: false
+Expected: true
+XYTHETA_NO_LOCAL_CANDIDATES
+[  FAILED  ] XYThetaTare.NearSupplementSurvivesUntilLatestMapVeto (4018 ms)
