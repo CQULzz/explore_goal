@@ -4,7 +4,7 @@
 - **主源码基线仓**：`https://github.com/CQULzz/HT_Explo`（保护分支 `real/scout-helios32`，基线提交 `b97d0fad5d15c0c7c37cec0499312f74afe6dd1d`）
 - **独立开发分支**：`codex/xytheta-exploration`。运行 `python scripts/bootstrap.py` 获取当前机器的工作树路径。源码增量保存在本仓 `code_overlay/`。
 - **当前授权范围**：仅限本地开发、编译、静态检查、单元测试、离线地图与既有离线数据分析，以及向 `CQULzz/explore_goal` 同步协作进度与代码增量；**严禁启动仿真器、实车或硬件**。
-- **T0～T8 已完成离线交付。** [总交付报告](DELIVERY_REPORT.md)列出已验证、尚未验证、未完成和待授权项目。整改按下列 S 清单推进。闭环仿真尚未授权。
+- **T0～T8 已完成离线交付。** [总交付报告](DELIVERY_REPORT.md)列出已验证、尚未验证、未完成和待授权项目。S1～S11 已逐项通过离线验收，见下列回执。闭环仿真尚未授权。
 
 ---
 
@@ -34,7 +34,7 @@
 - [x] **S8** 评分输入。[验收回执](runs/20261213_103253_S8_offline/SUMMARY.md)
 - [x] **S9** TARE 全局与局部衔接。[验收回执](runs/20261213_103748_S9_offline/SUMMARY.md)
 - [x] **S10** 实验采集验收。[验收回执](runs/20261213_104100_S10_offline/SUMMARY.md)
-- [ ] **S11** 回归完整性
+- [x] **S11** 回归完整性。[验收回执](runs/20261213_104305_S11_offline/SUMMARY.md)
 
 ## 二、用户已确认决策与待最终确认项
 
@@ -60,6 +60,6 @@ python3 scripts/bootstrap.py
 
 打印 `Next task: none` 表示现有模块全部勾选。脚本按清单校验增量文件，报告位于 `build/handoff/`。已有未导出的修改时用 `python3 scripts/bootstrap.py --verify`。默认不会启动仿真或硬件。
 
-- S 清单有未完成项时按[整改计划](../tasks/REPAIR_PLAN.md)处理第一项，验收使用 `python3 scripts/bootstrap.py --finish S1`（替换编号）。全部完成后停在离线交付状态。若用户要求继续优化，可先分析 `turn/low_ne` 困难帧。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
+- [整改计划](../tasks/REPAIR_PLAN.md)已完成，当前停在离线交付状态。最终全量回归的 8 套 C++17 测试、20 项交接测试、15 项实验脚本检查和 ROS 离线夹具通过。方向组 20 次决策中 1 次超过 350 ms，详见[最新分析](runs/20261213_104305_S11_offline/analysis.md)。若用户要求继续优化，可先分析 `turn/low_ne` 困难帧。保持 0.35 s 周期、0.5 门槛和实际车头朝向约束。
 - 用户另行明确授权仿真后，按[实验指南](../research/T8_SIMULATION.md)检查独立 Jazzy/CMU/CuPy 环境、可用容量、隔离域和授权的场景、轮次范围。T8 的 80 轮和 32 对同坡试验均为计划。CMU 运动学轨迹不能直接给出物理倒车通过率。
 - T6 的 [Humble 测试回执](runs/20261213_003336_T6_offline/SUMMARY.md)含所选 9 个 CTest 目标和跳过的 4 个可选历史快照。T8 重新联编，未运行 ROS 节点或会发布运动指令的跟踪器测试。

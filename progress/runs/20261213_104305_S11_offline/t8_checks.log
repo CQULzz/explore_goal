@@ -1,0 +1,20 @@
+test_bad_slope_inputs (<run_path>.PackageTests) ... ok
+test_bag_topic_coverage_and_splits (<run_path>.PackageTests) ... ok
+test_balanced_matrix_and_native_switch (<run_path>.PackageTests) ... ok
+test_default_and_incomplete_authorization (<run_path>.PackageTests) ... ok
+test_entrance_geometry_and_hidden_region (<run_path>.PackageTests) ... ok
+test_exception_preserves_failed_run (<run_path>.PackageTests) ... ok
+test_exit_codes_and_missing_processes (<run_path>.PackageTests) ... ok
+test_incomplete_run_and_pose_mismatch (<run_path>.PackageTests) ... ok
+test_independent_slope_outcomes (<run_path>.PackageTests) ... ok
+test_mocked_harness_config_wiring (<run_path>.PackageTests) ... ok
+test_recorder_cleanup_and_terrain_selection (<run_path>.PackageTests) ... ok
+test_single_message_and_one_byte_bag_rejected (<run_path>.PackageTests) ... ok
+test_slope_contact_drift_and_heading_wrap (<run_path>.PackageTests) ... ok
+test_world_assets_and_no_overwrite (<run_path>.PackageTests) ... ok
+test_world_override_without_ros (<run_path>.PackageTests) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.395s
+
+OK

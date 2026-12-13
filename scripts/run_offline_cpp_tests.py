@@ -17,15 +17,25 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 TARE = ROOT.parent / "work/xytheta-exploration/src/tare_planner"
-REQUIRED = ("ht_core_test", "xytheta_m3_diagnostics_test", "xytheta_m3_graph_test")
-# Keep the C++17 runner independent of ROS/ament tests such as
-# xytheta_follower_test.cpp that share the prefix in the upstream tree.
-OPTIONAL = ("xytheta_m4_unlock_test", "xytheta_m4_visibility_test",
+# Only the eight offline C++17 suites belong here, never ROS/ament tests.
+REQUIRED = ("ht_core_test", "xytheta_m3_diagnostics_test", "xytheta_m3_graph_test",
+            "xytheta_m4_unlock_test", "xytheta_m4_visibility_test",
             "xytheta_m5_decision_test", "xytheta_integration_test",
             "xytheta_offline_regression_test")
 DUMPS = {"xytheta_m3_diagnostics_test": "m3_footprints.json",
          "xytheta_m3_graph_test": "m3_gully_case.json",
          "xytheta_offline_regression_test": "offline_regression_results.json"}
+
+
+def source_digest(tare: Path, suites) -> str:
+    """Bind the report to the test sources and the header-only HT implementation."""
+    digest = hashlib.sha256()
+    files = [tare / "tests" / (name + ".cpp") for name in suites]
+    files += sorted((tare / "include/ht_cost").rglob("*.h"))
+    for path in files:
+        digest.update(path.relative_to(tare).as_posix().encode("utf-8") + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
 
 
 def compiler(auto_bootstrap: bool) -> list[str]:
@@ -94,13 +104,17 @@ def main() -> int:
     args = parser.parse_args()
     tare = args.tare_dir.resolve()
     out = args.out_dir.resolve()
-    suites = args.suite or [*REQUIRED, *(name for name in OPTIONAL
-                                          if (tare / "tests" / (name + ".cpp")).is_file())]
+    suites = args.suite or REQUIRED
+    scope = "partial" if args.suite else "full"
+    if len(set(suites)) != len(suites):
+        parser.error("Duplicate --suite")
     for name in suites:
-        if name not in (*REQUIRED, *OPTIONAL) or not (tare / "tests" / (name + ".cpp")).is_file():
+        if name not in REQUIRED or not (tare / "tests" / (name + ".cpp")).is_file():
             parser.error(f"Missing or unknown suite {name} under {tare / 'tests'}")
     if not (tare / "include/ht_cost/ht_cost_core.h").is_file():
         parser.error(f"Invalid --tare-dir {tare}")
+    print(f"Regression scope: {scope} ({len(suites)}/{len(REQUIRED)} suites)")
+    input_hash = source_digest(tare, suites)
     out.mkdir(parents=True, exist_ok=True)
     replay = "xytheta_offline_regression_test"
     fixture = snapshot(tare) if replay in suites else None
@@ -135,9 +149,13 @@ def main() -> int:
                 for field in ("stdout", "stderr"):
                     if step.get(field):
                         print(step[field])
+    if source_digest(tare, suites) != input_hash:
+        raise RuntimeError("C++ sources changed during regression")
     ok = bool(results) and all(row["passed"] for row in results)
     report = {"compiler": version, "compile_cwd": "src/tare_planner", "run_cwd": "--out-dir",
-              "all_passed": ok, "suite_count": len(results), "suites": results}
+              "scope": scope, "source_digest": input_hash,
+              "full_passed": scope == "full" and ok, "all_passed": ok,
+              "suite_count": len(results), "suites": results}
     # Keep commands reproducible while omitting machine-specific absolute paths.
     def portable(obj):
         if isinstance(obj, str):

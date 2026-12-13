@@ -12,6 +12,7 @@ import runpy
 import subprocess
 import sys
 
+from run_offline_cpp_tests import REQUIRED, source_digest
 from sync_overlay import (BASE_COMMIT, DEV_BRANCH, HUB_ROOT, check_worktree,
                           export_from_worktree, git_output, import_to_worktree,
                           verified_files)
@@ -99,6 +100,24 @@ def next_task() -> str:
     return next((task for mark, task in tasks if mark == " "), "none")
 
 
+def require_full_report(tree: Path, report: dict) -> None:
+    suites = report.get("suites", [])
+    if (report.get("scope") != "full" or report.get("full_passed") is not True or
+            report.get("all_passed") is not True or report.get("suite_count") != len(REQUIRED) or
+            len(suites) != len(REQUIRED) or {s.get("suite") for s in suites} != set(REQUIRED)):
+        raise RuntimeError("A complete offline regression is required for handoff")
+    tare = tree / "src/tare_planner"
+    if report.get("source_digest") != source_digest(tare, REQUIRED):
+        raise RuntimeError("C++ regression report does not match the current sources")
+    for suite in suites:
+        path = f"tests/{suite['suite']}.cpp"
+        if (suite.get("source") != path or suite.get("passed") is not True or
+                suite.get("compile", {}).get("return_code") != 0 or
+                suite.get("run", {}).get("return_code") != 0 or
+                suite.get("sha256") != hashlib.sha256((tare / path).read_bytes()).hexdigest()):
+            raise RuntimeError(f"Invalid or failed suite in regression report: {path}")
+
+
 def check_baseline(tree: Path, out: Path, no_bootstrap: bool) -> None:
     out.mkdir(parents=True, exist_ok=True)
     contract = tree / "scripts/check_tare_waypoint_contract.py"
@@ -125,8 +144,7 @@ def check_baseline(tree: Path, out: Path, no_bootstrap: bool) -> None:
         cmd.append("--no-bootstrap")
     subprocess.run(cmd, check=True)
     report = json.loads((out / "test_report.json").read_text(encoding="utf-8"))
-    if not report["all_passed"]:
-        raise RuntimeError("Offline regression did not pass")
+    require_full_report(tree, report)
     # Run the T8 package checks inside this interpreter. No ROS imports,
     # simulator subprocesses or user-supplied launch commands are needed.
     tests = tree / "tools/xytheta_experiments/test_experiment.py"
@@ -155,6 +173,7 @@ def finish(tree: Path, out: Path, task: str) -> None:
         if missing or not all((out / name).is_file() for name in
                               ("t8_checks.log", "t8_plan.json", "analysis.md", "decisions.csv")):
             raise RuntimeError(f"Incomplete {task} evidence or missing suites {sorted(missing)}. No export.")
+    require_full_report(tree, report)
     export_from_worktree(tree)
     print("Export complete. Review the hub diff and update progress before committing.")
 

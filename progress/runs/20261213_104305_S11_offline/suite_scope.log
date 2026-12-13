@@ -1,0 +1,20 @@
+omit ht_core_test exit=2 PASS
+omit xytheta_m3_diagnostics_test exit=2 PASS
+omit xytheta_m3_graph_test exit=2 PASS
+omit xytheta_m4_unlock_test exit=2 PASS
+omit xytheta_m4_visibility_test exit=2 PASS
+omit xytheta_m5_decision_test exit=2 PASS
+omit xytheta_integration_test exit=2 PASS
+omit xytheta_offline_regression_test exit=2 PASS
+usage: run_offline_cpp_tests.py [-h] [--tare-dir TARE_DIR] [--out-dir OUT_DIR]
+                                [--no-bootstrap] [--suite SUITE]
+run_offline_cpp_tests.py: error: Missing or unknown suite xytheta_m4_unlock_test under <tree>/build/review_4d4aff5/reduced/tests
+exit_code=2
+Regression scope: partial (1/8 suites)
+[PASS] ht_core_test
+PASS: 15241 HT core checks
+exit_code=0
+  "scope": "partial",
+  "full_passed": false,
+  "all_passed": true,
+  "suite_count": 1,

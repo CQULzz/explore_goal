@@ -31,7 +31,7 @@
 
 **T0～T8 离线交付已完成，新策略默认关闭，未启动仿真。** [总交付报告](progress/DELIVERY_REPORT.md) · [当前状态](progress/STATUS.md) · [待授权实验指南](research/T8_SIMULATION.md)
 
-**后续工作**　[整改计划 S1～S11](tasks/REPAIR_PLAN.md) · [逐项验收状态](progress/STATUS.md)。S9 恢复 TARE 全局引导与局部规划的衔接，暂不增加 M7。
+**[整改 S1～S11](tasks/REPAIR_PLAN.md) 已逐项通过离线验收。** [逐项回执](progress/STATUS.md) · [最终回归](progress/runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，局部探索优先，暂不增加 M7。
 
 | 任务编号 | 模块名称 | 当前状态 | 核心交付物 / 验收摘要 |
 |---|---|---|---|
@@ -95,7 +95,7 @@ explore_goal/
 
 当前模块均已完成。要复核交付，可发送以下提示。
 
-> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，按 tasks/REPAIR_PLAN.md 接续首个未完成步骤，逐项验收并同步，不启动仿真或实车。
+> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 S1～S11 的完整离线回归和剩余风险，不启动仿真或实车。
 
 前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
 
@@ -106,6 +106,8 @@ python scripts/bootstrap.py
 ```
 
 已有本仓时先检查本地改动，再用 `git pull --rebase origin main` 更新。首次运行会建立独立的 `codex/xytheta-exploration` 工作树，拉取 TARE 源码、契约参考文件和支撑规则，按 SHA-256 校验并同步增量。未找到本地编译器时，脚本通过 pip 将 Zig 0.13.0 安装到用户缓存。传 `--no-bootstrap` 可禁用编译器下载。输出目录默认为 `build/handoff/`。
+
+**测试范围**　默认回归要求完整的 8 套 C++17 测试，缺任一套即退出。单独排查可运行 `python scripts/run_offline_cpp_tests.py --tare-dir <独立工作树>/src/tare_planner --suite xytheta_integration_test --out-dir build/special`。显式指定套件的回执标记为 `scope=partial`，只说明本次所选测试是否通过。交接和导出还要求 `scope=full`、`full_passed=true`、完整套件清单和当前源码哈希一致。
 
 **一键复现 T7 和 T8**  上面的 `python scripts/bootstrap.py` 同时生成 `build/handoff/analysis.md`、决策明细、汇总表、两张 SVG 图和各帧输入输出。还会执行 T8 进程内检查并生成 `t8_checks.log` 和 `t8_plan.json`。`Next task: none` 表示当前已无待办模块。旧工作树中缺少历史快照时，从固定 Git 提交读取并校验，首次可能需要联网。已有导出的结果可用 `python scripts/report_t7.py <回执目录>` 重新核对并生成图表，使用 Python 标准库。
 

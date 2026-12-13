@@ -1,6 +1,7 @@
 """Offline checks for the cross-machine handoff, using disposable files only."""
 import contextlib
 import io
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import bootstrap
+import run_offline_cpp_tests as runner
 import sync_overlay as sync
 
 
@@ -188,6 +190,74 @@ class HandoffTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Incomplete T8"):
                     bootstrap.finish(self.tree, self.tree, "T8")
             export.assert_not_called()
+
+    def offline_sources(self):
+        tare = self.tree / "src/tare_planner"
+        (tare / "include/ht_cost").mkdir(parents=True)
+        (tare / "tests").mkdir()
+        (tare / "include/ht_cost/ht_cost_core.h").write_text("// fixture")
+        for name in runner.REQUIRED:
+            (tare / "tests" / (name + ".cpp")).write_text("int main() {}")
+        return tare
+
+    def test_default_run_requires_each_delivered_suite(self):
+        tare = self.offline_sources()
+        self.assertEqual(set(runner.REQUIRED), {"ht_core_test", *bootstrap.TASK_SUITES.values()})
+        self.assertEqual(len(runner.REQUIRED), 8)
+        with patch.object(runner, "compiler", side_effect=AssertionError("must fail before compiling")), \
+             patch.object(runner, "snapshot", side_effect=AssertionError("must fail before replay")):
+            for name in runner.REQUIRED:
+                with self.subTest(name=name):
+                    source = tare / "tests" / (name + ".cpp")
+                    source.unlink()
+                    errors = io.StringIO()
+                    with contextlib.redirect_stderr(errors), patch("sys.argv", [
+                            "runner", "--tare-dir", str(tare)]), self.assertRaises(SystemExit) as error:
+                        runner.main()
+                    self.assertEqual(error.exception.code, 2)
+                    self.assertIn(name, errors.getvalue())
+                    source.write_text("int main() {}")
+
+    def test_reduced_checkout_requires_explicit_partial_scope(self):
+        tare = self.offline_sources()
+        for name in runner.REQUIRED[3:]:
+            (tare / "tests" / (name + ".cpp")).unlink()
+        args = ["runner", "--tare-dir", str(tare), "--out-dir", str(self.tree)]
+        with contextlib.redirect_stderr(io.StringIO()), patch("sys.argv", args), self.assertRaises(SystemExit):
+            runner.main()
+        with patch("sys.argv", args + ["--suite", "ht_core_test"]), \
+             patch.object(runner, "compiler", return_value=["dummy"]), \
+             patch.object(runner, "execute", return_value={"return_code": 0}):
+            self.assertEqual(runner.main(), 0)
+        report = json.loads((self.tree / "test_report.json").read_text())
+        self.assertTrue(report["all_passed"])
+        self.assertEqual((report["scope"], report["full_passed"], report["suite_count"]),
+                         ("partial", False, 1))
+        with self.assertRaises(RuntimeError):
+            bootstrap.require_full_report(self.tree, report)
+
+    def test_full_report_identity_status_and_freshness(self):
+        tare = self.offline_sources()
+        rows = []
+        for name in runner.REQUIRED:
+            path = f"tests/{name}.cpp"
+            rows.append(dict(suite=name, source=path, passed=True, compile={"return_code": 0},
+                             run={"return_code": 0},
+                             sha256=hashlib.sha256((tare / path).read_bytes()).hexdigest()))
+        report = dict(suites=rows, suite_count=len(rows), scope="full", all_passed=True,
+                      full_passed=True, source_digest=runner.source_digest(tare, runner.REQUIRED))
+        bootstrap.require_full_report(self.tree, report)
+        for change in (dict(scope="partial"), dict(suite_count=3), dict(full_passed=False),
+                       dict(suites=rows[1:] + [rows[-1]]), dict(all_passed=False)):
+            with self.assertRaises(RuntimeError):
+                bootstrap.require_full_report(self.tree, dict(report, **change))
+        for change in (dict(passed=False), dict(run={"return_code": 1}), dict(sha256=""),
+                       dict(compile={"return_code": 1})):
+            with patch.dict(rows[0], change), self.assertRaises(RuntimeError):
+                bootstrap.require_full_report(self.tree, report)
+        (tare / "include/ht_cost/ht_cost_core.h").write_text("// modified after tests")
+        with self.assertRaisesRegex(RuntimeError, "current sources"):
+            bootstrap.require_full_report(self.tree, report)
 
     def test_running_local_verification_never_imports(self):
         with patch("sys.argv", ["bootstrap", "--verify"]), patch.object(bootstrap, "next_task"), \
