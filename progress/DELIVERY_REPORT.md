@@ -4,7 +4,9 @@
 
 **S1～S11 已逐项通过离线验收。** 参见[整改计划](../tasks/REPAIR_PLAN.md)、[逐项回执](STATUS.md)及[最终回归](runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，不新增 M7。最终验收包括 6 个上游函数、8 套 C++17 测试、100 次离线决策、20 项交接测试、15 项实验脚本测试和 ROS 离线夹具。
 
-最后一轮方向组在 `turn/low_ne` 耗时 576.533 ms，超过 350 ms 参考值。静态可逆场景的退路检查额外筛除 0 个候选，`reverse/opposite_yaw` 筛除 1 个。闭环覆盖率、实车可行性和实时性尚无验证结论。S10 的输入频率和断流阈值须在独立调试批次复核。
+**[O1～O4 弯道优化](runs/20261213_112748_O4_offline/SUMMARY.md)**。S11 方向组上次单帧 `turn/low_ne` 耗时 576.533 ms。新旧版同机各 100 轮完整判定，中位数从 548.036 ms 降至 135.660 ms，优化后 P95 为 164.820 ms，最大 194.751 ms。局部默认参数组保持 8,000 次上限，两个 Q 在困难帧仍因扩展次数受限而暂缓，旁路恢复后 100/100 选中并复核 Q。
+
+静态可逆场景的退路检查额外筛除 0 个候选，`reverse/opposite_yaw` 筛除 1 个。闭环覆盖率、实车可行性和实时性尚无验证结论。S10 的输入频率和断流阈值须在独立调试批次复核。
 
 下文保留 T8 完成时的交付记录，数值对应当时的回执。
 
@@ -36,7 +38,7 @@ python3 scripts/bootstrap.py
 | T7 同帧对照 | 已实现且验证 | [九类多帧构造输入与一张历史快照](../code_overlay/src/tare_planner/tests/xytheta_offline_regression_test.cpp)，20 帧 × 5 种决策，100 项预期全匹配。[当前分析](runs/20261213_025355_T8_offline/analysis.md)与[原始 T7 记录](runs/20261212_172832_T7_offline/SUMMARY.md)均保留。 |
 | T8 配置、地形和独立验证器 | 已实现且验证 | [四组参数及 80 轮排程](runs/20261213_025355_T8_offline/t8_plan.json)、[三个弯道及四种标准坡面](../code_overlay/tools/xytheta_experiments/terrain.py)、[独立同坡轨迹判定](../code_overlay/tools/xytheta_experiments/slope_check.py)。[12 项进程内测试](runs/20261213_025355_T8_offline/t8_checks.log)覆盖配置、几何、拒止、配对、清理和故障留痕。 |
 | T8 实际闭环调用 | 已实现但未验证 | [运行入口](../code_overlay/tools/xytheta_experiments/experiment.py)、[录包和退出检查](../code_overlay/tools/xytheta_experiments/simulation.py)、[场景注入](../code_overlay/tools/ht_cupy_bridge/gz_sim_direct.launch.py)与[策略分发](../code_overlay/src/tare_planner/src/local_coverage_planner/local_coverage_planner.cpp)仅经静态、构建或替身验证。未在 Jazzy 上验证启动、渲染、实际话题、数据完整性与策略表现。 |
-| 性能、额外地形和动力学输入 | 未完成 | 困难帧未满足 350 ms 参考值。LRAE、hill 和 volcano 外部网格尚未引入。独立轮地动力学采集、真实闭环覆盖真值与事件标注尚缺。以上均无实测结论。 |
+| 性能、额外地形和动力学输入 | 未完成 | T8 当时的困难帧未满足 350 ms 参考值，后续离线优化见页首。LRAE、hill 和 volcano 外部网格尚未引入。独立轮地动力学采集、真实闭环覆盖真值与事件标注尚缺。以上均无实测结论。 |
 | 执行实验 | 待授权 | 600 s 闭环对照、动力学同坡测试及回放分析须另获明确仿真授权。实车、硬件和数据发布均不在该授权内。 |
 
 ## 三、输入如何改变选点
@@ -57,4 +59,4 @@ python3 scripts/bootstrap.py
 - [复测统计](runs/20261213_025355_T8_offline/strategy_summary.csv)显示方向组 20 次决策的中位数为 13.487 ms，P95 为 57.030 ms，单朝向阻断帧为 **489.822 ms**。原 T7 同帧为 701.98 ms。两次的机器、编译器与负载不同，不能据此推断加速。离线弯道允许 30,000 次扩展，线上仍限制周期、候选和补扫查询，可能漏选或超时拒止。
 - 构造帧按预设顺序变化，不随车辆选择更新。T7 “仅去程”是离线代理，也计算共享的路网诊断。T8 原生组关闭新开关。两者的耗时不能直接比较。
 - 历史 `mixed_turn_stop.txt` 有 241 × 241 格。原始占据、高程、视点和覆盖编号缺失。以八方向全零估出 385 个占据格，补入平地与评分标记，只核对单个出口。历史帧无法证明补扫增益。
-- T6 的 4 个可选历史快照用例因缺输入跳过，可能发布运动指令的跟踪器测试仅编译。T8 未重跑 ROS 通信测试。CMU 积分位姿也不能作为实际同坡前进、倒车通过率的证据。[独立测量要求和对照口径](../research/T8_SIMULATION.md)已单列。无仿真授权时可以继续离线剖析困难帧。
+- T6 的 4 个可选历史快照用例因缺输入跳过，可能发布运动指令的跟踪器测试仅编译。T8 未重跑 ROS 通信测试。CMU 积分位姿也不能作为实际同坡前进、倒车通过率的证据。[独立测量要求和对照口径](../research/T8_SIMULATION.md)已单列。后续的困难帧剖析与复测均在离线环境进行。

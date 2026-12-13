@@ -1,0 +1,24 @@
+S11 replay matches except decision_ms. T7 hard frame expansions and checks 59491 517928
+variant event n median_ms p95_ms max_ms over350 actions timeouts verified collect_ms verify_ms nav_ms time_limits expansion_limits
+T7 hidden 100 24.692 32.884 44.989 0 {'ring+': 100} 0 - 0.0044 0.0 0.0 0 0
+T7 low_ne 100 135.66 164.82 194.751 0 {'A': 100} 0 - 0.0043 0.0 0.0 0 0
+T7 bypass 100 37.793 44.424 67.498 0 {'Q': 100} 0 - 0.0042 0.0 0.0 0 0
+budget_only hidden 100 25.757 30.06 36.908 0 {'ring+': 100} 0 100 0.0043 0.8474 0.8736 0 0
+budget_only low_ne 100 152.298 173.727 195.811 0 {'A': 100} 0 100 0.0044 0.288 0.9054 0 0
+budget_only bypass 100 40.377 46.705 72.193 0 {'Q': 100} 0 100 0.0038 0.1326 0.8893 0 0
+runtime_params hidden 100 48.605 57.045 71.637 0 {'ring+': 100} 0 100 0.0042 1.1659 5.8151 0 0
+runtime_params low_ne 100 59.812 75.872 87.517 0 {'A': 100} 200 100 0.0043 0.219 5.867 0 200
+runtime_params bypass 100 87.387 108.985 129.831 0 {'Q': 100} 0 100 0.0042 0.1518 5.7278 0 0
+PASS O4 timing and all three decision sequences
+O1 baseline. Identical full-search warmup sequence, terminations, expansions and checks.
+variant event n median_ms p95_ms max_ms over350 actions timeouts verified collect_ms verify_ms nav_ms time_limits expansion_limits
+T7 hidden 100 35.601 40.48 58.36 0 {'ring+': 100} 0 - 0.0042 0.0 0.0 - -
+T7 low_ne 100 548.036 624.839 670.874 100 {'A': 100} 0 - 0.0045 0.0 0.0 - -
+T7 bypass 100 57.207 66.084 97.162 0 {'Q': 100} 0 - 0.0043 0.0 0.0 - -
+budget_only hidden 100 36.837 44.563 59.589 0 {'ring+': 100} 0 100 0.0045 0.9701 0.9577 - -
+budget_only low_ne 100 109.337 110.344 111.234 0 {'A': 100} 200 100 0.0044 0.2565 0.9748 - -
+budget_only bypass 100 59.322 68.206 96.886 0 {'Q': 100} 0 100 0.004 0.1227 0.9683 - -
+runtime_params hidden 100 69.591 79.621 105.382 0 {'ring+': 100} 0 100 0.0041 1.4991 8.3671 - -
+runtime_params low_ne 100 117.237 121.024 124.765 0 {'A': 100} 200 100 0.0044 0.1976 8.3363 - -
+runtime_params bypass 100 137.274 159.254 177.658 0 {'Q': 86, 'A': 14} 11 100 0.0043 0.1405 8.3834 - -
+Outside final targets in this sample T7 low_ne timing, runtime_params bypass

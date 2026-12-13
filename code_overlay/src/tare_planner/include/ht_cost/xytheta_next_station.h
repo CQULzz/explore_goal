@@ -581,7 +581,8 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
     const std::vector<int>& already_counted_frontier_cells = {},
     const CollisionPredicate& collision_fn = {},
     const ExecutionFailureMemory* failures = nullptr,
-    const std::vector<Pose2>& transit_waypoints = {}) {
+    const std::vector<Pose2>& transit_waypoints = {},
+    SearchDeadline primary_deadline = SearchDeadline::max()) {
   const auto started = std::chrono::steady_clock::now();
   FullExplorationStepResult res;
 
@@ -598,9 +599,11 @@ inline FullExplorationStepResult decideNextStationEndToEnd(
   if (trace) *trace = {};
 
   // Stage 1 (M3): Build formal sparse road network & verify outbound + return heading continuity.
+  auto primary = graph_cfg;
+  primary.deadline = std::min(primary.deadline, primary_deadline);
   res.m3_graph.evaluateCandidatesFromAnchor(
       anchor_p, anchor_compatible_yaws, raw_candidates, &base_map, formal_gate,
-      map_version, graph_cfg, collision_fn, failures, now_sec, transit_waypoints);
+      map_version, primary, collision_fn, failures, now_sec, transit_waypoints);
 
   if (trace) trace->m3_ms = elapsed_ms();
   // Stage 2 (M4): Run active supplement evaluation when strategy uses supplement observations.

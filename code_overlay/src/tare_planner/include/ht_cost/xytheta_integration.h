@@ -194,6 +194,8 @@ class XYThetaExploration {
             const std::vector<CandidateInput>& candidates, double now,
             const CollisionPredicate& collision, const ExecutionFailureMemory& failures,
             const TareNavigationSource& navigation = {}) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = Clock::now();
     metrics_ = {};
     cursor_ = issued_end_ = 0;
     prefix_.clear();
@@ -223,16 +225,19 @@ class XYThetaExploration {
 
     // Per-edge limits alone multiply with the candidate count. Give M4 a
     // share, and fail closed if the aggregate wall-clock budget is exhausted.
-    using Clock = std::chrono::steady_clock;
-    const auto deadline = Clock::now() + std::chrono::duration<double>(cycle_seconds);
+    const auto deadline = started + std::chrono::duration<double>(cycle_seconds);
+    if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
     auto blocked = [&](Pose2 p, double v) {
       return Clock::now() >= deadline || (collision && collision(p, v));
     };
     if (candidates.empty())
       return navigate(navigation, *frame, now, blocked, failures, deadline, "XYTHETA_NO_LOCAL_CANDIDATES");
     auto bounded = graph;
-    bounded.planner.max_search_seconds = std::min(
-        graph.planner.max_search_seconds, cycle_seconds * 0.6 / candidates.size());
+    // M3 may use 60% in total. M4 can use spare time up to 85%, leaving
+    // the rest for scoring and publication checks. No phase restarts the clock.
+    const auto primary = started + std::chrono::duration<double>(cycle_seconds * .60);
+    bounded.deadline = std::min(graph.deadline, SearchDeadline(
+        started + std::chrono::duration<double>(cycle_seconds * .85)));
     auto m4 = observation;
     m4.unlock.max_clusters_to_evaluate = 1;
     m4.max_ring_samples_per_cluster = std::min(2, m4.max_ring_samples_per_cluster);
@@ -240,7 +245,7 @@ class XYThetaExploration {
     auto result = decideNextStationEndToEnd(
         anchor_, {anchor_.yaw}, candidates, *frame->map, frame->visibility.known_obstacle,
         frame->visibility, frame->gate, frame->version, bounded, m4, scoring, &scans_,
-        &commitment_, now, frame->uncertain_rejected, {}, {}, blocked, &failures);
+        &commitment_, now, frame->uncertain_rejected, {}, {}, blocked, &failures, {}, primary);
     metrics_ = result.m3_graph.metrics();
     if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
     // ROUND_TRIP_ONLY deliberately skips the M4 stage.
@@ -263,6 +268,7 @@ class XYThetaExploration {
       for (const auto& cluster : result.m4_result.unlock_result.all_clusters)
         if (cluster.cluster_id == decision_.selected_cluster_id) pending_scan_ = cluster;
     }
+    if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
     reason_ = decision_.decision_reason;
     return true;
   }
@@ -371,12 +377,13 @@ class XYThetaExploration {
     commitment_.clear();
     for (const auto& route : nav.routes) {
       for (const auto& point : tareRouteTargets(anchor_, route, *frame.map, graph.planner)) {
-        const double remaining = (deadline - Clock::now()).count();
+        const double remaining = std::chrono::duration<double>(deadline - Clock::now()).count();
         if (remaining <= 0.) return hold("XYTHETA_CYCLE_TIMEOUT");
         CandidateInput target;
         target.viewpoint_id = -2;  // No TARE coverage credit or rolling viewpoint ID.
         target.position = point;
         auto cfg = graph;
+        cfg.deadline = std::min(cfg.deadline, deadline);
         cfg.planner.max_search_seconds = std::min(remaining / 2., cfg.planner.max_search_seconds);
         XYThetaSparseGraph verified;
         verified.evaluateCandidatesFromAnchor(anchor_, {anchor_.yaw}, {target}, frame.map.get(),
@@ -403,6 +410,7 @@ class XYThetaExploration {
         decision_.selected_score = 0.;
         decision_.selected_outbound_trajectory = out.trajectory;
         decision_.selected_return_trajectory = back.trajectory;
+        if (Clock::now() >= deadline) return hold("XYTHETA_CYCLE_TIMEOUT");
         reason_ = decision_.decision_reason = "SELECTED_TARE_NAVIGATION";
         return true;
       }

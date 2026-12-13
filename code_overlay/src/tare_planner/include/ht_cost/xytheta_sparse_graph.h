@@ -147,6 +147,8 @@ struct GraphAuditMetrics {
   int resolvable_m4_target_count = 0;
   int known_blocked_count = 0;
   int search_timeout_count = 0;
+  int time_limit_count = 0;
+  int expansion_limit_count = 0;
   int map_invalid_count = 0;
 };
 
@@ -188,8 +190,29 @@ struct StepTrace {
   double m3_ms = 0, m4_ms = 0, m5_ms = 0;
 };
 
+using SearchDeadline = std::chrono::time_point<std::chrono::steady_clock, std::chrono::duration<double>>;
+
 struct SparseGraphConfig {
   StepTrace* trace = nullptr;
+  // Set only on the local copy used for a bounded decision.
+  SearchDeadline deadline = SearchDeadline::max();
+  bool bounded() const { return deadline != SearchDeadline::max(); }
+  bool expired() const { return bounded() && std::chrono::steady_clock::now() >= deadline; }
+
+  SearchDeadline share(size_t remaining) const {
+    if (!bounded() || remaining <= 1) return deadline;
+    const auto now = std::chrono::steady_clock::now();
+    if (now >= deadline) return deadline;
+    return now + (deadline - now) / double(remaining);
+  }
+
+  XYThetaConfig queryConfig() const {
+    auto query = planner;
+    if (bounded()) query.max_search_seconds = std::min(
+        planner.max_search_seconds, std::chrono::duration<double>(deadline - std::chrono::steady_clock::now()).count());
+    return query;
+  }
+
   XYThetaConfig planner{};
   double return_pos_radius = 0.35;
   double return_yaw_tolerance = 0.15;
@@ -225,7 +248,9 @@ namespace sparse_detail {
 // connectivity never grants permission, but disconnection proves a search
 // cannot succeed. The outer ring lets the relaxed test go around the window.
 inline bool mayConnectXY(const Map& m, size_t start, Point goal, double radius,
-                         bool relax_unknown) {
+                         bool relax_unknown, const SparseGraphConfig& cfg) {
+  // Running out of time can never prove disconnection.
+  if (cfg.expired()) return true;
   const double dx = goal.x - m.center_x, dy = goal.y - m.center_y;
   const double co = std::cos(m.yaw), si = std::sin(m.yaw);
   const double gr = 0.5 * m.rows - (co * dx + si * dy) / m.resolution;
@@ -250,7 +275,9 @@ inline bool mayConnectXY(const Map& m, size_t start, Point goal, double radius,
     frontier.emplace(r, c);
   };
   enqueue(static_cast<int>(start / m.cols), static_cast<int>(start % m.cols));
+  size_t visited = 0;
   while (!frontier.empty()) {
+    if ((++visited & 127) == 0 && cfg.expired()) return true;
     const auto [r, c] = frontier.front();
     frontier.pop();
     // Include every cell whose closed square intersects the goal disk.
@@ -770,12 +797,49 @@ class XYThetaSparseGraph {
   }
 
  private:
+  using Address = lattice_detail::SampleAddress;
+
+  template<class Valid>
+  XYThetaPlan query(const SparseEdge& edge, const SparseGraphConfig& cfg,
+                    sparse_detail::ProbeCache& cache, const char* pass, Valid valid) {
+    using Clock = std::chrono::steady_clock;
+    const auto started = cfg.trace ? Clock::now() : Clock::time_point{};
+    size_t checks = 0;
+    const size_t before = cache.hits;
+    XYThetaPlan plan;
+    if (!cfg.expired()) {
+      plan = sparse_detail::planXYThetaToPose(
+          edge.start_pose, edge.goal_xy, edge.target_yaws, edge.goal_radius,
+          cfg.return_yaw_tolerance, cfg.queryConfig(),
+          [&](Pose2 p, Pose2 q, double v, const Address* sample = nullptr) {
+            if (cfg.trace) ++checks;
+            return valid(p, q, v, sample);
+          });
+    }
+    // Covers expiry inside callbacks, a direct connector, a terminal spin
+    // or an empty open set, even before the next periodic time check.
+    if (cfg.expired()) {
+      plan.reached = false;
+      plan.poses.clear();
+      plan.termination = XYThetaTermination::TIME_LIMIT;
+    }
+    if (cfg.trace) {
+      auto viewpoint = [&](int i) {
+        return i >= 0 && size_t(i) < nodes_.size() ? nodes_[i].viewpoint_id : -1;
+      };
+      cfg.trace->searches.push_back({viewpoint(edge.from_node), viewpoint(edge.to_node), pass,
+          plan.termination, plan.expanded, checks,
+          std::chrono::duration<double, std::milli>(Clock::now() - started).count(), cache.hits - before});
+    }
+    return plan;
+  }
+
   SparseEdge buildEdge(sparse_detail::ProbeCache& cache, int from_node, int to_node,
                        Pose2 start_pose, Point goal_xy, const std::vector<double>& target_compatible_yaws,
                        double goal_pos_radius, const Map* map, const HtGateParams& gate_params,
                        uint64_t map_version, const SparseGraphConfig& cfg,
                        const CollisionPredicate& collision_fn, const ExecutionFailureMemory* failures,
-                       double now_sec) {
+                       double now_sec, std::vector<int>* pending = nullptr) {
     SparseEdge edge;
     edge.id = static_cast<int>(edges_.size());
     edge.from_node = from_node;
@@ -805,35 +869,12 @@ class XYThetaSparseGraph {
       return false;
     };
 
-    using Address = lattice_detail::SampleAddress;
     auto strictValid = [&](Pose2 prev, Pose2 next, double v, const Address*) {
       if (collision_fn && collision_fn(next, v)) return false;
       if (failures && !failures->permits(prev, next, now_sec)) return false;
       const Support s = evaluateMotionSupport(map, gate_params, prev, next);
       if (!strictPermits(s)) return false;
       return sparse_detail::hasHeadingReserve(start_pose, prev, next, map, gate_params, cfg);
-    };
-
-    auto query = [&](const char* pass, auto valid) {
-      using Clock = std::chrono::steady_clock;
-      const auto started = cfg.trace ? Clock::now() : Clock::time_point{};
-      size_t checks = 0;
-      const size_t before = cache.hits;
-      auto plan = sparse_detail::planXYThetaToPose(
-          start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-          cfg.return_yaw_tolerance, cfg.planner, [&](Pose2 p, Pose2 q, double v, const Address* sample = nullptr) {
-            if (cfg.trace) ++checks;
-            return valid(p, q, v, sample);
-          });
-      if (cfg.trace) {
-        auto viewpoint = [&](int i) {
-          return i >= 0 && size_t(i) < nodes_.size() ? nodes_[i].viewpoint_id : -1;
-        };
-        cfg.trace->searches.push_back({viewpoint(from_node), viewpoint(to_node), pass,
-            plan.termination, plan.expanded, checks,
-            std::chrono::duration<double, std::milli>(Clock::now() - started).count(), cache.hits - before});
-      }
-      return plan;
     };
 
     // Pass 1: Search strictly over already-verified terrain (automatically finds
@@ -847,10 +888,11 @@ class XYThetaSparseGraph {
         goal_pos_radius > 0 && map->cellAndChannel(start_pose.x, start_pose.y, start_pose.yaw,
                                                  start_cell, channel) &&
         evaluatePoseSupport(map, gate_params, start_pose.x, start_pose.y, start_pose.yaw) == Support::KNOWN &&
-        !sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, false);
+        !sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, false, cfg);
     XYThetaPlan strict_plan;
     if (disconnected) {
-      if (!sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, true)) {
+      if (!sparse_detail::mayConnectXY(*map, start_cell, goal_xy, goal_pos_radius, true, cfg) &&
+          !cfg.expired()) {
         edge.status = EdgeStatus::KNOWN_BLOCKED;
         edge.diagnosis.raw_support = Support::BLOCKED;
         edge.diagnosis.blocked_obstacle = true;
@@ -860,7 +902,7 @@ class XYThetaSparseGraph {
       }
       strict_plan.termination = XYThetaTermination::EXHAUSTED;
     } else {
-      strict_plan = query("strict", strictValid);
+      strict_plan = query(edge, cfg, cache, "strict", strictValid);
     }
 
     if (strict_plan.reached && !strict_plan.poses.empty()) {
@@ -906,13 +948,35 @@ class XYThetaSparseGraph {
       return edge;
     }
 
+    if (pending) {
+      // Keep the edge and audit indices stable. A deferred probe cannot
+      // produce a feasible trajectory, including when it runs out of time.
+      edge.status = EdgeStatus::SEARCH_TIMEOUT;
+      edge.diagnosis.fault_reason = "TIME_LIMIT";
+      pending->push_back(edge.id);
+    } else {
+      diagnoseProbe(edge, cache, map, gate_params, cfg, collision_fn, failures, now_sec);
+    }
+    edges_.push_back(edge);
+    return edge;
+  }
+
+  void diagnoseProbe(SparseEdge& edge, sparse_detail::ProbeCache& cache,
+                     const Map* map, const HtGateParams& gate_params, const SparseGraphConfig& cfg,
+                     const CollisionPredicate& collision_fn, const ExecutionFailureMemory* failures,
+                     double now_sec, size_t remaining = 1) {
+    edge.diagnosis = {};
     // Pass 2 (Read-only diagnostic probe): Allow UNKNOWN cells while keeping ALL
     // known obstacles, known low-score headings (including intermediate turn
     // headings), failure memory, and collision hard-blocked. Never executed!
     // Pass 2a prefers in-window unknown corridors so the probe never bypasses an
     // interior occlusion K by sneaking outside the local HT map border.
     auto probe = [&](bool window) {
-      return query(window ? "window" : "relaxed",
+      // Recalculate on the second pass too. The first in-window search
+      // often warms the cache for later candidates.
+      auto budget = cfg;
+      budget.deadline = cfg.share(remaining);
+      return query(edge, budget, cache, window ? "window" : "relaxed",
           [&](Pose2 prev, Pose2 next, double v, const Address* sample) {
             if (collision_fn && collision_fn(next, v)) return false;
             if (failures && !failures->permits(prev, next, now_sec)) return false;
@@ -940,16 +1004,14 @@ class XYThetaSparseGraph {
           edge.missing_cells = edge.diagnosis.missing_footprint_cells;
         }
       }
-      edges_.push_back(edge);
-      return edge;
+      return;
     }
 
     if (probe_plan.termination == XYThetaTermination::TIME_LIMIT ||
         probe_plan.termination == XYThetaTermination::EXPANSION_LIMIT) {
       edge.status = EdgeStatus::SEARCH_TIMEOUT;
       edge.diagnosis.fault_reason = terminationName(probe_plan.termination);
-      edges_.push_back(edge);
-      return edge;
+      return;
     }
 
     // Even with all unknown cells relaxed, known obstacles/directional constraints
@@ -960,8 +1022,6 @@ class XYThetaSparseGraph {
     edge.diagnosis.raw_support =
         edge.status == EdgeStatus::KNOWN_BLOCKED ? Support::BLOCKED : Support::FAULT;
     edge.diagnosis.permitted = false;
-    edges_.push_back(edge);
-    return edge;
   }
 
  public:
@@ -1015,7 +1075,13 @@ class XYThetaSparseGraph {
     }
 
     sparse_detail::ProbeCache outbound_probes;
+    // Transit routing depends on immediate leg diagnoses. Keep that mode
+    // and the unbounded T7 oracle in their original order.
+    const bool strict_first = cfg.bounded() && transit_ids.empty();
+    std::vector<int> pending;
+    auto batch = cfg;
     for (const auto& cand : candidates) {
+      if (strict_first) batch.deadline = cfg.share(candidates.size() - audits_.size());
       CandidateRouteAudit audit;
       audit.viewpoint_id = cand.viewpoint_id;
       audit.target_position = cand.position;
@@ -1033,8 +1099,8 @@ class XYThetaSparseGraph {
 
       SparseEdge out_edge = buildEdge(
           outbound_probes, anchor_id, placeholder_node, anchor_p, cand.position, target_yaws,
-          cfg.planner.goal_radius, map, gate_params, map_version, cfg,
-          collision_fn, failures, now_sec);
+          cfg.planner.goal_radius, map, gate_params, map_version, batch,
+          collision_fn, failures, now_sec, strict_first ? &pending : nullptr);
 
       // If direct single-shot search exhausted/timed-out, check verified transit hops.
       if (out_edge.status != EdgeStatus::KNOWN_FEASIBLE && !transit_ids.empty()) {
@@ -1084,10 +1150,12 @@ class XYThetaSparseGraph {
       nodes_[placeholder_node].pose = out_edge.end_pose;
       audit.arrival_node_id = placeholder_node;
 
-      SparseEdge ret_edge = buildAndVerifyEdge(
-          placeholder_node, anchor_id, out_edge.end_pose,
+      sparse_detail::ProbeCache return_probes;
+      SparseEdge ret_edge = buildEdge(
+          return_probes, placeholder_node, anchor_id, out_edge.end_pose,
           {anchor_p.x, anchor_p.y, 0.0}, p_compat, cfg.return_pos_radius,
-          map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
+          map, gate_params, map_version, batch, collision_fn, failures, now_sec,
+          strict_first ? &pending : nullptr);
 
       if (ret_edge.status != EdgeStatus::KNOWN_FEASIBLE && !transit_ids.empty()) {
         int best_deferred_ret_id = -1;
@@ -1141,6 +1209,15 @@ class XYThetaSparseGraph {
 
       audit.return_edge_id = ret_edge.id;
       audits_.push_back(std::move(audit));
+    }
+    // Recompute each allocation from the actual time left. Neither a cheap
+    // candidate nor a skipped strict search consumes a fixed time slice.
+    sparse_detail::ProbeCache return_probes;
+    for (size_t i = 0; i < pending.size(); ++i) {
+      auto& edge = edges_[pending[i]];
+      auto& cache = edge.from_node == anchor_id ? outbound_probes : return_probes;
+      diagnoseProbe(edge, cache, map, gate_params, cfg, collision_fn, failures, now_sec,
+                    pending.size() - i);
     }
     refreshAudits(map, gate_params, cfg, collision_fn, failures, now_sec);
   }
@@ -1580,6 +1657,11 @@ class XYThetaSparseGraph {
                      const ExecutionFailureMemory* failures, double now_sec) {
     metrics_ = {};
     metrics_.total_candidates = static_cast<int>(audits_.size());
+    auto timeout = [&](const SparseEdge& edge) {
+      ++metrics_.search_timeout_count;
+      if (edge.diagnosis.fault_reason == "EXPANSION_LIMIT") ++metrics_.expansion_limit_count;
+      if (edge.diagnosis.fault_reason == "TIME_LIMIT") ++metrics_.time_limit_count;
+    };
     for (auto& audit : audits_) {
       const auto& out_edge = edges_[audit.outbound_edge_id];
       const auto anchor_p = nodes_[out_edge.from_node].pose;
@@ -1614,7 +1696,7 @@ class XYThetaSparseGraph {
                                      ? "REJECTED_OUTBOUND_KNOWN_OBSTACLE"
                                      : "REJECTED_OUTBOUND_KNOWN_HEADING_BLOCKED";
         } else if (out_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
-          ++metrics_.search_timeout_count;
+          timeout(out_edge);
           audit.summary_reason = "DEFERRED_OUTBOUND_SEARCH_TIMEOUT";
         } else {
           ++metrics_.map_invalid_count;
@@ -1660,7 +1742,7 @@ class XYThetaSparseGraph {
           // completely unreachable on return.
           const XYThetaPlan pos_only = sparse_detail::planXYThetaToPose(
               out_edge.end_pose, {anchor_p.x, anchor_p.y, 0.0}, {},
-              cfg.return_pos_radius, cfg.return_yaw_tolerance, cfg.planner,
+              cfg.return_pos_radius, cfg.return_yaw_tolerance, cfg.queryConfig(),
               [&](Pose2 prev, Pose2 next, double v) {
                 if (collision_fn && collision_fn(next, v)) return false;
                 if (failures && !failures->permits(prev, next, now_sec)) return false;
@@ -1672,7 +1754,7 @@ class XYThetaSparseGraph {
                                      ? "REJECTED_RETURN_HEADING_INCOMPATIBLE"
                                      : "REJECTED_RETURN_KNOWN_BLOCKED";
         } else if (ret_edge.status == EdgeStatus::SEARCH_TIMEOUT) {
-          ++metrics_.search_timeout_count;
+          timeout(ret_edge);
           audit.summary_reason = "DEFERRED_RETURN_SEARCH_TIMEOUT";
         } else {
           ++metrics_.map_invalid_count;

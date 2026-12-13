@@ -1,0 +1,923 @@
+{
+  "status": "PLAN_ONLY",
+  "trials": [
+    {
+      "run_id": "open_1_native",
+      "scene": "open",
+      "repeat": 1,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "open_1_return",
+      "scene": "open",
+      "repeat": 1,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "open_1_area",
+      "scene": "open",
+      "repeat": 1,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "open_1_direction",
+      "scene": "open",
+      "repeat": 1,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "open_2_return",
+      "scene": "open",
+      "repeat": 2,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "open_2_area",
+      "scene": "open",
+      "repeat": 2,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "open_2_direction",
+      "scene": "open",
+      "repeat": 2,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "open_2_native",
+      "scene": "open",
+      "repeat": 2,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "open_3_area",
+      "scene": "open",
+      "repeat": 3,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "open_3_direction",
+      "scene": "open",
+      "repeat": 3,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "open_3_native",
+      "scene": "open",
+      "repeat": 3,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "open_3_return",
+      "scene": "open",
+      "repeat": 3,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "open_4_direction",
+      "scene": "open",
+      "repeat": 4,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "open_4_native",
+      "scene": "open",
+      "repeat": 4,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "open_4_return",
+      "scene": "open",
+      "repeat": 4,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "open_4_area",
+      "scene": "open",
+      "repeat": 4,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/open.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "drop_1_native",
+      "scene": "drop",
+      "repeat": 1,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "drop_1_return",
+      "scene": "drop",
+      "repeat": 1,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "drop_1_area",
+      "scene": "drop",
+      "repeat": 1,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "drop_1_direction",
+      "scene": "drop",
+      "repeat": 1,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "drop_2_return",
+      "scene": "drop",
+      "repeat": 2,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "drop_2_area",
+      "scene": "drop",
+      "repeat": 2,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "drop_2_direction",
+      "scene": "drop",
+      "repeat": 2,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "drop_2_native",
+      "scene": "drop",
+      "repeat": 2,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "drop_3_area",
+      "scene": "drop",
+      "repeat": 3,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "drop_3_direction",
+      "scene": "drop",
+      "repeat": 3,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "drop_3_native",
+      "scene": "drop",
+      "repeat": 3,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "drop_3_return",
+      "scene": "drop",
+      "repeat": 3,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "drop_4_direction",
+      "scene": "drop",
+      "repeat": 4,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "drop_4_native",
+      "scene": "drop",
+      "repeat": 4,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "drop_4_return",
+      "scene": "drop",
+      "repeat": 4,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "drop_4_area",
+      "scene": "drop",
+      "repeat": 4,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/drop.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "screen_1_native",
+      "scene": "screen",
+      "repeat": 1,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "screen_1_return",
+      "scene": "screen",
+      "repeat": 1,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "screen_1_area",
+      "scene": "screen",
+      "repeat": 1,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "screen_1_direction",
+      "scene": "screen",
+      "repeat": 1,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "screen_2_return",
+      "scene": "screen",
+      "repeat": 2,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "screen_2_area",
+      "scene": "screen",
+      "repeat": 2,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "screen_2_direction",
+      "scene": "screen",
+      "repeat": 2,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "screen_2_native",
+      "scene": "screen",
+      "repeat": 2,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "screen_3_area",
+      "scene": "screen",
+      "repeat": 3,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "screen_3_direction",
+      "scene": "screen",
+      "repeat": 3,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "screen_3_native",
+      "scene": "screen",
+      "repeat": 3,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "screen_3_return",
+      "scene": "screen",
+      "repeat": 3,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "screen_4_direction",
+      "scene": "screen",
+      "repeat": 4,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "screen_4_native",
+      "scene": "screen",
+      "repeat": 4,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "screen_4_return",
+      "scene": "screen",
+      "repeat": 4,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "screen_4_area",
+      "scene": "screen",
+      "repeat": 4,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "terrain/screen.world",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "forest_1_native",
+      "scene": "forest",
+      "repeat": 1,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "forest_1_return",
+      "scene": "forest",
+      "repeat": 1,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "forest_1_area",
+      "scene": "forest",
+      "repeat": 1,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "forest_1_direction",
+      "scene": "forest",
+      "repeat": 1,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "forest_2_return",
+      "scene": "forest",
+      "repeat": 2,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "forest_2_area",
+      "scene": "forest",
+      "repeat": 2,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "forest_2_direction",
+      "scene": "forest",
+      "repeat": 2,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "forest_2_native",
+      "scene": "forest",
+      "repeat": 2,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "forest_3_area",
+      "scene": "forest",
+      "repeat": 3,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "forest_3_direction",
+      "scene": "forest",
+      "repeat": 3,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "forest_3_native",
+      "scene": "forest",
+      "repeat": 3,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "forest_3_return",
+      "scene": "forest",
+      "repeat": 3,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "forest_4_direction",
+      "scene": "forest",
+      "repeat": 4,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "forest_4_native",
+      "scene": "forest",
+      "repeat": 4,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "forest_4_return",
+      "scene": "forest",
+      "repeat": 4,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "forest_4_area",
+      "scene": "forest",
+      "repeat": 4,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "forest",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "campus_1_native",
+      "scene": "campus",
+      "repeat": 1,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "campus_1_return",
+      "scene": "campus",
+      "repeat": 1,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "campus_1_area",
+      "scene": "campus",
+      "repeat": 1,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "campus_1_direction",
+      "scene": "campus",
+      "repeat": 1,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "campus_2_return",
+      "scene": "campus",
+      "repeat": 2,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "campus_2_area",
+      "scene": "campus",
+      "repeat": 2,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "campus_2_direction",
+      "scene": "campus",
+      "repeat": 2,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "campus_2_native",
+      "scene": "campus",
+      "repeat": 2,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "campus_3_area",
+      "scene": "campus",
+      "repeat": 3,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    },
+    {
+      "run_id": "campus_3_direction",
+      "scene": "campus",
+      "repeat": 3,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "campus_3_native",
+      "scene": "campus",
+      "repeat": 3,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "campus_3_return",
+      "scene": "campus",
+      "repeat": 3,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "campus_4_direction",
+      "scene": "campus",
+      "repeat": 4,
+      "arm": "direction",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/direction.yaml"
+    },
+    {
+      "run_id": "campus_4_native",
+      "scene": "campus",
+      "repeat": 4,
+      "arm": "native",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/native.yaml"
+    },
+    {
+      "run_id": "campus_4_return",
+      "scene": "campus",
+      "repeat": 4,
+      "arm": "return",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/return.yaml"
+    },
+    {
+      "run_id": "campus_4_area",
+      "scene": "campus",
+      "repeat": 4,
+      "arm": "area",
+      "seconds": 600,
+      "scenario": "campus",
+      "world": "CMU_NATIVE",
+      "config": "params/area.yaml"
+    }
+  ],
+  "params": {
+    "native": {
+      "/**": {
+        "ros__parameters": {
+          "ht_enabled": true,
+          "ht_directions_calibrated": true,
+          "ht_map_timeout": 3.0,
+          "ht_score_semantics": "configuration",
+          "ht_require_reversible_motion": false,
+          "ht_exploration_mode": "tare_waypoint",
+          "xytheta_headings": 32,
+          "xytheta_heading_margin": 0.0,
+          "ht_unknown_policy": "strict",
+          "ht_min_probability": 0.5,
+          "xytheta_cycle_search_seconds": 0.35,
+          "max_speed": 0.5,
+          "max_reverse": 0.25,
+          "ht_xytheta_observation_seconds": 1.5,
+          "ht_xytheta_lambda": 0.5,
+          "ht_xytheta_area_proxy_gain": 8.0,
+          "ht_xytheta_exploration_enabled": false
+        }
+      }
+    },
+    "return": {
+      "/**": {
+        "ros__parameters": {
+          "ht_enabled": true,
+          "ht_directions_calibrated": true,
+          "ht_map_timeout": 3.0,
+          "ht_score_semantics": "configuration",
+          "ht_require_reversible_motion": false,
+          "ht_exploration_mode": "tare_waypoint",
+          "xytheta_headings": 32,
+          "xytheta_heading_margin": 0.0,
+          "ht_unknown_policy": "strict",
+          "ht_min_probability": 0.5,
+          "xytheta_cycle_search_seconds": 0.35,
+          "max_speed": 0.5,
+          "max_reverse": 0.25,
+          "ht_xytheta_observation_seconds": 1.5,
+          "ht_xytheta_lambda": 0.5,
+          "ht_xytheta_area_proxy_gain": 8.0,
+          "ht_xytheta_exploration_enabled": true,
+          "ht_xytheta_strategy": "ROUND_TRIP_ONLY"
+        }
+      }
+    },
+    "area": {
+      "/**": {
+        "ros__parameters": {
+          "ht_enabled": true,
+          "ht_directions_calibrated": true,
+          "ht_map_timeout": 3.0,
+          "ht_score_semantics": "configuration",
+          "ht_require_reversible_motion": false,
+          "ht_exploration_mode": "tare_waypoint",
+          "xytheta_headings": 32,
+          "xytheta_heading_margin": 0.0,
+          "ht_unknown_policy": "strict",
+          "ht_min_probability": 0.5,
+          "xytheta_cycle_search_seconds": 0.35,
+          "max_speed": 0.5,
+          "max_reverse": 0.25,
+          "ht_xytheta_observation_seconds": 1.5,
+          "ht_xytheta_lambda": 0.5,
+          "ht_xytheta_area_proxy_gain": 8.0,
+          "ht_xytheta_exploration_enabled": true,
+          "ht_xytheta_strategy": "AREA_SUPPLEMENT"
+        }
+      }
+    },
+    "direction": {
+      "/**": {
+        "ros__parameters": {
+          "ht_enabled": true,
+          "ht_directions_calibrated": true,
+          "ht_map_timeout": 3.0,
+          "ht_score_semantics": "configuration",
+          "ht_require_reversible_motion": false,
+          "ht_exploration_mode": "tare_waypoint",
+          "xytheta_headings": 32,
+          "xytheta_heading_margin": 0.0,
+          "ht_unknown_policy": "strict",
+          "ht_min_probability": 0.5,
+          "xytheta_cycle_search_seconds": 0.35,
+          "max_speed": 0.5,
+          "max_reverse": 0.25,
+          "ht_xytheta_observation_seconds": 1.5,
+          "ht_xytheta_lambda": 0.5,
+          "ht_xytheta_area_proxy_gain": 8.0,
+          "ht_xytheta_exploration_enabled": true,
+          "ht_xytheta_strategy": "DIRECTIONAL_XYTHETA"
+        }
+      }
+    }
+  },
+  "bends": {
+    "open": "缓坡连通，揭露后检查能否继续到 Q",
+    "drop": "1.4 m 断坎，检查揭露后是否拒绝进入",
+    "screen": "二次土脊持续遮挡，检查无新证据时是否抑制重复补扫"
+  },
+  "slope_pairs": 32,
+  "trace_header": [
+    "source",
+    "slope_deg",
+    "start_yaw_deg",
+    "repeat",
+    "action",
+    "t_s",
+    "x_m",
+    "y_m",
+    "z_m",
+    "yaw_rad",
+    "roll_rad",
+    "pitch_rad",
+    "collision"
+  ]
+}

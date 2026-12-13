@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 990" width="1100" height="990" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title>相同地图下，各策略选了哪里？</title>
+<rect width="100%" height="100%" fill="#fafcfd"/>
+<rect width="8" height="96" fill="#087b74"/>
+<text x="32" y="42" font-size="28" fill="#163047" text-anchor="start" font-weight="700">相同地图下，各策略选了哪里？</text>
+<text x="33" y="76" font-size="16" fill="#53697b" text-anchor="start" font-weight="400">九类构造序列及一帧历史地图  /  第五列仅在估计补扫收益时取八方向最高分</text>
+<text x="32" y="128" font-size="17" fill="#163047" text-anchor="start" font-weight="700">场景</text>
+<text x="160" y="128" font-size="17" fill="#163047" text-anchor="start" font-weight="700">当前输入</text>
+<text x="375" y="128" font-size="17" fill="#163047" text-anchor="middle" font-weight="700">仅去程</text>
+<text x="530" y="128" font-size="17" fill="#163047" text-anchor="middle" font-weight="700">往返检查</text>
+<text x="685" y="128" font-size="17" fill="#163047" text-anchor="middle" font-weight="700">面积补扫</text>
+<text x="840" y="128" font-size="17" fill="#163047" text-anchor="middle" font-weight="700">方向补扫</text>
+<text x="995" y="128" font-size="17" fill="#163047" text-anchor="middle" font-weight="700">最大值消融</text>
+<path d="M32 144H1070" stroke="#dbe4ea"/>
+<text x="32" y="170" font-size="17" fill="#163047" text-anchor="start" font-weight="700">弯后可通</text>
+<text x="160" y="170" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">尚未观测</text>
+<rect x="302" y="148" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="170" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="148" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="170" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="148" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="170" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="767" y="148" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="840" y="170" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="922" y="148" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="995" y="170" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<text x="160" y="208" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">确认可通</text>
+<rect x="302" y="186" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="375" y="208" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="457" y="186" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="530" y="208" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="612" y="186" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="685" y="208" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="767" y="186" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="840" y="208" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="922" y="186" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="995" y="208" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<path d="M32 220H1070" stroke="#dbe4ea"/>
+<text x="32" y="246" font-size="17" fill="#163047" text-anchor="start" font-weight="700">断坎阻断</text>
+<text x="160" y="246" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">尚未观测</text>
+<rect x="302" y="224" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="246" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="224" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="246" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="224" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="246" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="767" y="224" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="840" y="246" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="922" y="224" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="995" y="246" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<text x="160" y="284" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">确认断坎</text>
+<rect x="302" y="262" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="284" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="262" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="284" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="262" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="685" y="284" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="767" y="262" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="840" y="284" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="922" y="262" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="995" y="284" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<path d="M32 296H1070" stroke="#dbe4ea"/>
+<text x="32" y="322" font-size="17" fill="#163047" text-anchor="start" font-weight="700">持续遮挡</text>
+<text x="160" y="322" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">补扫前</text>
+<rect x="302" y="300" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="322" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="300" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="322" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="300" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="322" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">已有 B</text>
+<rect x="767" y="300" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="840" y="322" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">已有 B</text>
+<rect x="922" y="300" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="995" y="322" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">已有 B</text>
+<text x="160" y="360" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">无新增证据</text>
+<rect x="302" y="338" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="360" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="338" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="360" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="338" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="685" y="360" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="767" y="338" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="840" y="360" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="922" y="338" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="995" y="360" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<path d="M32 372H1070" stroke="#dbe4ea"/>
+<text x="32" y="398" font-size="17" fill="#163047" text-anchor="start" font-weight="700">转向受阻</text>
+<text x="160" y="398" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">正常朝向</text>
+<rect x="302" y="376" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="398" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="376" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="398" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="376" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="398" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="767" y="376" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="840" y="398" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="922" y="376" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="995" y="398" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<text x="160" y="436" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">东北向低分</text>
+<rect x="302" y="414" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="375" y="436" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="457" y="414" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="530" y="436" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="612" y="414" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="436" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="767" y="414" width="146" height="31" rx="5" fill="#dcecfb"/>
+<text x="840" y="436" font-size="16" fill="#184b80" text-anchor="middle" font-weight="600">A</text>
+<rect x="922" y="414" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="995" y="436" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<text x="160" y="474" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">出现绕路</text>
+<rect x="302" y="452" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="375" y="474" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="457" y="452" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="530" y="474" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="612" y="452" width="146" height="31" rx="5" fill="#c1eee4"/>
+<text x="685" y="474" font-size="16" fill="#075e50" text-anchor="middle" font-weight="600">环带 B</text>
+<rect x="767" y="452" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="840" y="474" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<rect x="922" y="452" width="146" height="31" rx="5" fill="#ebdffc"/>
+<text x="995" y="474" font-size="16" fill="#5c3883" text-anchor="middle" font-weight="600">Q</text>
+<path d="M32 486H1070" stroke="#dbe4ea"/>
+<text x="32" y="512" font-size="17" fill="#163047" text-anchor="start" font-weight="700">原路倒车</text>
+<text x="160" y="512" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">同向衔接</text>
+<rect x="302" y="490" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="512" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="490" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="512" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="490" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="512" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="490" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="512" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="490" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="512" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<text x="160" y="550" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">反向衔接</text>
+<rect x="302" y="528" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="550" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="528" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="530" y="550" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="612" y="528" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="685" y="550" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="767" y="528" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="840" y="550" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="922" y="528" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="995" y="550" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<path d="M32 562H1070" stroke="#dbe4ea"/>
+<text x="32" y="588" font-size="17" fill="#163047" text-anchor="start" font-weight="700">替代回路</text>
+<text x="160" y="588" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">原退路可用</text>
+<rect x="302" y="566" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="588" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="566" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="588" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="566" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="588" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="566" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="588" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="566" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="588" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<text x="160" y="626" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">新增孤障</text>
+<rect x="302" y="604" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="626" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="604" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="626" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="604" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="626" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="604" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="626" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="604" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="626" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<path d="M32 638H1070" stroke="#dbe4ea"/>
+<text x="32" y="664" font-size="17" fill="#163047" text-anchor="start" font-weight="700">旧退路失效</text>
+<text x="160" y="664" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">原退路可用</text>
+<rect x="302" y="642" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="664" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="642" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="664" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="642" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="664" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="642" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="664" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="642" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="664" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<text x="160" y="702" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">退路封闭</text>
+<rect x="302" y="680" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="375" y="702" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="457" y="680" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="530" y="702" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="612" y="680" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="685" y="702" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="767" y="680" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="840" y="702" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="922" y="680" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="995" y="702" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<path d="M32 714H1070" stroke="#dbe4ea"/>
+<text x="32" y="740" font-size="17" fill="#163047" text-anchor="start" font-weight="700">无候选</text>
+<text x="160" y="740" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">有候选</text>
+<rect x="302" y="718" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="740" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="718" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="740" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="718" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="740" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="718" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="740" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="718" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="740" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<text x="160" y="778" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">清空候选</text>
+<rect x="302" y="756" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="375" y="778" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="457" y="756" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="530" y="778" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="612" y="756" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="685" y="778" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="767" y="756" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="840" y="778" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="922" y="756" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="995" y="778" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<path d="M32 790H1070" stroke="#dbe4ea"/>
+<text x="32" y="816" font-size="17" fill="#163047" text-anchor="start" font-weight="700">搜索超时</text>
+<text x="160" y="816" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">正常预算</text>
+<rect x="302" y="794" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="375" y="816" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="457" y="794" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="530" y="816" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="612" y="794" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="685" y="816" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="767" y="794" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="840" y="816" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<rect x="922" y="794" width="146" height="31" rx="5" fill="#e6eef3"/>
+<text x="995" y="816" font-size="16" fill="#39566b" text-anchor="middle" font-weight="600">V</text>
+<text x="160" y="854" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">限两次扩展</text>
+<rect x="302" y="832" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="375" y="854" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="457" y="832" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="530" y="854" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="612" y="832" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="685" y="854" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="767" y="832" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="840" y="854" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<rect x="922" y="832" width="146" height="31" rx="5" fill="#feebda"/>
+<text x="995" y="854" font-size="16" fill="#994613" text-anchor="middle" font-weight="600">停选</text>
+<path d="M32 866H1070" stroke="#dbe4ea"/>
+<text x="32" y="892" font-size="17" fill="#163047" text-anchor="start" font-weight="700">历史快照</text>
+<text x="160" y="892" font-size="16" fill="#42586c" text-anchor="start" font-weight="400">混合转向停车</text>
+<rect x="302" y="870" width="146" height="31" rx="5" fill="#dcf1df"/>
+<text x="375" y="892" font-size="16" fill="#146538" text-anchor="middle" font-weight="600">出口</text>
+<rect x="457" y="870" width="146" height="31" rx="5" fill="#dcf1df"/>
+<text x="530" y="892" font-size="16" fill="#146538" text-anchor="middle" font-weight="600">出口</text>
+<rect x="612" y="870" width="146" height="31" rx="5" fill="#dcf1df"/>
+<text x="685" y="892" font-size="16" fill="#146538" text-anchor="middle" font-weight="600">出口兼补扫</text>
+<rect x="767" y="870" width="146" height="31" rx="5" fill="#dcf1df"/>
+<text x="840" y="892" font-size="16" fill="#146538" text-anchor="middle" font-weight="600">出口</text>
+<rect x="922" y="870" width="146" height="31" rx="5" fill="#dcf1df"/>
+<text x="995" y="892" font-size="16" fill="#146538" text-anchor="middle" font-weight="600">出口</text>
+<text x="32" y="938" font-size="16" fill="#163047" text-anchor="start" font-weight="400">A 为普通点，B 为补观测点，Q 在弯后，V 为走廊目标。环带 B 由算法自动采出。</text>
+<text x="32" y="965" font-size="16" fill="#163047" text-anchor="start" font-weight="400">历史快照只有一个测试出口。面积组把同一出口兼作补扫点。停选表示本轮无目标。</text>
+</svg>

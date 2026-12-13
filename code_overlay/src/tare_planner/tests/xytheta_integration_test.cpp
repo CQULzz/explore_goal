@@ -77,6 +77,59 @@ void run() {
   check(m4_detail::effectiveCandidateDirectGain(tareExplorationCandidates(
       views, robot, *initial.map, planner.graph.planner, 100, 4, false)[0]) == 2, "frontiers off");
 
+  {
+    using Clock = std::chrono::steady_clock;
+    using Seconds = std::chrono::duration<double>;
+    auto cfg = planner.graph;
+    cfg.planner.max_search_seconds = 10;
+    cfg.deadline = Clock::now() + Seconds(4);
+    const auto early = cfg.share(4);
+    const auto later = cfg.share(2);
+    check(early < later && later < cfg.deadline && cfg.share(1) == cfg.deadline,
+          "unused time transferred to remaining candidates");
+    const auto left = cfg.queryConfig().max_search_seconds;
+    check(left > 0 && left <= 4., "chrono conversion preserves seconds");
+    cfg.planner.max_search_seconds = .15;
+    check(cfg.queryConfig().max_search_seconds <= .15, "per-query cap remains in effect");
+
+    StepTrace trace;
+    cfg.trace = &trace;
+    XYThetaSparseGraph graph;
+    // Deliberately put an occluded Q before the reachable B.
+    graph.evaluateCandidatesFromAnchor(robot, {0.}, {candidates[1], candidates[0]},
+        initial.map.get(), initial.gate, 1, cfg);
+    check(graph.audits().at(0).viewpoint_id == 1 && graph.audits()[0].resolvable_for_m4 &&
+          graph.audits().at(1).viewpoint_id == 0 && graph.audits()[1].round_trip_feasible,
+          "deferred probe preserves audit order and occlusion evidence");
+    bool returned = false, diagnosed = false;
+    for (const auto& s : trace.searches) {
+      if (s.from == 0 && s.to == -1 && s.termination == XYThetaTermination::REACHED) returned = true;
+      if (s.to == 1 && std::string(s.pass) == "window") {
+        check(returned, "B return must precede the first diagnostic query");
+        diagnosed = true;
+      }
+    }
+    check(diagnosed, "window diagnostic still executed");
+    cfg.deadline = Clock::now() - Seconds(1);
+    graph.evaluateCandidatesFromAnchor(robot, {0.}, candidates, initial.map.get(), initial.gate, 1, cfg);
+    check(graph.metrics().time_limit_count == 2 && graph.metrics().known_blocked_count == 0 &&
+          graph.metrics().round_trip_feasible_count == 0, "past deadline has no obstruction proof");
+    cfg.deadline = Clock::now() + Seconds(2);
+    auto interrupted = graph.buildAndVerifyEdge(0, 1, robot, candidates[0].position, {}, .3,
+        clear.map.get(), clear.gate, 2, cfg, [&](Pose2, double) {
+          cfg.deadline = Clock::now() - Seconds(1);
+          return true;
+        });
+    check(interrupted.status == EdgeStatus::SEARCH_TIMEOUT && interrupted.trajectory.empty(),
+          "expiry inside a callback must not certify blockage");
+    cfg.deadline = Clock::now() + Seconds(2);
+    cfg.planner.try_direct_connection = false;
+    cfg.planner.max_expansions = 1;
+    graph.evaluateCandidatesFromAnchor(robot, {0.}, candidates, clear.map.get(), clear.gate, 2, cfg);
+    check(graph.metrics().expansion_limit_count == 2 && graph.metrics().time_limit_count == 0 &&
+          graph.metrics().search_timeout_count == 2, "expansion and time limits remain distinct");
+  }
+
   auto select = [&](const ExplorationSnapshot& frame) {
     return planner.plan(&frame, robot, candidates, frame.map->stamp, {}, failures);
   };

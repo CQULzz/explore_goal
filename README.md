@@ -33,7 +33,7 @@
 
 **[整改 S1～S11](tasks/REPAIR_PLAN.md) 已逐项通过离线验收。** [逐项回执](progress/STATUS.md) · [最终回归](progress/runs/20261213_104305_S11_offline/SUMMARY.md)。S9 复用 TARE 全局路线和边界视点，局部探索优先，暂不增加 M7。
 
-[弯道规划耗时优化 O1～O4](tasks/OPTIMIZATION_PLAN.md) 的逐步验收记录见[进度表](progress/STATUS.md)。
+[弯道规划耗时优化 O1～O4](tasks/OPTIMIZATION_PLAN.md) 的同机百轮对照见[验收报告与逐帧图](progress/runs/20261213_112748_O4_offline/SUMMARY.md)。完整判定中位数从 548.0 ms 降至 135.7 ms，P95 为 164.8 ms。默认参数下仍保留 8,000 次扩展上限。
 
 | 任务编号 | 模块名称 | 当前状态 | 核心交付物 / 验收摘要 |
 |---|---|---|---|
@@ -97,7 +97,7 @@ explore_goal/
 
 当前模块均已完成。要复核交付，可发送以下提示。
 
-> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 S1～S11 的完整离线回归和剩余风险，不启动仿真或实车。
+> 拉取 CQULzz/explore_goal，阅读 AGENTS.md、progress/STATUS.md 和 progress/DELIVERY_REPORT.md，复核 S1～S11 与 O1～O4 的完整离线回归、弯道耗时和剩余风险，不启动仿真或实车。
 
 前提为 Git 支持工作树和稀疏检出、Python 3.9+、能读取两个仓库并有权推送协作仓。未配置身份或凭据时，需在当地完成 GitHub 登录与 Git 提交身份配置。不要在提示词中粘贴令牌。
 

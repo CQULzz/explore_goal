@@ -773,7 +773,7 @@ inline M4UnlockResult evaluateMissingRegionUnlockBenefits(
   for (int ci = 0; ci < eval_limit; ++ci) {
     const double elapsed =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
-    if (ci > 0 && elapsed >= m4_cfg.max_total_eval_seconds) {
+    if (graph_cfg.expired() || (ci > 0 && elapsed >= m4_cfg.max_total_eval_seconds)) {
       res.truncated_cluster_count += (eval_limit - ci);
       break;
     }
@@ -1316,6 +1316,7 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
   int next_synth_id = 900000;
 
   for (auto& unlock : out.unlock_result.cluster_evaluations) {
+    if (graph_cfg.expired()) break;
     if (unlock.suppressed || unlock.unlocked_potential_gain_n <= 0.0) {
       continue;
     }
@@ -1325,6 +1326,7 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
 
     // Tier 1: Zero-cost reuse of existing M3 round-trip verified candidates.
     for (const auto& aud : base_graph.audits()) {
+      if (graph_cfg.expired()) break;
       if (!aud.round_trip_feasible) continue;
       const auto it = cand_by_id.find(aud.viewpoint_id);
       if (it == cand_by_id.end()) continue;
@@ -1384,10 +1386,15 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
     };
     std::vector<PreSample> pre_samples;
     const auto sampling_start = std::chrono::steady_clock::now();
+    auto ring_cfg = graph_cfg;
+    if (ring_cfg.bounded()) ring_cfg.deadline = std::min(ring_cfg.deadline, SearchDeadline(
+        sampling_start + std::chrono::duration<double>(m4_cfg.max_sampling_seconds)));
 
     for (double rad : m4_cfg.sample_radii_m) {
+      if (ring_cfg.expired()) break;
       if (!std::isfinite(rad) || rad <= 0.0) continue;
       for (int ai = 0; ai < m4_cfg.sample_angles_count; ++ai) {
+        if (ring_cfg.expired()) break;
         const double theta = 2.0 * kPi * static_cast<double>(ai) / m4_cfg.sample_angles_count;
         const Point pos{cluster.centroid.x + rad * std::cos(theta),
                         cluster.centroid.y + rad * std::sin(theta), 0.0};
@@ -1471,7 +1478,7 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
       const double sampling_elapsed =
           std::chrono::duration<double>(std::chrono::steady_clock::now() - sampling_start)
               .count();
-      if (sampling_elapsed >= m4_cfg.max_sampling_seconds) break;
+      if (ring_cfg.expired() || sampling_elapsed >= m4_cfg.max_sampling_seconds) break;
 
       ++out.tier2_m3_verified_queries;
       const int synth_id = next_synth_id++;
@@ -1488,7 +1495,7 @@ inline M4ActiveObservationResult generateSupplementCandidatesFromUnlock(
       XYThetaSparseGraph sample_graph;
       sample_graph.evaluateCandidatesFromAnchor(
           anchor_p, anchor_compatible_yaws, {sample_cand}, &base_map, formal_gate,
-          map_version, graph_cfg, collision_fn, failures, now_sec, transit_waypoints,
+          map_version, ring_cfg, collision_fn, failures, now_sec, transit_waypoints,
           sample_target_yaws);
       if (sample_graph.audits().empty() || !sample_graph.audits().front().round_trip_feasible) {
         continue;

@@ -579,7 +579,7 @@ int benchmarkTurn(int rounds) {
                  bend("turn", "bypass", {"Q", "Q", "ring+", "Q", "Q"}, Terrain::BYPASS)};
   for (size_t i = 0; i < cases.size(); ++i) cases[i].map.stamp = 500. + 3 * i;
   std::cout << "iter,variant,event,ms,cpu,action,id,eligible,roundtrips,blocked,timeouts,"
-               "return_filter,status,verified,verify_ms,collect_ms,navigation_ms,navigated,m3_ms,m4_ms,m5_ms\n";
+               "return_filter,status,verified,verify_ms,collect_ms,navigation_ms,navigated,m3_ms,m4_ms,m5_ms,time_limits,expansion_limits\n";
   std::cerr << "variant,event,from,to,pass,termination,expanded,checks,ms,cache_hits\n";
   auto elapsed = [](auto start) {
     return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
@@ -674,7 +674,8 @@ int benchmarkTurn(int rounds) {
                 << metrics.search_timeout_count << ',' << metrics.filtered_by_return_check_count
                 << ',' << reason << ',' << verified << ',' << verification << ',' << collect
                 << ',' << nav_ms << ',' << navigated << ',' << trace.m3_ms << ',' << trace.m4_ms
-                << ',' << trace.m5_ms << '\n';
+                << ',' << trace.m5_ms << ',' << metrics.time_limit_count << ','
+                << metrics.expansion_limit_count << '\n';
     }
   }
   return 0;
