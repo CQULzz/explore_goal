@@ -1,0 +1,303 @@
+{
+  "historical_tunnel": {
+    "scans": 4,
+    "unique_sha256": 4,
+    "min_points": 12094,
+    "max_points": 12184,
+    "world_config": {
+      "world": "22a1ad05c393064b2ca2bbde17333904f3c7dac3efe680b0272f6312126a8d25",
+      "mesh": "10b4e640ca2db08aecfc4fe15c8baf3a7763eac5b7c33c596ff0d68fed6abc13",
+      "seed": 42,
+      "version": 1
+    },
+    "metadata_sha256": "ee3dcab1cae1a2654d2fde0ca8cdb2dcb18ba608425f49607c93b8cc97334804",
+    "max_state_error_m": 0.0,
+    "max_state_error_rad": 0.0,
+    "min_ack_to_discard_s": 0.1449999999999999,
+    "min_discard_to_capture_s": 0.15999999999999992,
+    "gazebo_capture_dt_s_min_median_max": [
+      0.31499999999999995,
+      0.31999999999999984,
+      0.3250000000000002
+    ],
+    "comparisons": {
+      "r0": {
+        "reference_points": 12094,
+        "sampled_points": 12094,
+        "correct": {
+          "median_m": 0.006616505087860783,
+          "p95_m": 0.020275623719806516,
+          "within_5cm": 1.0,
+          "accepted": true
+        },
+        "shift_x_30cm": {
+          "median_m": 0.01890263010831985,
+          "p95_m": 0.2897837307044697,
+          "within_5cm": 0.7423102364808997,
+          "accepted": false
+        },
+        "shift_y_30cm": {
+          "median_m": 0.020071963633592496,
+          "p95_m": 0.30143371075522524,
+          "within_5cm": 0.668347941127832,
+          "accepted": false
+        },
+        "original_centered_wrong_median_m": 0.020046255475647735,
+        "original_centered_negative_pass": false,
+        "previous_pose_world": {
+          "median_m": 69.47915514872966,
+          "p95_m": 81.97864652357543,
+          "within_5cm": 0.0,
+          "accepted": false
+        }
+      },
+      "r1": {
+        "reference_points": 12184,
+        "sampled_points": 12184,
+        "correct": {
+          "median_m": 0.006747327678918517,
+          "p95_m": 0.020263634840254237,
+          "within_5cm": 1.0,
+          "accepted": true
+        },
+        "shift_x_30cm": {
+          "median_m": 0.016964896628917907,
+          "p95_m": 0.29111008349450773,
+          "within_5cm": 0.8554251477347341,
+          "accepted": false
+        },
+        "shift_y_30cm": {
+          "median_m": 0.020854877834020166,
+          "p95_m": 0.3020661977633782,
+          "within_5cm": 0.6248768877216021,
+          "accepted": false
+        },
+        "original_centered_wrong_median_m": 0.025835540788980156,
+        "original_centered_negative_pass": false,
+        "previous_pose_world": {
+          "median_m": 10.306345906187897,
+          "p95_m": 13.08385771538224,
+          "within_5cm": 8.237910865804432e-05,
+          "accepted": false
+        }
+      },
+      "r2": {
+        "reference_points": 12124,
+        "sampled_points": 12124,
+        "correct": {
+          "median_m": 0.006598304547887053,
+          "p95_m": 0.020415121493878995,
+          "within_5cm": 1.0,
+          "accepted": true
+        },
+        "shift_x_30cm": {
+          "median_m": 0.019934224158807287,
+          "p95_m": 0.3020992312252954,
+          "within_5cm": 0.6582398548333883,
+          "accepted": false
+        },
+        "shift_y_30cm": {
+          "median_m": 0.017833660700852183,
+          "p95_m": 0.281031926136595,
+          "within_5cm": 0.7978802375453645,
+          "accepted": false
+        },
+        "original_centered_wrong_median_m": 0.024943084230593653,
+        "original_centered_negative_pass": false,
+        "previous_pose_world": {
+          "median_m": 22.799596925528228,
+          "p95_m": 28.815409959541103,
+          "within_5cm": 8.227743952608195e-05,
+          "accepted": false
+        }
+      },
+      "r3": {
+        "reference_points": 12144,
+        "sampled_points": 12144,
+        "correct": {
+          "median_m": 0.00662701909646155,
+          "p95_m": 0.020284822991643008,
+          "within_5cm": 1.0,
+          "accepted": true
+        },
+        "shift_x_30cm": {
+          "median_m": 0.01712850952514744,
+          "p95_m": 0.2023482743111132,
+          "within_5cm": 0.8709239130434783,
+          "accepted": false
+        },
+        "shift_y_30cm": {
+          "median_m": 0.020334973806691067,
+          "p95_m": 0.3033072992461696,
+          "within_5cm": 0.6380105401844532,
+          "accepted": false
+        },
+        "original_centered_wrong_median_m": 0.02031135534374051,
+        "original_centered_negative_pass": false,
+        "previous_pose_world": {
+          "median_m": 34.63605403247282,
+          "p95_m": 49.5637895751053,
+          "within_5cm": 0.0,
+          "accepted": false
+        }
+      }
+    },
+    "original_check_pass": false
+  },
+  "b3": {
+    "scans": 630,
+    "unique_sha256": 630,
+    "min_points": 12082,
+    "max_points": 12135,
+    "world_config": {
+      "world": "22a1ad05c393064b2ca2bbde17333904f3c7dac3efe680b0272f6312126a8d25",
+      "mesh": "10b4e640ca2db08aecfc4fe15c8baf3a7763eac5b7c33c596ff0d68fed6abc13",
+      "seed": 42,
+      "version": 1
+    },
+    "metadata_sha256": "48458946a1acb28352f179131cf44226357e3d7309cbf09803e254cb840e9ab1",
+    "max_state_error_m": 0.0,
+    "max_state_error_rad": 0.0,
+    "min_ack_to_discard_s": 0.1349999999999909,
+    "min_discard_to_capture_s": 0.15499999999997272,
+    "gazebo_capture_dt_s_min_median_max": [
+      0.3149999999999977,
+      0.3199999999999932,
+      0.32500000000001705
+    ],
+    "scene": "tunnel",
+    "frame": 3,
+    "replay_rate_hz": 6,
+    "branch_duration_s": 21,
+    "branches": {
+      "wait": {
+        "scans": 126,
+        "max_step_from_P_m": 0.0,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 42
+      },
+      "1072": {
+        "scans": 126,
+        "max_step_from_P_m": 0.08333333333333373,
+        "end_distance_to_P_m": 0.3183732173951938,
+        "matched_repeat_ht_frames": 42
+      },
+      "1121": {
+        "scans": 126,
+        "max_step_from_P_m": 0.08333333333333466,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 42
+      },
+      "900000": {
+        "scans": 126,
+        "max_step_from_P_m": 0.08333333333333402,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 42
+      },
+      "900001": {
+        "scans": 126,
+        "max_step_from_P_m": 0.08333333333333506,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 42
+      }
+    },
+    "P_stamp_ns": 1797171233348454656,
+    "P_lag_from_ht_s": 0.5251162052154541,
+    "P_wait_vs_registered": {
+      "reference_points": 12094,
+      "sampled_points": 12094,
+      "correct": {
+        "median_m": 0.006903666287422931,
+        "p95_m": 0.021270880020366485,
+        "within_5cm": 0.9969819745328262,
+        "accepted": true
+      },
+      "shift_x_30cm": {
+        "median_m": 0.018748232051488546,
+        "p95_m": 0.28167990104518437,
+        "within_5cm": 0.7396642963452952,
+        "accepted": false
+      },
+      "shift_y_30cm": {
+        "median_m": 0.01993255695877027,
+        "p95_m": 0.30153398637875817,
+        "within_5cm": 0.6661567719530346,
+        "accepted": false
+      }
+    },
+    "ht_pose_to_P_xy_m": 0.0,
+    "ht_pose_to_P_yaw_rad": 0.4200008213520076
+  },
+  "i55": {
+    "scans": 396,
+    "unique_sha256": 396,
+    "min_points": 12215,
+    "max_points": 12254,
+    "world_config": {
+      "world": "03c74733b38b75bd5568d2d6a5e5d4e72c3af31f4d60089bca25ebfba04d6d8b",
+      "mesh": "a20425d0217315da769fde9d3beb1c17707163c5155effd814b94ce6c360a651",
+      "seed": 42,
+      "version": 1
+    },
+    "metadata_sha256": "6d039f8be518b9fcbba1dc4b8137744988137c1f7b762726ac683873ad762d51",
+    "max_state_error_m": 0.0,
+    "max_state_error_rad": 0.0,
+    "min_ack_to_discard_s": 0.11499999999999999,
+    "min_discard_to_capture_s": 0.15499999999998693,
+    "gazebo_capture_dt_s_min_median_max": [
+      0.3100000000000023,
+      0.3200000000000003,
+      0.3299999999999983
+    ],
+    "scene": "indoor",
+    "frame": 55,
+    "replay_rate_hz": 6,
+    "branch_duration_s": 22,
+    "branches": {
+      "wait": {
+        "scans": 132,
+        "max_step_from_P_m": 0.0,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 44
+      },
+      "4265": {
+        "scans": 132,
+        "max_step_from_P_m": 0.08333333333333602,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 44
+      },
+      "4365": {
+        "scans": 132,
+        "max_step_from_P_m": 0.08333333333333626,
+        "end_distance_to_P_m": 0.0,
+        "matched_repeat_ht_frames": 44
+      }
+    },
+    "P_stamp_ns": 1797171544064685568,
+    "P_lag_from_ht_s": 0.3549647331237793,
+    "P_wait_vs_registered": {
+      "reference_points": 12249,
+      "sampled_points": 12249,
+      "correct": {
+        "median_m": 0.007780906087099477,
+        "p95_m": 0.028216164275239663,
+        "within_5cm": 0.9937137725528614,
+        "accepted": true
+      },
+      "shift_x_30cm": {
+        "median_m": 0.019532862177992508,
+        "p95_m": 0.3013857022773777,
+        "within_5cm": 0.7351212343864806,
+        "accepted": false
+      },
+      "shift_y_30cm": {
+        "median_m": 0.018610938094895408,
+        "p95_m": 0.28317112630334657,
+        "within_5cm": 0.7646338476610336,
+        "accepted": false
+      }
+    },
+    "ht_pose_to_P_xy_m": 0.17749609998846028,
+    "ht_pose_to_P_yaw_rad": 0.030538797378547144
+  }
+}

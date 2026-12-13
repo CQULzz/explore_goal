@@ -1,0 +1,3 @@
+PASS  R1: 266 decisions / 21 K / 19 competitive / 0 first-choice differences
+PASS  R2: 2 starting states / 8 actions / 2 seeds / 2052 scans / 16 point-removal pairs
+LIMIT Original centered negative control failed. All 12 new world-shift controls rejected.
