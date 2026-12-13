@@ -240,6 +240,24 @@ void run() {
         [](Pose2 p, double) { return p.y > .07 && p.y < .17; }, failures, allow),
         "collision inside actual joining segment");
 
+  {
+    const double yaw = .35;
+    auto target = candidates.at(0);
+    target.position = {1.4 * std::cos(yaw), 1.4 * std::sin(yaw), 0};
+    SparseGraphConfig cfg;
+    cfg.heading_reserve_margin = .10;
+    XYThetaSparseGraph cached;
+    cached.evaluateCandidatesFromAnchor({0, 0, yaw}, {yaw}, {target},
+                                        clear.map.get(), clear.gate, 2, cfg);
+    check(cached.audits()[0].round_trip_feasible, "initial angular reserve");
+    const auto changes = cached.revalidateOnMapUpdate(
+        clear.map.get(), diagonal.map.get(), diagonal.gate, 3, cfg);
+    check(!changes.empty() && !cached.audits()[0].round_trip_feasible,
+          "adjacent heading alone invalidates cached motion");
+    cached.revalidateOnMapUpdate(diagonal.map.get(), clear.map.get(), clear.gate, 4, cfg);
+    check(cached.audits()[0].round_trip_feasible, "restored margin permits the edge again");
+  }
+
   // T8 simulation arms share the same real M3 gates and short-path verifier.
   for (auto name : {"ROUND_TRIP_ONLY", "AREA_SUPPLEMENT", "DIRECTIONAL_XYTHETA"}) {
     planner = XYThetaExploration{};

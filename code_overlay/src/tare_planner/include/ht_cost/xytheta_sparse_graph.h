@@ -717,6 +717,18 @@ XYThetaPlan planXYThetaToPose(Pose2 start,
   return out;
 }
 
+// The angular reserve is part of edge feasibility even when the nominal
+// channel stays unchanged. Reuse the construction rule on cached edges.
+inline bool hasHeadingReserve(Pose2 start, Pose2 prev, Pose2 next, const Map* map,
+                              const HtGateParams& gate, const SparseGraphConfig& cfg) {
+  return cfg.heading_reserve_margin <= 0.0 || successorHeadingReserve(
+      start, prev, next, cfg.heading_reserve_margin, [&](Pose2 p) {
+        const Support support = evaluatePoseSupport(map, gate, p.x, p.y, p.yaw);
+        return support == Support::KNOWN ||
+               (support == Support::STARTUP_PRIOR && cfg.allow_active_startup_prior);
+      });
+}
+
 }  // namespace sparse_detail
 
 class XYThetaSparseGraph {
@@ -797,15 +809,7 @@ class XYThetaSparseGraph {
       if (failures && !failures->permits(prev, next, now_sec)) return false;
       const Support s = evaluateMotionSupport(map, gate_params, prev, next);
       if (!strictPermits(s)) return false;
-      if (cfg.heading_reserve_margin > 0.0) {
-        if (!successorHeadingReserve(
-                start_pose, prev, next, cfg.heading_reserve_margin, [&](Pose2 p) {
-                  return strictPermits(evaluatePoseSupport(map, gate_params, p.x, p.y, p.yaw));
-                })) {
-          return false;
-        }
-      }
-      return true;
+      return sparse_detail::hasHeadingReserve(start_pose, prev, next, map, gate_params, cfg);
     };
 
     // Pass 1: Search strictly over already-verified terrain (automatically finds
@@ -1138,7 +1142,7 @@ class XYThetaSparseGraph {
         std::abs(wrapYaw(old_map->yaw - new_map->yaw)) > 1e-6;
 
     for (auto& edge : edges_) {
-      bool affected = geometry_shifted || !new_gate_params.enabled || !new_gate_params.ready ||
+      bool affected = cfg.heading_reserve_margin > 0.0 || geometry_shifted || !new_gate_params.enabled || !new_gate_params.ready ||
                       collision_fn || failures || edge.status != EdgeStatus::KNOWN_FEASIBLE ||
                       new_gate_params.startup_prior.initialized || edge.diagnosis.used_startup_prior;
       if (!affected) {
@@ -1196,12 +1200,18 @@ class XYThetaSparseGraph {
         edge.id = id;
       } else {
         bool collision_hit = false;
-        bool memory_hit = false;
+        bool memory_hit = false, margin_hit = false;
         for (size_t i = 0; i < edge.trajectory.size(); ++i) {
           const double v = i == 0 ? 0.0 : sparse_detail::segmentSpeed(
               edge.trajectory[i - 1], edge.trajectory[i], cfg.planner);
           if (collision_fn && collision_fn(edge.trajectory[i], v)) {
             collision_hit = true;
+            break;
+          }
+          if (i > 0 && !sparse_detail::hasHeadingReserve(
+                  edge.start_pose, edge.trajectory[i - 1], edge.trajectory[i],
+                  new_map, new_gate_params, cfg)) {
+            margin_hit = true;
             break;
           }
           if (i > 0 && failures &&
@@ -1212,7 +1222,7 @@ class XYThetaSparseGraph {
         }
         edge.diagnosis = diagnoseTrajectorySupport(new_map, new_gate_params, edge.trajectory);
         edge.traversed_cells = edge.diagnosis.traversed_cells;
-        if (collision_hit || memory_hit || edge.diagnosis.isKnownBlocked()) {
+        if (collision_hit || memory_hit || margin_hit || edge.diagnosis.isKnownBlocked()) {
           edge.status = EdgeStatus::KNOWN_BLOCKED;
           edge.missing_cells.clear();
         } else if (edge.diagnosis.map_fault) {
