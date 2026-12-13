@@ -174,10 +174,10 @@ index 0013272..6da0881 100755
    double last_callback_source_age_s_=0, last_decode_s_=0;
    double latest_committed_at_s_=-1, cycle_selected_at_s_=-1;
 diff --git a/src/tare_planner/include/ht_cost/xytheta_planner.h b/src/tare_planner/include/ht_cost/xytheta_planner.h
-index 75d9b63..5d6ad5d 100644
+index 75d9b63..9eae9c1 100644
 --- a/src/tare_planner/include/ht_cost/xytheta_planner.h
 +++ b/src/tare_planner/include/ht_cost/xytheta_planner.h
-@@ -2,6 +2,7 @@
+@@ -2,9 +2,11 @@
 
  #include "ht_cost/ht_cost_core.h"
  #include <chrono>
@@ -185,11 +185,23 @@ index 75d9b63..5d6ad5d 100644
  #include <cstdint>
  #include <limits>
  #include <queue>
-@@ -90,6 +91,162 @@ struct XYThetaConfig {
++#include <type_traits>
+ #include <unordered_map>
+
+ namespace ht_cost_ns {
+@@ -90,6 +92,176 @@ struct XYThetaConfig {
    bool try_direct_connection=false;
  };
 
 +namespace lattice_detail {
++
++// With a fixed control table the exact expansion pose and step offset
++// determine both continuous endpoints and signed velocity. Direct connectors
++// and terminal spins have no such address.
++struct SampleAddress {
++  Pose2 origin;
++  size_t offset;
++};
 +
 +// The index is used only for the original best-g comparison. Continuous
 +// poses, including intermediate yaw, are never snapped to a bin.
@@ -331,7 +343,13 @@ index 75d9b63..5d6ad5d 100644
 +      if (candidate >= best - 1e-9) { ++out.dominated_edges_pruned; continue; }
 +      Pose2 previous = current;
 +      for (size_t i = 0; i < c.n; ++i) {
-+        if (!valid(previous, samples_[i], c.v)) { feasible = false; break; }
++        if constexpr (std::is_invocable_r_v<bool, Valid&, Pose2, Pose2, double, const SampleAddress*>) {
++          const SampleAddress address{current, c.offset + i};
++          feasible = valid(previous, samples_[i], c.v, &address);
++        } else {
++          feasible = valid(previous, samples_[i], c.v);
++        }
++        if (!feasible) break;
 +        previous = samples_[i];
 +      }
 +      if (!feasible) continue;
@@ -348,7 +366,7 @@ index 75d9b63..5d6ad5d 100644
  // Hybrid A*: the key is discrete (x,y,theta), while each stored state and
  // primitive trajectory remain continuous. Constant(v,omega), including v=0
  // spin, is differential-drive kinematics; acceleration transitions are not
-@@ -166,38 +323,8 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
+@@ -166,38 +338,8 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
        if (timed_out) {out.termination=XYThetaTermination::TIME_LIMIT;return out;}
      }
    }
@@ -389,7 +407,7 @@ index 75d9b63..5d6ad5d 100644
    using QueueItem=std::pair<double,int>;
    std::priority_queue<QueueItem,std::vector<QueueItem>,std::greater<QueueItem>> open;
    auto heuristic=[&](Pose2 p) {return std::hypot(goal.x-p.x,goal.y-p.y)/cfg.forward_speed;};
-@@ -207,67 +334,23 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
+@@ -207,67 +349,23 @@ XYThetaPlan planXYTheta(Pose2 start,Point goal,const XYThetaConfig& cfg,Valid va
        out.termination=XYThetaTermination::TIME_LIMIT;break;
      }
      const int index=open.top().second;open.pop();

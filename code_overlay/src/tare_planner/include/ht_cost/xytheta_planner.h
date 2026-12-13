@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <queue>
+#include <type_traits>
 #include <unordered_map>
 
 namespace ht_cost_ns {
@@ -92,6 +93,14 @@ struct XYThetaConfig {
 };
 
 namespace lattice_detail {
+
+// With a fixed control table the exact expansion pose and step offset
+// determine both continuous endpoints and signed velocity. Direct connectors
+// and terminal spins have no such address.
+struct SampleAddress {
+  Pose2 origin;
+  size_t offset;
+};
 
 // The index is used only for the original best-g comparison. Continuous
 // poses, including intermediate yaw, are never snapped to a bin.
@@ -233,7 +242,13 @@ class Search {
       if (candidate >= best - 1e-9) { ++out.dominated_edges_pruned; continue; }
       Pose2 previous = current;
       for (size_t i = 0; i < c.n; ++i) {
-        if (!valid(previous, samples_[i], c.v)) { feasible = false; break; }
+        if constexpr (std::is_invocable_r_v<bool, Valid&, Pose2, Pose2, double, const SampleAddress*>) {
+          const SampleAddress address{current, c.offset + i};
+          feasible = valid(previous, samples_[i], c.v, &address);
+        } else {
+          feasible = valid(previous, samples_[i], c.v);
+        }
+        if (!feasible) break;
         previous = samples_[i];
       }
       if (!feasible) continue;

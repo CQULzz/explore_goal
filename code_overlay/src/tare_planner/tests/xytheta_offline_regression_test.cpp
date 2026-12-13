@@ -580,7 +580,7 @@ int benchmarkTurn(int rounds) {
   for (size_t i = 0; i < cases.size(); ++i) cases[i].map.stamp = 500. + 3 * i;
   std::cout << "iter,variant,event,ms,cpu,action,id,eligible,roundtrips,blocked,timeouts,"
                "return_filter,status,verified,verify_ms,collect_ms,navigation_ms,navigated,m3_ms,m4_ms,m5_ms\n";
-  std::cerr << "variant,event,from,to,pass,termination,expanded,checks,ms\n";
+  std::cerr << "variant,event,from,to,pass,termination,expanded,checks,ms,cache_hits\n";
   auto elapsed = [](auto start) {
     return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
   };
@@ -656,7 +656,7 @@ int benchmarkTurn(int rounds) {
       if (!i) for (const auto& s : trace.searches)
         std::cerr << label << ',' << f.event << ',' << s.from << ',' << s.to << ',' << s.pass
                   << ',' << terminationName(s.termination) << ',' << s.expanded << ',' << s.checks
-                  << ',' << s.ms << '\n';
+                  << ',' << s.ms << ',' << s.hits << '\n';
       if (k != 0) {
         // A separate fresh planner. No change to selection history or M3 timings.
         XYThetaExploration nav;

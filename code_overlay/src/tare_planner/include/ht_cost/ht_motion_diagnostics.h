@@ -238,6 +238,9 @@ inline bool effectiveScoreBlocked(const Map& map,
   return effective_score < params.min_probability;
 }
 
+// Read-only probes need only raw support and the outside-window bit.
+// Ordinary diagnostics and the execution gate keep the full implementation.
+template<bool CollectCells = true>
 inline Support supportDirectedCore(const Map* map,
                                    const HtGateParams& params,
                                    const Point& a,
@@ -308,7 +311,7 @@ inline Support supportDirectedCore(const Map* map,
           any_unobserved_outside_prior = true;
           if (outside) {
             any_outside = true;
-          } else if (diag) {
+          } else if (diag && CollectCells) {
             diag->true_occlusion = true;
             diag->missing_footprint_cells.push_back({rr, cc, wx, wy});
           }
@@ -323,7 +326,7 @@ inline Support supportDirectedCore(const Map* map,
       return Support::UNKNOWN;
     }
     const size_t index = static_cast<size_t>(r) * map->cols + c;
-    if (diag) {
+    if (diag && CollectCells) {
       diag->traversed_cells.push_back(static_cast<int>(index));
     }
     const double mx = (map->rows * 0.5 - r - 0.5) * res;
@@ -336,7 +339,7 @@ inline Support supportDirectedCore(const Map* map,
       return Support::STARTUP_PRIOR;
     }
     if (map->blocked_footprint[channel][index]) {
-      if (diag) {
+      if (diag && CollectCells) {
         if (params.configuration_scores) {
           diag->blocked_obstacle = true;
         } else {
@@ -378,6 +381,15 @@ inline Support supportDirectedCore(const Map* map,
       return Support::KNOWN;
     }
     if (!prior.initialized || prior.retired) {
+      if constexpr (!CollectCells) {
+        // The nearest point outside a rectangular grid lies along one axis.
+        // Use both limits of the original circular stencil. A live startup
+        // prior still takes the full per-cell path below.
+        const int distance = std::min({r + 1, c + 1, map->rows - r, map->cols - c});
+        if (diag && unknown_fp && distance <= fp_radius &&
+            std::hypot(distance * res, 0.) <= fp_limit) diag->outside_window = true;
+        return Support::UNKNOWN;
+      }
       if (diag) {
         if (!unknown_fp && !map->valid[index]) {
           diag->context_invalid = true;
@@ -452,6 +464,7 @@ inline Support supportDirectedCore(const Map* map,
   return Support::FAULT;
 }
 
+template<bool CollectCells = true>
 inline Support motionSupportCore(const Map* map,
                                  const HtGateParams& params,
                                  Pose2 a,
@@ -500,24 +513,24 @@ inline Support motionSupportCore(const Map* map,
   };
 
   const Point pa{a.x, a.y, 0.0}, pb{b.x, b.y, 0.0};
-  if (!merge(supportDirectedCore(map, params, pa, pa, a.yaw, diag)) ||
-      !merge(supportDirectedCore(map, params, pb, pb, b.yaw, diag))) {
+  if (!merge(supportDirectedCore<CollectCells>(map, params, pa, pa, a.yaw, diag)) ||
+      !merge(supportDirectedCore<CollectCells>(map, params, pb, pb, b.yaw, diag))) {
     return result;
   }
   for (size_t i = 1; i < cuts.size(); ++i) {
     const double mid_yaw = a.yaw + angle * (cuts[i - 1] + cuts[i]) * 0.5;
-    if (!merge(supportDirectedCore(map, params, point(cuts[i - 1]), point(cuts[i]), mid_yaw, diag))) {
+    if (!merge(supportDirectedCore<CollectCells>(map, params, point(cuts[i - 1]), point(cuts[i]), mid_yaw, diag))) {
       return result;
     }
   }
   if (!params.configuration_scores && std::hypot(b.x - a.x, b.y - a.y) > 1e-6) {
     const double disp_yaw = std::atan2(b.y - a.y, b.x - a.x);
-    if (!merge(supportDirectedCore(map, params, point(0.0), point(1.0), disp_yaw, diag))) {
+    if (!merge(supportDirectedCore<CollectCells>(map, params, point(0.0), point(1.0), disp_yaw, diag))) {
       return result;
     }
     if (params.require_reversible_motion) {
       const double rev_yaw = std::atan2(a.y - b.y, a.x - b.x);
-      merge(supportDirectedCore(map, params, point(1.0), point(0.0), rev_yaw, diag));
+      merge(supportDirectedCore<CollectCells>(map, params, point(1.0), point(0.0), rev_yaw, diag));
     }
   }
   return result;

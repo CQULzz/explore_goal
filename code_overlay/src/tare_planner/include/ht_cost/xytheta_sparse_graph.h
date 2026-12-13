@@ -180,6 +180,7 @@ struct SearchMeasurement {
   int expanded;
   size_t checks;
   double ms;
+  size_t hits;
 };
 
 struct StepTrace {
@@ -650,6 +651,70 @@ inline bool hasHeadingReserve(Pose2 start, Pose2 prev, Pose2 next, const Map* ma
       });
 }
 
+// Per-batch, read-only probes only. No map, traversal permission, candidate
+// reachability, collision callback or failure-memory result is memoized.
+// All callers share one immutable HT snapshot, gate and control table.
+class ProbeCache {
+  using Origin = std::array<uint64_t, 3>;
+  struct Hash {
+    size_t operator()(const Origin& key) const {
+      uint64_t h = key[0] * 0x9e3779b185ebca87ULL + key[1];
+      h = (h ^ (h >> 32)) * 0xc2b2ae3d27d4eb4fULL + key[2];
+      return h ^ (h >> 32);
+    }
+  };
+  using Row = std::array<unsigned char, 96>;
+  std::unordered_map<Origin, Row, Hash> rows_;
+  Origin last_{};
+  Row* current_ = nullptr;
+
+  unsigned char* entry(const lattice_detail::SampleAddress* sample) {
+    if (!sample || sample->offset >= Row{}.size()) return nullptr;
+    Origin origin;
+    std::memcpy(&origin[0], &sample->origin.x, sizeof(double));
+    std::memcpy(&origin[1], &sample->origin.y, sizeof(double));
+    std::memcpy(&origin[2], &sample->origin.yaw, sizeof(double));
+    if (!current_ || origin != last_) {
+      if (rows_.size() >= 24576) {
+        const auto found = rows_.find(origin);
+        if (found == rows_.end()) return nullptr;
+        current_ = &found->second;
+      } else {
+        current_ = &rows_[origin];
+      }
+      last_ = origin;
+    }
+    return &(*current_)[sample->offset];
+  }
+
+ public:
+  size_t hits = 0;
+  ProbeCache() = default;
+  ProbeCache(const ProbeCache&) = delete;
+  ProbeCache& operator=(const ProbeCache&) = delete;
+
+  bool permits(const Map* map, const HtGateParams& gate, Pose2 a, Pose2 b,
+               const lattice_detail::SampleAddress* sample, bool window) {
+    auto* slot = entry(sample);
+    constexpr unsigned char outside = 128;
+    Support raw;
+    bool crossed = false;
+    if (slot && *slot) {
+      ++hits;
+      raw = static_cast<Support>((*slot & ~outside) - 1);
+      crossed = (*slot & outside) != 0;
+    } else {
+      // Only a successful diagnostic trajectory needs sorted cell evidence.
+      SupportDiagnosis d;
+      raw = detail::motionSupportCore<false>(map, gate, a, b, window || slot ? &d : nullptr);
+      crossed = d.outside_window;
+      if (slot) *slot = (static_cast<unsigned char>(raw) + 1) | (crossed ? outside : 0);
+    }
+    return (!window || !crossed) &&
+           (raw == Support::KNOWN || raw == Support::STARTUP_PRIOR || raw == Support::UNKNOWN);
+  }
+};
+
 }  // namespace sparse_detail
 
 class XYThetaSparseGraph {
@@ -699,6 +764,18 @@ class XYThetaSparseGraph {
                                 const CollisionPredicate& collision_fn = {},
                                 const ExecutionFailureMemory* failures = nullptr,
                                 double now_sec = 0.0) {
+    sparse_detail::ProbeCache cache;
+    return buildEdge(cache, from_node, to_node, start_pose, goal_xy, target_compatible_yaws,
+                     goal_pos_radius, map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
+  }
+
+ private:
+  SparseEdge buildEdge(sparse_detail::ProbeCache& cache, int from_node, int to_node,
+                       Pose2 start_pose, Point goal_xy, const std::vector<double>& target_compatible_yaws,
+                       double goal_pos_radius, const Map* map, const HtGateParams& gate_params,
+                       uint64_t map_version, const SparseGraphConfig& cfg,
+                       const CollisionPredicate& collision_fn, const ExecutionFailureMemory* failures,
+                       double now_sec) {
     SparseEdge edge;
     edge.id = static_cast<int>(edges_.size());
     edge.from_node = from_node;
@@ -728,7 +805,8 @@ class XYThetaSparseGraph {
       return false;
     };
 
-    auto strictValid = [&](Pose2 prev, Pose2 next, double v) {
+    using Address = lattice_detail::SampleAddress;
+    auto strictValid = [&](Pose2 prev, Pose2 next, double v, const Address*) {
       if (collision_fn && collision_fn(next, v)) return false;
       if (failures && !failures->permits(prev, next, now_sec)) return false;
       const Support s = evaluateMotionSupport(map, gate_params, prev, next);
@@ -740,11 +818,12 @@ class XYThetaSparseGraph {
       using Clock = std::chrono::steady_clock;
       const auto started = cfg.trace ? Clock::now() : Clock::time_point{};
       size_t checks = 0;
+      const size_t before = cache.hits;
       auto plan = sparse_detail::planXYThetaToPose(
           start_pose, goal_xy, target_compatible_yaws, goal_pos_radius,
-          cfg.return_yaw_tolerance, cfg.planner, [&](Pose2 p, Pose2 q, double v) {
+          cfg.return_yaw_tolerance, cfg.planner, [&](Pose2 p, Pose2 q, double v, const Address* sample = nullptr) {
             if (cfg.trace) ++checks;
-            return valid(p, q, v);
+            return valid(p, q, v, sample);
           });
       if (cfg.trace) {
         auto viewpoint = [&](int i) {
@@ -752,7 +831,7 @@ class XYThetaSparseGraph {
         };
         cfg.trace->searches.push_back({viewpoint(from_node), viewpoint(to_node), pass,
             plan.termination, plan.expanded, checks,
-            std::chrono::duration<double, std::milli>(Clock::now() - started).count()});
+            std::chrono::duration<double, std::milli>(Clock::now() - started).count(), cache.hits - before});
       }
       return plan;
     };
@@ -832,28 +911,20 @@ class XYThetaSparseGraph {
     // headings), failure memory, and collision hard-blocked. Never executed!
     // Pass 2a prefers in-window unknown corridors so the probe never bypasses an
     // interior occlusion K by sneaking outside the local HT map border.
-    auto inWindowProbeValid = [&](Pose2 prev, Pose2 next, double v) {
-      if (collision_fn && collision_fn(next, v)) return false;
-      if (failures && !failures->permits(prev, next, now_sec)) return false;
-      const SupportDiagnosis d = diagnoseMotionSupport(map, gate_params, prev, next);
-      if (d.outside_window) return false;
-      return d.raw_support == Support::KNOWN ||
-             d.raw_support == Support::STARTUP_PRIOR ||
-             d.raw_support == Support::UNKNOWN;
+    auto probe = [&](bool window) {
+      return query(window ? "window" : "relaxed",
+          [&](Pose2 prev, Pose2 next, double v, const Address* sample) {
+            if (collision_fn && collision_fn(next, v)) return false;
+            if (failures && !failures->permits(prev, next, now_sec)) return false;
+            return cache.permits(map, gate_params, prev, next, sample, window);
+          });
     };
 
-    XYThetaPlan probe_plan = query("window", inWindowProbeValid);
-
+    XYThetaPlan probe_plan = probe(true);
     if (!probe_plan.reached &&
         probe_plan.termination != XYThetaTermination::TIME_LIMIT &&
         probe_plan.termination != XYThetaTermination::EXPANSION_LIMIT) {
-      auto anyUnknownProbeValid = [&](Pose2 prev, Pose2 next, double v) {
-        if (collision_fn && collision_fn(next, v)) return false;
-        if (failures && !failures->permits(prev, next, now_sec)) return false;
-        const Support s = evaluateMotionSupport(map, gate_params, prev, next);
-        return s == Support::KNOWN || s == Support::STARTUP_PRIOR || s == Support::UNKNOWN;
-      };
-      probe_plan = query("relaxed", anyUnknownProbeValid);
+      probe_plan = probe(false);
     }
 
     if (probe_plan.reached && !probe_plan.poses.empty()) {
@@ -893,6 +964,7 @@ class XYThetaSparseGraph {
     return edge;
   }
 
+ public:
   // Evaluate a batch of candidate viewpoints from anchor P (node 0), checking
   // both outbound P -> V and return V_arrival -> P (with P's compatible yaws).
   void evaluateCandidatesFromAnchor(Pose2 anchor_p,
@@ -942,6 +1014,7 @@ class XYThetaSparseGraph {
                          map, gate_params, map_version, cfg, collision_fn, failures, now_sec);
     }
 
+    sparse_detail::ProbeCache outbound_probes;
     for (const auto& cand : candidates) {
       CandidateRouteAudit audit;
       audit.viewpoint_id = cand.viewpoint_id;
@@ -958,8 +1031,8 @@ class XYThetaSparseGraph {
       const std::vector<double>& target_yaws =
           (yaws_it != candidate_target_yaws.end()) ? yaws_it->second : empty_yaws;
 
-      SparseEdge out_edge = buildAndVerifyEdge(
-          anchor_id, placeholder_node, anchor_p, cand.position, target_yaws,
+      SparseEdge out_edge = buildEdge(
+          outbound_probes, anchor_id, placeholder_node, anchor_p, cand.position, target_yaws,
           cfg.planner.goal_radius, map, gate_params, map_version, cfg,
           collision_fn, failures, now_sec);
 

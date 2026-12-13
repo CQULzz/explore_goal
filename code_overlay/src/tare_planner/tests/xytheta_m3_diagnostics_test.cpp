@@ -142,6 +142,11 @@ void testSeededMotionParity() {
           }
           const auto s = evaluateMotionSupport(&m, p, a, b);
           const auto d = diagnoseMotionSupport(&m, p, a, b);
+          SupportDiagnosis minimal;
+          const auto probe = detail::motionSupportCore<false>(&m, p, a, b, &minimal);
+          check(probe == s && minimal.outside_window == d.outside_window &&
+                minimal.missing_footprint_cells.empty() && minimal.traversed_cells.empty(),
+                "probe preserves support and window without collecting evidence");
           check(d.raw_support == s && d.permitted == p.permits(s), "seeded motion parity");
           check(!d.resolvableByObservation() ||
                 (s == Support::UNKNOWN && d.primary_missing_kind == MissingSupportKind::TRUE_OCCLUSION &&

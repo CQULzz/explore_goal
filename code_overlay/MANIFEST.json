@@ -30,8 +30,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/ht_motion_diagnostics.h",
-      "size_bytes": 23744,
-      "sha256": "8cd266e5f7c0b5c344499fc5034eed39b0dd080c04000d78934a49bf8e00f0ef"
+      "size_bytes": 24598,
+      "sha256": "5f1b63057974142e15074caf98e70a4064e93c66f292b73d0bdd06b54fcbd75f"
     },
     {
       "status": "??",
@@ -54,14 +54,14 @@
     {
       "status": "M",
       "path": "src/tare_planner/include/ht_cost/xytheta_planner.h",
-      "size_bytes": 15586,
-      "sha256": "e304212501701a4a22f210f5daf14b775d8acdd3d6d67c71ec4820ecc6e0e391"
+      "size_bytes": 16131,
+      "sha256": "9fe820b3ced48b5a2322898b6f502782a4d6a2885747a802423e25a67534bc27"
     },
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_sparse_graph.h",
-      "size_bytes": 71419,
-      "sha256": "1db7eed59cfa95757e9ff7c675d412e74985539125a5001086a53b71f76ea809"
+      "size_bytes": 74262,
+      "sha256": "5770b0b3adececc245935171fc28e85b87a893a56a66d33f5d8fde45f7dd2f0a"
     },
     {
       "status": "M",
@@ -108,14 +108,14 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_m3_diagnostics_test.cpp",
-      "size_bytes": 20190,
-      "sha256": "755663e8b69bb39deab706ba5b1f752465c363df14d8e036a2d262ff929b328b"
+      "size_bytes": 20563,
+      "sha256": "ec1205f4f6f502769123e1a33597f4bbb0e0179fa15a0a1c97e502d233f3c531"
     },
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_m3_graph_test.cpp",
-      "size_bytes": 34277,
-      "sha256": "9b1c14420871d6d48b5e5196c26fa36d2501419f4ad436f7ebc40a9800071936"
+      "size_bytes": 36175,
+      "sha256": "8d1470cbbef3e92281eb86c639b9813d0b89d247125fbd26822d0cc3074eafbd"
     },
     {
       "status": "??",
@@ -138,8 +138,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_offline_regression_test.cpp",
-      "size_bytes": 33900,
-      "sha256": "96ec85975e7a2fc4f7ac85289040794ac3923f6c3cf47f8b48af780d6f971509"
+      "size_bytes": 33928,
+      "sha256": "01527e4fdddcd52279e436a4bf781569a32421d1c15357144349097bcfa8f5aa"
     },
     {
       "status": "??",

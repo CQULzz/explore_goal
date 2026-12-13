@@ -645,6 +645,41 @@ void testStartupPriorAnchorRuleAndDynamicRevalidation() {
   check(glob_split.verified_history_hops == 1 && glob_split.failure_reason == "HISTORY_HOP_1_BROKEN");
 }
 
+void testProbeReuse() {
+  Map map = makeBaseMap(40, 40);
+  HtGateParams gate;
+  gate.footprint_radius = .3;
+  prepareMapFootprints(map, {}, gate.footprint_radius, gate.min_probability, true);
+  const Pose2 edge{1.85, 0, 0}, inside{.1, .1, 0};
+  lattice_detail::SampleAddress index{edge, 3};
+  sparse_detail::ProbeCache cache;
+  check(!cache.permits(&map, gate, edge, edge, &index, true) && cache.hits == 0,
+        "in-window probe must reject an unobserved footprint outside");
+  check(cache.permits(&map, gate, edge, edge, &index, false) && cache.hits == 1,
+        "reuse raw support without copying the window veto");
+  check(!cache.permits(&map, gate, edge, edge, &index, true) && cache.hits == 2,
+        "relaxed lookup never clears outside bit");
+  index.origin.x = std::nextafter(edge.x, 0.);
+  check(!cache.permits(&map, gate, index.origin, index.origin, &index, true) && cache.hits == 2,
+        "adjacent floats are distinct even in one search key");
+  ++index.offset;
+  check(!cache.permits(&map, gate, index.origin, index.origin, &index, true) && cache.hits == 2,
+        "different controls have distinct addresses");
+  index.offset = 10000;
+  for (int n = 0; n < 2; ++n)
+    check(cache.permits(&map, gate, inside, inside, &index, true) && cache.hits == 2,
+          "large tables fall back to the normal check");
+  for (int n = 0; n < 2; ++n)
+    check(cache.permits(&map, gate, inside, inside, nullptr, true) && cache.hits == 2,
+          "connectors have no implicit sample address");
+  index = {inside, 0};
+  check(cache.permits(&map, gate, inside, inside, &index, true));
+  for (auto& layer : map.blocked_footprint) std::fill(layer.begin(), layer.end(), 1);
+  sparse_detail::ProbeCache fresh;
+  check(!fresh.permits(&map, gate, inside, inside, &index, false) && fresh.hits == 0,
+        "fresh evaluation sees changed terrain even for identical poses");
+}
+
 void testLatticeStorageAndExactYaw() {
   XYThetaConfig cfg;
   cfg.max_search_seconds = 2;
@@ -686,6 +721,7 @@ int main(int argc, char** argv) {
       json_dump_path = argv[i + 1];
     }
   }
+  testProbeReuse();
   testLatticeStorageAndExactYaw();
   testGullyBendAndVerifiedDetour(json_dump_path);
   testReturnHeadingContinuityAndReturnModes();
