@@ -101,6 +101,8 @@ class HtCostMap {
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr map_diagnostics_pub_;
   rclcpp::TimerBase::SharedPtr map_diagnostics_timer_;
   std::string consumer_name_;
+  // Monotone within a mission, independent of whether latest_ was invalidated.
+  int64_t last_source_ns_ = -1;
   uint64_t received_maps_=0, accepted_maps_=0, rejected_maps_=0;
   double last_callback_source_age_s_=0, last_decode_s_=0;
   double latest_committed_at_s_=-1, cycle_selected_at_s_=-1;

@@ -199,13 +199,22 @@ void HtCostMap::receiveStartupPrior(const tare_planner::msg::StartupPrior& msg) 
 
 void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
   const auto started=std::chrono::steady_clock::now();
+  const int64_t source_ns = int64_t(msg->header.stamp.sec) * 1000000000LL +
+                            msg->header.stamp.nanosec;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     ++received_maps_;
     last_callback_source_age_s_=clock_->now().seconds()-
       (double(msg->header.stamp.sec)+double(msg->header.stamp.nanosec)*1e-9);
+    if (source_ns >= 0 && source_ns <= last_source_ns_) {
+      ++rejected_maps_;
+      return;
+    }
   }
   try {
+    if (msg->header.stamp.nanosec >= 1000000000u || source_ns < 0 ||
+        source_ns > clock_->now().nanoseconds())
+      throw std::runtime_error("Invalid or future HT source time");
     // The upstream converter indexes layout.dim and maps the raw buffer
     // without checking its length. Validate before entering Eigen/GridMap.
     const auto& info=msg->info;
@@ -420,6 +429,8 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
       if (measured && (*obstacle_layer)((*it)(0),(*it)(1))<.5 && std::isfinite(z)) {a.z+=z+transform.getOrigin().z();++a.count;}
     }
     std::lock_guard<std::mutex> lock(mutex_);
+    // Check again after decoding, before mutating history or either snapshot.
+    if (source_ns <= last_source_ns_) { ++rejected_maps_; return; }
     for (const auto& entry:terrain) {
       auto& cell=terrain_history_[entry.first];const auto& a=entry.second;
       if(out->stamp<cell.stamp) continue;
@@ -431,12 +442,14 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
       exploration->visibility.known_obstacle=std::move(occupied);
       latest_exploration_=std::move(exploration);
     }
+    last_source_ns_ = source_ns;
     latest_=std::move(out);latest_error_.clear();
     latest_committed_at_s_=clock_->now().seconds();
     ++accepted_maps_;
     last_decode_s_=std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count();
   } catch (const std::exception& e) {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (source_ns >= 0 && source_ns <= last_source_ns_) { ++rejected_maps_; return; }
     latest_exploration_.reset();
     latest_.reset();latest_error_=std::string("HT_MAP_REJECTED: ")+e.what();
     ++rejected_maps_;

@@ -104,6 +104,23 @@ void run() {
   check(!verify(blocked, 2.0) && planner.reason() == "PREFIX_HT_BLOCKED", "heartbeat invalidates");
   check(planner.prefix().empty() && !d.has_target && !verify(clear, 2.0), "no stale command recovery");
 
+  // A new planning call must not undo a newer veto, even with a larger receipt ID.
+  auto replay = clear;
+  replay.version = 4;
+  check(!planner.plan(&replay, robot, candidates, 3.1, {}, failures) &&
+        planner.reason() == "XYTHETA_MAP_STALE_OR_REWOUND" && planner.prefix().empty(),
+        "replan after a newer obstacle rejects delayed map");
+  auto recovered = corridor(5, false);
+  check(select(recovered) && verify(recovered, 1.), "replan on newer observation");
+  auto older_version = recovered;
+  older_version.version = 3;
+  check(!select(older_version), "receipt version cannot rewind");
+  // Each independent fixture below starts its own sensor timeline.
+  auto restart = [&] {
+    planner = XYThetaExploration{};
+    planner.observation.max_ring_samples_per_cluster = 0;
+  };
+  restart();
   // Prefix stays safe but the retreat from the far target no longer exists.
   check(select(clear) && d.selected_candidate_id == 1, "confirmed Q");
   check(verify(clear, 1.0) && planner.prefix().back().x <= 1.051 && d.selected_target_position.x == 3.9,
@@ -112,12 +129,14 @@ void run() {
   check(!verify(cut, 1.0) && planner.reason() == "OLD_RETURN_INVALIDATED_NO_REPLACEMENT",
         "safe prefix cannot bypass missing retreat");
   check(planner.prefix().empty(), "return failure revokes prefix");
+  restart();
   check(select(clear) && !verify(initial, 1.0), "map rewind");
   auto newest = corridor(6, false);
   auto delayed = corridor(5, false);
   delayed.version = 7;
   check(select(clear) && verify(newest, 1.0) && !verify(delayed, 1.0) &&
         planner.reason() == "XYTHETA_MAP_STALE_OR_REWOUND", "delayed heartbeat frame");
+  restart();
   check(select(clear) && !planner.verify(&clear, {1.8, 0, 0}, 1., 2., {}, failures, allow) &&
         planner.reason() == "XYTHETA_PATH_DRIFT", "heartbeat cannot renew a departed path");
   check(select(clear) && !planner.verify(&clear, robot, 1.0, 2., {}, failures,
@@ -129,6 +148,7 @@ void run() {
   check(select(clear) && !planner.verify(&clear, robot, 1., 2.,
         [](Pose2 p, double) { return p.x > 0.5; }, failures, allow), "geometry veto");
 
+  restart();
   auto missing = initial;
   missing.gate.ready = false;
   check(!select(missing) && !d.has_target, "stale map");
@@ -142,6 +162,7 @@ void run() {
   check(!planner.plan(&clear, robot, {}, 2., {}, failures) &&
         planner.reason() == "XYTHETA_NO_LOCAL_CANDIDATES", "empty pool");
   check(planner.prefix().empty() && !verify(clear, 2.), "no permission without a plan");
+  restart();
   check(select(initial) && verify(initial, 2.), "issue B before promotion");
   const Pose2 at_b = d.selected_arrival_pose;
   const auto from_b = tareExplorationCandidates(views, at_b, *clear.map,
@@ -178,6 +199,7 @@ void run() {
     try { executionStrategy(name); } catch (const std::invalid_argument&) { rejected = true; }
     check(rejected, "invalid or offline-only strategy rejected");
   }
+  restart();
   planner.scoring.strategy = ExplorationStrategyMode::BASELINE_OUTBOUND_ONLY;
   check(!select(initial) && planner.reason() == "XYTHETA_INVALID_EXECUTION_POLICY", "no proxy");
   planner.scoring.strategy = ExplorationStrategyMode::AREA_SUPPLEMENT;

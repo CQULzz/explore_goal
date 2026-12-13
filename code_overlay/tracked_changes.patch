@@ -62,7 +62,7 @@ index 3a4fb59..4e17e44 100755
    ament_add_gtest(geometry_pose_test tests/geometry_pose_test.cpp TIMEOUT 45)
    target_sources(geometry_pose_test PRIVATE tests/tare_waypoint_test.cpp)
 diff --git a/src/tare_planner/include/ht_cost/ht_cost_map.h b/src/tare_planner/include/ht_cost/ht_cost_map.h
-index 0013272..85c6a6f 100755
+index 0013272..6da0881 100755
 --- a/src/tare_planner/include/ht_cost/ht_cost_map.h
 +++ b/src/tare_planner/include/ht_cost/ht_cost_map.h
 @@ -14,11 +14,17 @@
@@ -92,6 +92,15 @@ index 0013272..85c6a6f 100755
    TerrainHistory terrain_history_;
    std::shared_ptr<Map> latest_, cycle_;
    tf2_ros::Buffer buffer_;
+@@ -93,6 +101,8 @@ class HtCostMap {
+   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr map_diagnostics_pub_;
+   rclcpp::TimerBase::SharedPtr map_diagnostics_timer_;
+   std::string consumer_name_;
++  // Monotone within a mission, independent of whether latest_ was invalidated.
++  int64_t last_source_ns_ = -1;
+   uint64_t received_maps_=0, accepted_maps_=0, rejected_maps_=0;
+   double last_callback_source_age_s_=0, last_decode_s_=0;
+   double latest_committed_at_s_=-1, cycle_selected_at_s_=-1;
 diff --git a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h b/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
 index b028699..887dd03 100644
 --- a/src/tare_planner/include/local_coverage_planner/local_coverage_planner.h
@@ -140,7 +149,7 @@ index 29ed8f3..be16086 100644
    bool
    GetLookAheadPoint(const exploration_path_ns::ExplorationPath &local_path,
 diff --git a/src/tare_planner/src/ht_cost/ht_cost_map.cpp b/src/tare_planner/src/ht_cost/ht_cost_map.cpp
-index d369659..e910a24 100755
+index d369659..2a6714b 100755
 --- a/src/tare_planner/src/ht_cost/ht_cost_map.cpp
 +++ b/src/tare_planner/src/ht_cost/ht_cost_map.cpp
 @@ -1,4 +1,5 @@
@@ -158,7 +167,30 @@ index d369659..e910a24 100755
    calibrated_=node->declare_parameter<bool>("ht_directions_calibrated",false);
    min_probability_=node->declare_parameter<double>("ht_min_probability",0.5);
    timeout_=node->declare_parameter<double>("ht_map_timeout",1.0);
-@@ -279,6 +282,31 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -196,13 +199,22 @@ void HtCostMap::receiveStartupPrior(const tare_planner::msg::StartupPrior& msg)
+
+ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+   const auto started=std::chrono::steady_clock::now();
++  const int64_t source_ns = int64_t(msg->header.stamp.sec) * 1000000000LL +
++                            msg->header.stamp.nanosec;
+   {
+     std::lock_guard<std::mutex> lock(mutex_);
+     ++received_maps_;
+     last_callback_source_age_s_=clock_->now().seconds()-
+       (double(msg->header.stamp.sec)+double(msg->header.stamp.nanosec)*1e-9);
++    if (source_ns >= 0 && source_ns <= last_source_ns_) {
++      ++rejected_maps_;
++      return;
++    }
+   }
+   try {
++    if (msg->header.stamp.nanosec >= 1000000000u || source_ns < 0 ||
++        source_ns > clock_->now().nanoseconds())
++      throw std::runtime_error("Invalid or future HT source time");
+     // The upstream converter indexes layout.dim and maps the raw buffer
+     // without checking its length. Validate before entering Eigen/GridMap.
+     const auto& info=msg->info;
+@@ -279,6 +291,31 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      const auto& valid_layer=grid.get("ht_valid");
      const auto* physical_layer=separate_observation ? &grid.get("ht_observation_valid"):nullptr;
      const auto* obstacle_layer=grid.exists("ht_obstacle") ? &grid.get("ht_obstacle"):nullptr;
@@ -190,7 +222,7 @@ index d369659..e910a24 100755
      std::array<const grid_map::Matrix*,8> probability_layers;
      for(int k=0;k<8;++k)probability_layers[k]=&grid.get("ht_dir_"+std::to_string(k));
 
-@@ -296,12 +324,24 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -296,12 +333,24 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
        out->valid[index]=std::isfinite(valid) && valid>=0.5;
        const float physical=physical_layer ? (*physical_layer)((*it)(0),(*it)(1)):valid;
        physical_valid[index]=std::isfinite(physical) && physical>=0.5;
@@ -216,7 +248,7 @@ index d369659..e910a24 100755
        for (int k=0;k<8;++k) {
          const float p=(*probability_layers[k])((*it)(0),(*it)(1));
          out->probabilities[k][index]=p;
-@@ -331,6 +371,11 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -331,6 +380,11 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      for (size_t i=0;i<size;++i) source[i]=physical_valid[i] ? 0 : 1;
      cv::dilate(src,dst,kernel,cv::Point(-1,-1),1,cv::BORDER_CONSTANT,cv::Scalar(1));
      out->unknown_footprint.assign(dst.datastart,dst.dataend);
@@ -228,7 +260,7 @@ index d369659..e910a24 100755
      out->physical_valid=std::move(physical_valid);
      for (int k=0;k<8;++k) {
        // Configuration channels share a physical occupied mask. Compute its
-@@ -350,7 +395,6 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -350,7 +404,6 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
      // Unknown body observations remain optimistic exploration guidance; making
      // them a new hard coarse barrier would seal off every unseen frontier at
      // the local-map rim. Execution keeps its independent strict unknown gate.
@@ -236,7 +268,15 @@ index d369659..e910a24 100755
      if (collect_terrain_) for (grid_map::GridMapIterator it(grid); !it.isPastEnd(); ++it) {
        const float observed=(*physical_layer)((*it)(0),(*it)(1));
        const float scored=valid_layer((*it)(0),(*it)(1));
-@@ -382,12 +426,18 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+@@ -376,18 +429,28 @@ void HtCostMap::receive(grid_map_msgs::msg::GridMap::ConstSharedPtr msg) {
+       if (measured && (*obstacle_layer)((*it)(0),(*it)(1))<.5 && std::isfinite(z)) {a.z+=z+transform.getOrigin().z();++a.count;}
+     }
+     std::lock_guard<std::mutex> lock(mutex_);
++    // Check again after decoding, before mutating history or either snapshot.
++    if (source_ns <= last_source_ns_) { ++rejected_maps_; return; }
+     for (const auto& entry:terrain) {
+       auto& cell=terrain_history_[entry.first];const auto& a=entry.second;
+       if(out->stamp<cell.stamp) continue;
        cell.x=a.x;cell.y=a.y;cell.stamp=out->stamp;cell.feasible=a.feasible;
        cell.height=a.count ? a.z/a.count : std::numeric_limits<double>::quiet_NaN();
      }
@@ -245,17 +285,19 @@ index d369659..e910a24 100755
 +      exploration->visibility.known_obstacle=std::move(occupied);
 +      latest_exploration_=std::move(exploration);
 +    }
++    last_source_ns_ = source_ns;
      latest_=std::move(out);latest_error_.clear();
      latest_committed_at_s_=clock_->now().seconds();
      ++accepted_maps_;
      last_decode_s_=std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count();
    } catch (const std::exception& e) {
      std::lock_guard<std::mutex> lock(mutex_);
++    if (source_ns >= 0 && source_ns <= last_source_ns_) { ++rejected_maps_; return; }
 +    latest_exploration_.reset();
      latest_.reset();latest_error_=std::string("HT_MAP_REJECTED: ")+e.what();
      ++rejected_maps_;
      last_decode_s_=std::chrono::duration<double>(std::chrono::steady_clock::now()-started).count();
-@@ -454,8 +504,16 @@ std::vector<bool> HtCostMap::terrainAdmissible(const std::vector<Point>& points)
+@@ -454,8 +517,16 @@ std::vector<bool> HtCostMap::terrainAdmissible(const std::vector<Point>& points)
  void HtCostMap::beginCycle() {
    std::lock_guard<std::mutex> lock(mutex_);
    cycle_=latest_;cycle_error_=latest_error_;

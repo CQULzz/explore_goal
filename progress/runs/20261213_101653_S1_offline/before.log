@@ -1,0 +1,3 @@
+[FAIL] xytheta_integration_test
+B_x=1.6 G=4 N=100 filtered_by_return_check_count=0
+FAIL #14 replan after a newer obstacle rejects delayed map

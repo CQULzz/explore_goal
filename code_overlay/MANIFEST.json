@@ -18,8 +18,8 @@
     {
       "status": "M",
       "path": "src/tare_planner/include/ht_cost/ht_cost_map.h",
-      "size_bytes": 5213,
-      "sha256": "cdccd0cd57fad85c46c69adc1f36639de67bb80e19d2348d6a605c685d48c3b8"
+      "size_bytes": 5325,
+      "sha256": "76ec14c5b600c009601ef0a20cf241ff804c3685758518f9c14191b371e9cb0d"
     },
     {
       "status": "??",
@@ -36,8 +36,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/include/ht_cost/xytheta_integration.h",
-      "size_bytes": 11824,
-      "sha256": "39e0bfdde9961cb36e5a718d47ee1fb344c298d64a43205572da5ec1c4522e61"
+      "size_bytes": 12113,
+      "sha256": "cb1f35624dcb5d5382a4765010e724814908d5c6c8e57a2502ca23db8c8e494a"
     },
     {
       "status": "??",
@@ -66,8 +66,8 @@
     {
       "status": "M",
       "path": "src/tare_planner/src/ht_cost/ht_cost_map.cpp",
-      "size_bytes": 38455,
-      "sha256": "b2435c764a5da7b2fd89d69531de6b5c10ef6bccca081aaec626e80e790ea303"
+      "size_bytes": 39140,
+      "sha256": "2bb7398a4186829b840878edf18ab254f799528817e1188e3946e7d6e651dd4c"
     },
     {
       "status": "M",
@@ -90,8 +90,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_integration_test.cpp",
-      "size_bytes": 10423,
-      "sha256": "10064c7e5dddbfbd350e6329d9570ded8a49abbe320999e8f5933cfc9d2462fb"
+      "size_bytes": 11294,
+      "sha256": "9b55bc40dc96ec4968b246c0c004b4210aef008e28671233d3c4bf5c266587fc"
     },
     {
       "status": "??",
@@ -132,8 +132,8 @@
     {
       "status": "??",
       "path": "src/tare_planner/tests/xytheta_tare_ros_test.cpp",
-      "size_bytes": 6955,
-      "sha256": "e759d4c310f48bd08bf86470eb5aa72ed62fc12cab16fa834378ceb64786f487"
+      "size_bytes": 7499,
+      "sha256": "d0ec17ead1a9b45fd74dbfece3d2d002faa41629ad8fc96e9ce66bf53fb418a0"
     },
     {
       "status": "M",

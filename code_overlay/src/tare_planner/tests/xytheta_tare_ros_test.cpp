@@ -85,8 +85,8 @@ struct InputCallbackTestAccess {
       }
     }
     auto publisher = n.create_publisher<grid_map_msgs::msg::GridMap>("/t6_fixture", 1);
-    auto send = [&]() {
-      grid.setTimestamp(n.now().nanoseconds());
+    auto send = [&](uint64_t source = 0) {
+      grid.setTimestamp(source ? source : n.now().nanoseconds());
       publisher->publish(*grid_map::GridMapRosConverter::toMessage(grid));
       for (int i = 0; i < 40; ++i) {
         rclcpp::spin_some(node);
@@ -141,6 +141,19 @@ struct InputCallbackTestAccess {
     EXPECT_TRUE(local.GetHTPath().poses.empty());
     EXPECT_EQ(waypoint.point, n.robot_position_);
     EXPECT_FALSE(n.lookahead_point_update_);
+    auto veto = ht->explorationSnapshot();
+    ASSERT_TRUE(veto);
+    grid.atPosition("ht_obstacle", grid_map::Position(.9, 0.)) = 0.f;
+    send(grid.getTimestamp() - 100000000u);
+    ht->beginCycle();
+    EXPECT_EQ(ht->explorationSnapshot(), veto);
+    EXPECT_FALSE(n.PrepareWaypoint(waypoint));
+    send();
+    ht->beginCycle();
+    ASSERT_TRUE(ht->explorationSnapshot());
+    EXPECT_GT(ht->explorationSnapshot()->version, veto->version);
+    route(100, 50);
+    EXPECT_TRUE(n.PrepareWaypoint(waypoint));
     views.SetViewPointVisited(b, true);
     views.SetViewPointVisited(q, true);
     route(100, 50);

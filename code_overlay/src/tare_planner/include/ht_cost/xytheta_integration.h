@@ -116,6 +116,7 @@ class XYThetaExploration {
     metrics_ = {};
     prefix_.clear();
     if (!usable(frame)) return hold("XYTHETA_MAP_UNAVAILABLE");
+    if (!acceptTime(*frame, now)) return hold("XYTHETA_MAP_STALE_OR_REWOUND");
     if (!frame->measured(robot)) return hold("XYTHETA_UNMEASURED_ANCHOR");
     const auto promotion = evaluateAnchorPromotionAtPose(
         robot, anchor_, frame->map.get(), frame->gate, collision);
@@ -130,7 +131,6 @@ class XYThetaExploration {
     }
     pending_scan_ = {};
     plan_stamp_ = frame->map->stamp;
-    plan_version_ = frame->version;
     if (candidates.empty()) return hold("XYTHETA_NO_LOCAL_CANDIDATES");
     const bool round_trip_only = scoring.strategy == ExplorationStrategyMode::ROUND_TRIP_ONLY;
     if ((!round_trip_only && scoring.strategy != ExplorationStrategyMode::AREA_SUPPLEMENT &&
@@ -186,9 +186,9 @@ class XYThetaExploration {
   bool verify(const ExplorationSnapshot* latest, Pose2 current, double length,
               double now, const CollisionPredicate& collision,
               const ExecutionFailureMemory& failures, MotionAllowed allowed) {
-    if (!decision_.has_target) return false;
-    if (!usable(latest) || latest->version < plan_version_ || latest->map->stamp < plan_stamp_)
+    if (!usable(latest) || !acceptTime(*latest, now))
       return hold("XYTHETA_MAP_STALE_OR_REWOUND");
+    if (!decision_.has_target) return false;
     if (!latest->measured(anchor_) || !XYThetaSparseGraph::canPromoteToRetreatAnchor(
             latest->map.get(), latest->gate, current, collision) || !allowed(current, current))
       return hold("XYTHETA_CURRENT_POSE_UNSUPPORTED");
@@ -218,10 +218,6 @@ class XYThetaExploration {
     }
     prefix_ = std::move(checked.verified_prefix);
     decision_.selected_return_trajectory = std::move(checked.verified_return);
-    // A later callback can carry an older sensor stamp. Compare against the
-    // last approved snapshot even if the same command is still in flight.
-    plan_version_ = latest->version;
-    plan_stamp_ = latest->map->stamp;
     return true;
   }
 
@@ -231,7 +227,18 @@ class XYThetaExploration {
            !frame->gate.max_direction_score_ablation && detail::preparedMap(frame->map.get());
   }
   Pose2 anchor_{};
-  uint64_t plan_version_ = 0;
+  // Remember even a frame which revokes a plan. A hold is not a new mission.
+  bool acceptTime(const ExplorationSnapshot& frame, double now) {
+    const double stamp = frame.map->stamp;
+    if (!std::isfinite(now) || stamp < 0 || stamp > now || stamp < newest_stamp_ ||
+        frame.version < newest_version_ ||
+        (stamp == newest_stamp_ && frame.version != newest_version_)) return false;
+    newest_stamp_ = stamp;
+    newest_version_ = frame.version;
+    return true;
+  }
+  uint64_t newest_version_ = 0;
+  double newest_stamp_ = -1.;
   double plan_stamp_ = -1;
   NextStationCommitmentMemory commitment_;
   SupplementScanMemory scans_;
